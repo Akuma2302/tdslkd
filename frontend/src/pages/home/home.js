@@ -14,7 +14,7 @@
   var root = document.getElementById("homeRoot");
   if (!root) return;
   var icon = window.YOSH_ICON || function () { return document.createTextNode(""); };
-  var SHOW_ON_HOME = 3;
+  var SHOW_ON_HOME = 2;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -144,20 +144,15 @@
     if (moreText) { var a = link("hm-board-more", moreHref); a.textContent = moreText; h.appendChild(a); }
     return h;
   }
+  var showAllTasks = false, mtOpen = false;
+  // Order on Utama: Tugas minggu ini (what to do now) · Sekolah saya (cards to swipe) · Mutarobbi saya (one card)
   function drawMine() {
     var u = me();
     if (!u.email) return;   // code login: no profile to go by
     if (!mine) {
-      if (mineFailed) return;
-      var wait = el("section", "hm-mine");
-      wait.appendChild(sectionHead("Sekolah saya"));
-      wait.appendChild(el("p", "hm-board-empty", "Memuatkan…"));
-      root.appendChild(wait);
+      if (!mineFailed) root.appendChild(el("p", "hm-board-empty hm-mine-wait", "Memuatkan tugas dan sekolah anda…"));
       return;
     }
-    // 1. Sekolah saya
-    var sec = el("section", "hm-mine");
-    sec.appendChild(sectionHead("Sekolah saya", mine.schools.length ? "Profil →" : "", "/profil"));
     if (!mine.schools.length) {
       var cta = link("hm-mine-cta", "/profil");
       var ic0 = el("span", "hm-mine-cta-ic"); ic0.appendChild(icon("sekolah")); cta.appendChild(ic0);
@@ -166,90 +161,111 @@
       ct.appendChild(el("span", "hm-mine-cta-sub", "Isi di Profil → Sekolah yang diamanahkan (Murabbi Sekolah / PR Officer)."));
       cta.appendChild(ct);
       cta.appendChild(icon("chevron"));
-      sec.appendChild(cta);
-      root.appendChild(sec);
+      var wrap = el("section", "hm-mine");
+      wrap.appendChild(cta);
+      root.appendChild(wrap);
       return;
     }
-    var list = el("div", "hm-mine-list");
-    mine.schools.forEach(function (s) {
-      var a = link("hm-school", schoolHref(s));
-      a.appendChild(el("span", "hm-school-mark", String(s.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
-      var t = el("span", "hm-school-text");
-      t.appendChild(el("span", "hm-school-name", s.sekolah));
-      t.appendChild(el("span", "hm-school-sub", [s.penuh, CAW_NAME[s.cawangan] || s.cawangan].filter(Boolean).join(" · ")));
-      var tags = el("span", "hm-school-tags");
-      tags.appendChild(el("span", "hm-chip is-role", s.tugas === "Murabbi Sekolah" ? "Murabbi" + (s.peranan ? " · " + s.peranan : "") : s.tugas || "—"));
-      if (s.fasa != null) tags.appendChild(el("span", "hm-chip", "Fasa " + s.fasa + "/" + s.fasaMax));
-      if (s.status) tags.appendChild(el("span", "hm-chip" + (/^Legal/.test(s.status) ? " is-ok" : " is-no"), s.status));
-      t.appendChild(tags);
-      a.appendChild(t);
-      var n = (s.todo || []).length;
-      if (n) a.appendChild(el("span", "hm-school-n", String(n)));
-      a.appendChild(icon("chevron"));
-      list.appendChild(a);
-    });
-    sec.appendChild(list);
-    root.appendChild(sec);
 
-    // 2. Tugas minggu ini (PR Officer schools)
+    // 1. Tugas minggu ini (PR Officer schools): 3 first, the rest behind "Lihat semua"
     var prs = mine.schools.filter(function (s) { return s.tugas === "PR Officer" && !s.error; });
     if (prs.length) {
       var tasks = [];
       prs.forEach(function (s) { (s.todo || []).forEach(function (t) { tasks.push({ s: s, t: t }); }); });
       var ts = el("section", "hm-mine");
-      ts.appendChild(sectionHead("Tugas minggu ini"));
-      if (!tasks.length) ts.appendChild(el("p", "hm-mine-done", "✓ Semua tugas PR Officer anda selesai."));
-      var tl = el("div", "hm-task-list");
-      var MAX = 6;
-      tasks.slice(0, MAX).forEach(function (x) {
-        var a = link("hm-task", schoolHref(x.s, x.t.key));
-        var ic = el("span", "hm-task-ic"); ic.appendChild(icon(TODO_ICON[x.t.key] || "panduan")); a.appendChild(ic);
-        var tt = el("span", "hm-task-text");
-        tt.appendChild(el("span", "hm-task-school", x.s.sekolah));
-        tt.appendChild(el("span", "hm-task-main", x.t.text));
-        a.appendChild(tt);
-        a.appendChild(icon("chevron"));
-        tl.appendChild(a);
-      });
-      ts.appendChild(tl);
-      if (tasks.length > MAX) ts.appendChild(el("p", "hm-task-more", "+" + (tasks.length - MAX) + " lagi dalam halaman sekolah masing-masing"));
+      if (!tasks.length) {
+        ts.appendChild(el("p", "hm-mine-done", "✓ Semua tugas PR Officer anda minggu ini selesai"));
+      } else {
+        var th = el("div", "hm-board-head");
+        var tt = el("h2", "hm-board-title", "Tugas minggu ini ");
+        tt.appendChild(el("span", "hm-task-count", String(tasks.length)));
+        th.appendChild(tt);
+        ts.appendChild(th);
+        var tl = el("div", "hm-task-list");
+        (showAllTasks ? tasks : tasks.slice(0, 3)).forEach(function (x) {
+          var a = link("hm-task", schoolHref(x.s, x.t.key));
+          var ic = el("span", "hm-task-ic"); ic.appendChild(icon(TODO_ICON[x.t.key] || "panduan")); a.appendChild(ic);
+          var tx = el("span", "hm-task-text");
+          tx.appendChild(el("span", "hm-task-school", x.s.sekolah));
+          tx.appendChild(el("span", "hm-task-main", x.t.text));
+          a.appendChild(tx);
+          a.appendChild(icon("chevron"));
+          tl.appendChild(a);
+        });
+        ts.appendChild(tl);
+        if (tasks.length > 3) {
+          var more = el("button", "hm-task-more", showAllTasks ? "Tunjuk 3 sahaja" : "Lihat semua (" + tasks.length + ")");
+          more.type = "button";
+          more.addEventListener("click", function () { showAllTasks = !showAllTasks; draw(); });
+          ts.appendChild(more);
+        }
+      }
       root.appendChild(ts);
     }
 
-    // 3. Mutarobbi saya (Murabbi Sekolah)
+    // 2. Sekolah saya: cards that scroll sideways
+    var sec = el("section", "hm-mine");
+    sec.appendChild(sectionHead("Sekolah saya", "Profil →", "/profil"));
+    var row = el("div", "hm-school-row");
+    mine.schools.forEach(function (s) {
+      var a = link("hm-scard", schoolHref(s));
+      var top = el("span", "hm-scard-top");
+      top.appendChild(el("span", "hm-school-mark", String(s.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
+      var n = (s.todo || []).length;
+      if (n) top.appendChild(el("span", "hm-school-n", String(n)));
+      a.appendChild(top);
+      a.appendChild(el("span", "hm-school-name", s.sekolah));
+      a.appendChild(el("span", "hm-school-sub", s.penuh || CAW_NAME[s.cawangan] || s.cawangan));
+      var tags = el("span", "hm-school-tags");
+      tags.appendChild(el("span", "hm-chip is-role", s.tugas === "Murabbi Sekolah" ? "Murabbi" + (s.peranan ? " · " + s.peranan : "") : s.tugas || "—"));
+      if (s.fasa != null) tags.appendChild(el("span", "hm-chip", "Fasa " + s.fasa + "/" + s.fasaMax));
+      if (s.status) tags.appendChild(el("span", "hm-chip" + (/^Legal/.test(s.status) ? " is-ok" : " is-no"), s.status));
+      a.appendChild(tags);
+      row.appendChild(a);
+    });
+    sec.appendChild(row);
+    root.appendChild(sec);
+
+    // 3. Mutarobbi saya: one card; the breakdown opens on tap
     var mt = mine.mutarobbi;
     var firstM = mine.schools.filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
     if (mt && firstM) {
       var ms = el("section", "hm-mine");
       ms.appendChild(sectionHead("Mutarobbi saya", "Pentajmikan →", "/pentajmikan#/" + encodeURIComponent(firstM.cawangan)));
-      var box = el("div", "hm-mt");
-      var top = el("div", "hm-mt-top");
-      var num = el("div", "hm-mt-num");
+      var box = el("div", "hm-mt" + (mtOpen ? " is-open" : ""));
+      var top2 = el("button", "hm-mt-top");
+      top2.type = "button";
+      top2.setAttribute("aria-expanded", mtOpen ? "true" : "false");
+      var num = el("span", "hm-mt-num");
       num.appendChild(el("span", "hm-mt-n", String(mt.total)));
       num.appendChild(el("span", "hm-mt-label", "mutarobbi"));
-      top.appendChild(num);
-      var chips = el("div", "hm-mt-chips");
+      top2.appendChild(num);
+      var chips = el("span", "hm-mt-chips");
       Object.keys(mt.endUp).sort(function (a, b) { return mt.endUp[b] - mt.endUp[a]; }).forEach(function (k) {
         chips.appendChild(el("span", "hm-chip" + (k === "Aktif" ? " is-ok" : ""), k + " · " + mt.endUp[k]));
       });
-      top.appendChild(chips);
-      box.appendChild(top);
+      top2.appendChild(chips);
+      var warn = (mt.noPhone ? 1 : 0) + (mt.noTouch ? 1 : 0);
+      if (warn) top2.appendChild(el("span", "hm-mt-warn", "!"));
+      top2.appendChild(el("span", "hm-mt-chev"));
+      top2.addEventListener("click", function () { mtOpen = !mtOpen; draw(); });
+      box.appendChild(top2);
+      var more2 = el("div", "hm-mt-more");
       var bs = Object.keys(mt.bySchool);
       if (bs.length) {
         var sl = el("div", "hm-mt-schools");
         bs.sort(function (a, b) { return mt.bySchool[b] - mt.bySchool[a]; }).forEach(function (k) {
-          var row = el("div", "hm-mt-school");
-          row.appendChild(el("span", null, k));
-          row.appendChild(el("strong", null, String(mt.bySchool[k])));
-          sl.appendChild(row);
+          var r = el("div", "hm-mt-school");
+          r.appendChild(el("span", null, k));
+          r.appendChild(el("strong", null, String(mt.bySchool[k])));
+          sl.appendChild(r);
         });
-        box.appendChild(sl);
+        more2.appendChild(sl);
       }
-      var notes = [];
-      if (!mt.total) notes.push("Belum ada mutarobbi dengan nama anda sebagai murabbi.");
-      if (mt.noPhone) notes.push(mt.noPhone + " mutarobbi belum ada nombor telefon.");
-      if (mt.noTouch) notes.push(mt.noTouch + " mutarobbi belum ada Personal touch.");
-      notes.forEach(function (n) { box.appendChild(el("p", "hm-mt-note", n)); });
+      if (!mt.total) more2.appendChild(el("p", "hm-mt-note", "Belum ada mutarobbi dengan nama anda sebagai murabbi."));
+      if (mt.noPhone) more2.appendChild(el("p", "hm-mt-note", mt.noPhone + " mutarobbi belum ada nombor telefon."));
+      if (mt.noTouch) more2.appendChild(el("p", "hm-mt-note", mt.noTouch + " mutarobbi belum ada Personal touch."));
+      box.appendChild(more2);
       var add = link("hm-mt-add", "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.sekolah));
       add.textContent = "+ Tambah mutarobbi · " + firstM.sekolah;
       box.appendChild(add);
@@ -267,7 +283,7 @@
     var head = el("header", "hm-head");
     var htxt = el("div", "hm-head-text");
     htxt.appendChild(el("h1", "hm-hello", "Assalamualaikum" + (first ? ", " + first : "") + " 👋"));
-    htxt.appendChild(el("p", "hm-sub", "Teruskan usaha, dakwah kita bersama."));
+    htxt.appendChild(el("p", "hm-sub", new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })));
     head.appendChild(htxt);
     var av = link("hm-avatar", "/profil");
     av.setAttribute("aria-label", "Profil saya");
@@ -278,61 +294,15 @@
     head.appendChild(av);
     root.appendChild(head);
 
-    // Banner
-    var hero = el("section", "hm-hero");
-    hero.appendChild(el("span", "hm-hero-tag", "Yosh Junior"));
-    hero.appendChild(el("p", "hm-hero-title", "Bersama Membina Generasi"));
-    hero.appendChild(el("p", "hm-hero-date", new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })));
-    root.appendChild(hero);
+    // Search box (opens the school search; Hantar program is the yellow + in the bottom bar)
+    var search = link("hm-search", "/legality/database#/cari");
+    search.appendChild(icon("cari"));
+    search.appendChild(el("span", null, "Cari sekolah"));
+    root.appendChild(search);
 
-    var actions = el("div", "hm-actions");
-    [
-      { label: "Hantar", hint: "Program", href: "/legality/program", icon: "hantar", main: true },
-      { label: "Cari", hint: "Sekolah", href: "/legality/database#/cari", icon: "cari" }
-    ].forEach(function (q) {
-      var a = link("hm-action" + (q.main ? " is-main" : ""), q.href);
-      var ic = el("span", "hm-action-icon");
-      ic.appendChild(icon(q.icon));
-      a.appendChild(ic);
-      var t = el("span", "hm-action-text");
-      t.appendChild(el("span", "hm-action-label", q.label));
-      var hint = el("span", "hm-action-hint", q.hint + " ");
-      hint.appendChild(document.createTextNode("→"));
-      t.appendChild(hint);
-      a.appendChild(t);
-      actions.appendChild(a);
-    });
-    root.appendChild(actions);
-
-    // Sekolah saya · Tugas minggu ini · Mutarobbi saya (from the member's Profil)
+    // Tugas minggu ini · Sekolah saya · Mutarobbi saya (from the member's Profil)
     drawMine();
-
-    // Ringkasan aktiviti
     var all = programs();
-    var week = all.filter(function (p) { return inPeriod(p, "minggu"); }).length;
-    var nSchools = schools ? Object.keys(schools).reduce(function (t, c) { return t + schools[c]; }, 0) : null;
-    var sum = el("section", "hm-stats");
-    var sh = el("div", "hm-board-head");
-    sh.appendChild(el("h2", "hm-board-title", "Ringkasan aktiviti"));
-    var more = link("hm-board-more", "/legality/database");
-    more.textContent = "Lihat semua →";
-    sh.appendChild(more);
-    sum.appendChild(sh);
-    var grid = el("div", "hm-stats-grid");
-    [
-      { n: nSchools == null ? "…" : String(nSchools), label: "Sekolah", icon: "sekolah", href: "/legality/database" },
-      { n: data ? String(all.length) : "…", label: "Program", icon: "minggu", href: "#program" },
-      { n: data ? String(week) : "…", label: "Minggu ini", icon: "rancangan", href: "#program" },
-      { n: String(CAWANGAN.length), label: "Cawangan", icon: "cikgu", href: "/legality/database" }
-    ].forEach(function (s) {
-      var a = link("hm-stat", s.href);
-      var ic = el("span", "hm-stat-icon"); ic.appendChild(icon(s.icon)); a.appendChild(ic);
-      a.appendChild(el("span", "hm-stat-n", s.n));
-      a.appendChild(el("span", "hm-stat-label", s.label));
-      grid.appendChild(a);
-    });
-    sum.appendChild(grid);
-    root.appendChild(sum);
 
     // Program akan datang: the next 3, then "Lihat semua"
     var board = el("section", "hm-board");
@@ -356,20 +326,6 @@
       board.appendChild(full);
     }
     root.appendChild(board);
-
-    // Units (Legality, Alumni, Pentajmikan, Pembinaan) as compact tiles
-    root.appendChild(el("p", "app-label", "Unit"));
-    var units = el("div", "hm-units");
-    var ICONS = { legality: "sekolah", alumni: "alumni", pentajmikan: "cikgu", pembinaan: "panduan" };
-    (window.PORTAL_TABS || []).filter(function (t) { return !t.home; }).forEach(function (t) {
-      var ready = t.status === "Aktif";
-      var a = link("hm-unit" + (ready ? "" : " is-soon"), t.href);
-      var ic = el("span", "hm-unit-icon"); ic.appendChild(icon(ICONS[t.id] || "panduan")); a.appendChild(ic);
-      a.appendChild(el("span", "hm-unit-title", t.label));
-      a.appendChild(el("span", "hm-unit-sub", ready ? "Aktif" : "Akan datang"));
-      units.appendChild(a);
-    });
-    root.appendChild(units);
   }
 
   // ---------- View 2: every programme, with a period filter ----------
@@ -477,6 +433,6 @@
       job().catch(function () {}).then(function () { setTimeout(next, 300); });
     })();
   }
-  function loadAll() { loadData(); loadMine(); loadSchools(); setTimeout(prefetch, 2500); }
+  function loadAll() { loadData(); loadMine(); setTimeout(prefetch, 2500); }
   if (window.YoshGate) window.YoshGate.ready(loadAll); else loadAll();
 })();
