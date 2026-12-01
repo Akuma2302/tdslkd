@@ -3725,6 +3725,29 @@ function homeTodo_(d) {
   if (!(d.pic || []).some(function (p) { return p.nama || p.username; })) out.push({ key: "pic", text: "PR Officer belum ditetapkan" });
   return out;
 }
+// CRM of one school page: people (a name, or the Ada tick), aktif (a name) — same rule as the school page — and
+// this week's birthdays from Tarikh Lahir (AH): [{ nama, entiti, md: "MM-DD", day: 0..6 from Isnin }]
+function homeCrm_(d) {
+  var out = { people: 0, aktif: 0, birthdays: [] };
+  var rows = ((d.sections || {}).crm || { rows: [] }).rows;
+  var now = new Date(), dow = (now.getDay() + 6) % 7;   // 0 = Isnin
+  var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  var week = [];
+  for (var i = 0; i < 7; i++) { var x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i); week.push(("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2)); }
+  rows.forEach(function (r) {
+    var v = r.v || [], nama = text(v[2]);
+    if (!homeFilled_(nama) && v[1] !== true) return;
+    out.people++;
+    if (homeFilled_(nama)) out.aktif++;
+    var b = text(v[32]), md = "";
+    var m1 = b.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), m2 = b.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+    if (m1) md = ("0" + m1[2]).slice(-2) + "-" + ("0" + m1[3]).slice(-2);
+    else if (m2) md = ("0" + m2[2]).slice(-2) + "-" + ("0" + m2[1]).slice(-2);   // d/m/yyyy
+    var day = md ? week.indexOf(md) : -1;
+    if (day > -1 && homeFilled_(nama)) out.birthdays.push({ nama: nama, entiti: text(v[0]), md: md, day: day });
+  });
+  return out;
+}
 function homeData(email) {
   email = text(email).toLowerCase();
   var out = { email: email, nama: "", schools: [], mutarobbi: null, hasProfile: false };
@@ -3743,6 +3766,11 @@ function homeData(email) {
       item.status = note.status || "";
       item.jenis = note.jenis || "";
       item.todo = s.tugas === "PR Officer" ? homeTodo_(d) : [];
+      // dashboard: CRM people, days since Progress semasa, cikgu whose birthday falls this week (Isnin–Ahad)
+      var crm = homeCrm_(d);
+      item.crm = { people: crm.people, aktif: crm.aktif };
+      item.birthdays = crm.birthdays;
+      item.progressDays = note.text && note.updated ? Math.floor((Date.now() - new Date(note.updated).getTime()) / 86400000) : -1;
     } catch (e) { item.error = String(e && e.message || e); }
     out.schools.push(item);
   });

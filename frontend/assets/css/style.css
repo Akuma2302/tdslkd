@@ -2840,3 +2840,27 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .hm-send-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hm-send-title { font-weight: 800; font-size: 1rem; }
 .hm-send-sub { font-size: 0.8rem; opacity: 0.8; }.hm-send { margin-top: 0.8rem; }
+
+/* Utama dashboard: four numbers and this week's cikgu birthdays (2026-12-02) */
+.hm-dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0; }
+.hm-kpi { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.85rem 0.9rem; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--text); text-decoration: none; min-width: 0; }
+.hm-kpi:hover { border-color: var(--line-2); }
+.hm-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.hm-kpi-label { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
+.hm-kpi-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 195, 0, 0.12); color: var(--accent); }
+.hm-kpi-ic svg { width: 16px; height: 16px; }
+.hm-kpi-n { font-family: var(--display); font-weight: 900; font-size: 1.9rem; line-height: 1.05; margin-top: 0.2rem; }
+.hm-kpi-sub { color: var(--muted); font-size: 0.76rem; overflow-wrap: anywhere; }
+.hm-kpi.is-bad { border-color: rgba(255, 107, 107, 0.5); }
+.hm-kpi.is-bad .hm-kpi-n { color: #ff8c8c; }
+.hm-kpi.is-bad .hm-kpi-ic { background: rgba(255, 107, 107, 0.14); color: #ff8c8c; }
+.hm-kpi.is-ok .hm-kpi-n { color: #6ee29a; }
+.hm-bday { margin: 0.75rem 0 0; padding: 0.75rem; border: 1px solid rgba(255, 195, 0, 0.35); border-radius: 18px; background: rgba(255, 195, 0, 0.06); }
+.hm-bday-title { margin: 0 0 0.45rem; font-weight: 800; font-size: 0.9rem; }
+.hm-bday-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.2rem; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.hm-bday-row > svg { width: 16px; height: 16px; color: var(--muted); }
+.hm-bday-day { flex: none; min-width: 58px; color: var(--accent); font-size: 0.76rem; font-weight: 800; }
+.hm-bday-row.is-today .hm-bday-day { color: #ff8c8c; }
+.hm-bday-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hm-bday-name { font-weight: 700; font-size: 0.9rem; }
+.hm-bday-sub { color: var(--muted); font-size: 0.76rem; }

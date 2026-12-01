@@ -145,6 +145,77 @@
     return h;
   }
   var showAllTasks = false, mtOpen = false;
+  var HARI_PENDEK = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"];
+  // Dashboard on Utama: Tugas · Hari progress · CRM · Mutarobbi, then this week's cikgu birthdays
+  function drawDash() {
+    if (!me().email || !mine || !mine.schools.length) return;
+    var sch = mine.schools.filter(function (s) { return !s.error; });
+    var prs = sch.filter(function (s) { return s.tugas === "PR Officer"; });
+    var tasks = prs.reduce(function (t, s) { return t + (s.todo || []).length; }, 0);
+    // the PR school that went longest without a Progress semasa (never written counts as the longest)
+    var stale = prs.slice().sort(function (a, b) {
+      var x = a.progressDays < 0 ? 1e9 : a.progressDays, y = b.progressDays < 0 ? 1e9 : b.progressDays;
+      return y - x;
+    })[0];
+    var crmP = sch.reduce(function (t, s) { return t + ((s.crm && s.crm.people) || 0); }, 0);
+    var crmA = sch.reduce(function (t, s) { return t + ((s.crm && s.crm.aktif) || 0); }, 0);
+    var mt = mine.mutarobbi;
+    var firstM = sch.filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
+    var cards = [
+      { label: "Tugas minggu ini", n: prs.length ? String(tasks) : "–", sub: prs.length ? (tasks ? "perlu dibuat" : "semua selesai") : "tiada sekolah PR",
+        tone: prs.length ? (tasks ? "bad" : "ok") : "", icon: "simpan", href: "#hm-tasks" },
+      { label: "Hari progress", n: !stale ? "–" : stale.progressDays < 0 ? "Belum" : String(stale.progressDays),
+        sub: stale ? (stale.progressDays < 0 ? "ditulis · " : "hari · ") + stale.sekolah : "tiada sekolah PR",
+        tone: !stale ? "" : stale.progressDays < 0 || stale.progressDays >= 7 ? "bad" : "ok", icon: "panduan",
+        href: stale ? schoolHref(stale, "semasa") : "/legality/database" },
+      { label: "CRM", n: String(crmP), sub: crmA + " aktif", tone: "", icon: "cikgu",
+        href: sch.length === 1 ? schoolHref(sch[0], "crm") : "#hm-schools" },
+      { label: "Mutarobbi", n: mt ? String(mt.total) : "–", sub: mt ? "Aktif " + (mt.endUp.Aktif || 0) : "bukan murabbi", tone: "", icon: "alumni",
+        href: firstM ? "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.sekolah) : "/pentajmikan" }
+    ];
+    var grid = el("section", "hm-dash");
+    grid.setAttribute("aria-label", "Ringkasan saya");
+    cards.forEach(function (c) {
+      var a = link("hm-kpi" + (c.tone ? " is-" + c.tone : ""), c.href);
+      if (c.href.charAt(0) === "#") {   // a part of this page: scroll to it (a hash change would redraw Utama)
+        a.addEventListener("click", function (e) {
+          var t = document.getElementById(c.href.slice(1));
+          if (!t) return;
+          e.preventDefault();
+          t.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+      var top = el("span", "hm-kpi-top");
+      top.appendChild(el("span", "hm-kpi-label", c.label));
+      var ic = el("span", "hm-kpi-ic"); ic.appendChild(icon(c.icon)); top.appendChild(ic);
+      a.appendChild(top);
+      a.appendChild(el("span", "hm-kpi-n", c.n));
+      a.appendChild(el("span", "hm-kpi-sub", c.sub));
+      grid.appendChild(a);
+    });
+    root.appendChild(grid);
+
+    // 🎂 cikgu in my schools' CRM with a birthday this week
+    var bd = [];
+    sch.forEach(function (s) { (s.birthdays || []).forEach(function (b) { bd.push({ s: s, b: b }); }); });
+    if (bd.length) {
+      bd.sort(function (x, y) { return x.b.day - y.b.day; });
+      var today = (new Date().getDay() + 6) % 7;
+      var strip = el("section", "hm-bday");
+      strip.appendChild(el("p", "hm-bday-title", "🎂 Hari jadi cikgu minggu ini"));
+      bd.forEach(function (x) {
+        var a = link("hm-bday-row" + (x.b.day === today ? " is-today" : ""), schoolHref(x.s, "crm"));
+        a.appendChild(el("span", "hm-bday-day", x.b.day === today ? "Hari ini" : HARI_PENDEK[x.b.day]));
+        var t = el("span", "hm-bday-text");
+        t.appendChild(el("span", "hm-bday-name", x.b.nama));
+        t.appendChild(el("span", "hm-bday-sub", [x.b.entiti, x.s.sekolah].filter(Boolean).join(" · ")));
+        a.appendChild(t);
+        a.appendChild(icon("chevron"));
+        strip.appendChild(a);
+      });
+      root.appendChild(strip);
+    }
+  }
   // Order on Utama: Tugas minggu ini (what to do now) · Sekolah saya (cards to swipe) · Mutarobbi saya (one card)
   function drawMine() {
     var u = me();
@@ -173,6 +244,7 @@
       var tasks = [];
       prs.forEach(function (s) { (s.todo || []).forEach(function (t) { tasks.push({ s: s, t: t }); }); });
       var ts = el("section", "hm-mine");
+      ts.id = "hm-tasks";
       if (!tasks.length) {
         ts.appendChild(el("p", "hm-mine-done", "✓ Semua tugas PR Officer anda minggu ini selesai"));
       } else {
@@ -205,6 +277,7 @@
 
     // 2. Sekolah saya: cards that scroll sideways
     var sec = el("section", "hm-mine");
+    sec.id = "hm-schools";
     sec.appendChild(sectionHead("Sekolah saya", "Profil →", "/profil"));
     var row = el("div", "hm-school-row");
     mine.schools.forEach(function (s) {
@@ -299,6 +372,9 @@
     search.appendChild(icon("cari"));
     search.appendChild(el("span", null, "Cari sekolah"));
     root.appendChild(search);
+
+    // Ringkasan saya: four numbers (Tugas · Hari progress · CRM · Mutarobbi)
+    drawDash();
 
     // Tindakan pantas (what the old yellow + did, and more): each goes straight to the member's own school when
     // their Profil says which one; otherwise to the list to choose from.
