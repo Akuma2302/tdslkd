@@ -298,11 +298,21 @@
 
   // ---------- Routing: #/ · #/CAWANGAN · #/CAWANGAN/SEKOLAH ----------
 
-  function route() {
+  function hashParts() {
     var parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent).filter(String);
-    if (parts[0] === "cari") parts = [];   // #/cari: the first screen with the search box focused
+    return parts[0] === "cari" ? [] : parts;   // #/cari: the first screen with the search box focused
+  }
+  // The school in the address is the one already on screen (only the part changed): no reload needed
+  function sameSchoolShown() {
+    var p = hashParts();
+    return !!(state.school && p[0] && p[1] && p[0] === state.cawangan && p[1] === state.sekolah && document.getElementById("sc-head"));
+  }
+  function route() {
+    var parts = hashParts();
+    if (sameSchoolShown()) { state.part = parts[2] || null; return showView(); }
     state.cawangan = parts[0] || null;
     state.sekolah = parts[1] || null;
+    state.part = parts[2] || null;
     renderCrumbs();
     if (!API) {
       message("Borang belum disambungkan", "Pentadbir perlu memasukkan pautan Apps Script Legality dalam src/config/config.js. Lihat backend/apps-script/legality/README.md.", "warn");
@@ -315,12 +325,16 @@
   }
 
   function go(hash) {
+    // within the same school (menu ↔ a part) nothing is left behind: just move
+    var t = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent).filter(String);
+    if (state.school && t[0] === state.cawangan && t[1] === state.sekolah && document.getElementById("sc-head")) { location.hash = hash; return; }
     if (anyDirty() && !confirm("Ada perubahan yang belum disimpan. Tinggalkan halaman ini?")) return;
     state.dirty = {};
     location.hash = hash;
   }
 
-  window.addEventListener("hashchange", function () { state.dirty = {}; route(); });
+  // moving between a school's menu and its parts keeps what was typed; leaving the school does not
+  window.addEventListener("hashchange", function () { if (!sameSchoolShown()) state.dirty = {}; route(); });
   window.addEventListener("beforeunload", function (e) {
     if (anyDirty() || pendingSaves) { e.preventDefault(); e.returnValue = ""; }   // edits, or a save still being sent
   });
@@ -331,7 +345,8 @@
     crumbs.textContent = "";
     var items = [["Cawangan", "#/"]];
     if (state.cawangan) items.push([state.cawangan, "#/" + encodeURIComponent(state.cawangan)]);
-    if (state.sekolah) items.push([state.sekolah, null]);
+    if (state.sekolah) items.push([state.sekolah, state.part ? schoolHash() : null]);
+    if (state.sekolah && state.part) items.push([partLabel(state.part), null]);
     items.forEach(function (it, i) {
       if (i) crumbs.appendChild(el("span", "lg-crumb-sep", "›"));
       if (it[1] && i < items.length - 1) {
@@ -573,9 +588,10 @@
       root.textContent = "";
       shell(d.cawangan, "#/" + encodeURIComponent(d.cawangan));
 
-      // Same layout as Profil Mutarobbi (Pentajmikan): header card (school mark, name, nama penuh, Fasa / Status,
-      // PIC), action buttons, Progress keseluruhan, Perlu tindakan, then every part as a card that folds open,
-      // one under another (no tabs; since 2026-12-02).
+      // School menu (#/CAW/SEKOLAH): header card (school mark, name, nama penuh, Fasa / Status, PIC), action
+      // buttons, Progress keseluruhan, Perlu tindakan and a grid of tiles, one per part. A tile opens that part on
+      // its own screen (#/CAW/SEKOLAH/<part>). Everything is built once; moving between the menu and the parts only
+      // shows / hides, so nothing typed is lost (since 2026-12-02).
       var head = el("header", "sc-head");
       head.id = "sc-head";
       root.appendChild(head);
@@ -588,6 +604,13 @@
       var summary = el("section", "sc-todo");
       summary.id = "sec-ringkasan";
       root.appendChild(summary);
+      var tiles = el("section", "sc-tiles");
+      tiles.id = "sc-tiles";
+      root.appendChild(tiles);
+      var partNav = el("nav", "sc-partnav");
+      partNav.id = "sc-partnav";
+      partNav.setAttribute("aria-label", "Bahagian lain");
+      root.appendChild(partNav);
       var secs = el("div", "sc-secs");
       root.appendChild(secs);
       function add(card, key) { secs.appendChild(foldable(card, key)); }
@@ -600,12 +623,110 @@
       add(sectionCard(sectionInfo("alumni")), "alumni");
       ["planning", "analisa", "program", "modul", "peluang"].forEach(function (k) { add(sectionCard(sectionInfo(k)), k); });
 
-      root.appendChild(schoolNav());
+      var sn = schoolNav();
+      sn.id = "sc-schoolnav";
+      root.appendChild(sn);
 
+      buildTiles();
       buildNav();
       buildSaveBar();
       schoolChanged();
+      showView();
     });
+  }
+
+  // ---------- School menu (tiles) and one part per screen ----------
+  var PARTS = [
+    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PIC"], ["crm", "CRM"], ["alumni", "Alumni"],
+    ["planning", "Planning"], ["analisa", "Analisa"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
+  ];
+  function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
+  function partLabel(key) { var p = PARTS.filter(function (x) { return x[0] === key; })[0]; return p ? p[1] : key; }
+  function schoolHash(part) {
+    return "#/" + encodeURIComponent(state.cawangan) + "/" + encodeURIComponent(state.sekolah) + (part ? "/" + encodeURIComponent(part) : "");
+  }
+  // Short line under a tile
+  function tileSub(key) {
+    var d = state.school;
+    switch (key) {
+      case "semasa": var ni = noteInfo(); return ni.has ? agoText(ni.note.updated) : "Belum ditulis";
+      case "mingguan": var w = d.weekly; return w ? w.items.filter(function (it) { return it.done; }).length + "/" + w.items.length + " ditanda" : "";
+      case "progress": return d.fasa ? fasaLevel(d.fasa.phases, d.fasa.values) + "/" + d.fasa.phases.length : "";
+      case "pic": var n = (d.pic || []).filter(function (p) { return p.username; }).length; return n ? n + " PIC" : "Belum ada";
+      case "crm": return crmCounts().people + " orang";
+      case "alumni": var na = rowsOf("alumni").length ? parseAlumni(rowsOf("alumni")[0].v[0]).length : 0; return na ? na + " alumni" : "Tiada";
+      case "planning": return planningFilled() ? countRows("planning", 0) + " perkara" : "Kosong";
+      case "peluang": return peluangFilled() ? countRows("peluang", 0) + " peluang" : "Kosong";
+      default: var c = countRows(key, 0); return c ? c + (key === "program" ? " program" : " baris") : "Kosong";
+    }
+  }
+  function buildTiles() {
+    var box = document.getElementById("sc-tiles");
+    if (!box) return;
+    box.textContent = "";
+    box.appendChild(el("p", "sc-tiles-title", "Bahagian sekolah"));
+    var grid = el("div", "sc-tile-grid");
+    partsHere().forEach(function (p) {
+      var t = button("sc-tile", null, function () { location.hash = schoolHash(p[0]); });
+      t.dataset.key = p[0];
+      var ic = el("span", "sc-tile-ic");
+      ic.appendChild(icon(SEC_ICON[p[0]] || "panduan"));
+      t.appendChild(ic);
+      t.appendChild(el("span", "sc-tile-label", p[1]));
+      t.appendChild(el("span", "sc-tile-sub"));
+      grid.appendChild(t);
+    });
+    box.appendChild(grid);
+    box.appendChild(el("p", "sc-tiles-key", "Bingkai merah: perlu tindakan · kuning: belum lengkap / belum disimpan"));
+    paintTiles();
+  }
+  function paintTiles() {
+    root.querySelectorAll(".sc-tile").forEach(function (t) {
+      var k = t.dataset.key;
+      t.className = "sc-tile " + sectionStatus(k);
+      t.querySelector(".sc-tile-sub").textContent = tileSub(k);
+    });
+  }
+  var shownPart = null;
+  // Shows the school menu, or one part (state.part) with links to the parts before and after it
+  function showView() {
+    if (!document.getElementById("sc-head")) return;
+    var part = state.part && document.getElementById("sec-" + state.part) ? state.part : null;
+    if (shownPart && shownPart !== part) {   // leaving a part saves what was typed in it
+      var was = document.getElementById("sec-" + shownPart);
+      if (was) was.dispatchEvent(new Event("yc-leave"));
+    }
+    shownPart = part;
+    ["sc-head", "sc-acts", "sc-progress", "sec-ringkasan", "sc-tiles", "sc-schoolnav"].forEach(function (id) {
+      var n = document.getElementById(id); if (n) n.hidden = !!part;
+    });
+    var secs = root.querySelector(".sc-secs");
+    secs.classList.toggle("is-single", !!part);
+    secs.hidden = !part;
+    secs.querySelectorAll(":scope > .borang-card").forEach(function (c) {
+      var on = part && c.id === "sec-" + part;
+      c.hidden = !on;
+      if (on && c.openFold) c.openFold();
+    });
+    var nav = document.getElementById("sc-partnav");
+    nav.textContent = "";
+    nav.hidden = !part;
+    if (part) {
+      var list = partsHere(), i = list.map(function (p) { return p[0]; }).indexOf(part);
+      var menu = el("a", "sc-partnav-menu", "‹ Menu " + state.sekolah);
+      menu.href = schoolHash();
+      nav.appendChild(menu);
+      var pn = el("div", "sc-partnav-pn");
+      if (i > 0) { var a = el("a", "sc-partnav-link", "‹ " + list[i - 1][1]); a.href = schoolHash(list[i - 1][0]); pn.appendChild(a); }
+      if (i < list.length - 1) { var b = el("a", "sc-partnav-link", list[i + 1][1] + " ›"); b.href = schoolHash(list[i + 1][0]); pn.appendChild(b); }
+      nav.appendChild(pn);
+      shell(partLabel(part) + " · " + state.sekolah, schoolHash());
+    } else {
+      shell(state.cawangan, "#/" + encodeURIComponent(state.cawangan));
+      paintTiles();
+    }
+    renderCrumbs();
+    window.scrollTo(0, 0);
   }
 
   // ---------- School page parts (folding cards, one icon each) ----------
@@ -777,11 +898,10 @@
     }
   }
 
+  // Opens one part of the school on its own screen
   function goTo(key) {
-    var sec = document.getElementById("sec-" + key);
-    if (!sec) return;
-    if (sec.openFold) sec.openFold();
-    setTimeout(function () { sec.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30);
+    if (!document.getElementById("sec-" + key)) return;
+    location.hash = schoolHash(key);
   }
 
   // Compact header (name, cawangan, Fasa · Jenis/Status · PIC) and the "perlu dibuat" strip of Minggu ini.
@@ -890,6 +1010,7 @@
   function paintNav() {
     if (!state.school || !document.getElementById("sc-head")) return;
     root.querySelectorAll(".lg-fold").forEach(function (c) { if (c.paintFold) c.paintFold(); });
+    paintTiles();
     paintSaveBar();
   }
   // Called after anything is saved on this page, so the summary, chips and folded lines stay current.
@@ -964,6 +1085,7 @@
     };
     head.addEventListener("click", function (e) {
       if (e.target.closest("button, a, input, select, textarea")) return;
+      if (card.closest(".sc-secs.is-single")) return;   // a part on its own screen stays open
       set(!card.classList.contains("is-open"));
     });
     head.addEventListener("keydown", function (e) {
