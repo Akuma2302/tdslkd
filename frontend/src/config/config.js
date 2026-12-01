@@ -7,7 +7,7 @@
 // googleClientId: OAuth web client ID for "Log masuk dengan Google" on the user portal (only @googleDomain
 // accounts). Empty = the shared access code as before. Must match GOOGLE_CLIENT_ID in the Apps Script properties.
 window.YOSH_CONFIG = {
-  googleClientId: "",
+  googleClientId: "956333143111-une2j6f71jc6qf1fmf71te8jcnmiotdl.apps.googleusercontent.com",
   googleDomain: "yoshleader.com",
   murabbiApi: "",
   legalityApi: "https://script.google.com/macros/s/AKfycbw2jxiYTQ0bu0C1c9-EvOQh7BW8SgD5fP3tjFjxu-UcWeBCuykc3pZeu4e3F1S86UH3iw/exec"
