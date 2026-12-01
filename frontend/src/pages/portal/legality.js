@@ -600,15 +600,6 @@
       add(sectionCard(sectionInfo("alumni")), "alumni");
       ["planning", "analisa", "program", "modul", "peluang"].forEach(function (k) { add(sectionCard(sectionInfo(k)), k); });
 
-      // Parts the Legality bot checks (it tags the PIC when they are empty or out of date)
-      ["semasa", "planning", "peluang"].forEach(function (k) {
-        var t = document.querySelector("#sec-" + k + " .lg-section-title") || document.querySelector("#sec-" + k + " .lg-section-head");
-        if (!t) return;
-        var tag = el("span", "lg-bot-tag", "🤖 Disemak bot");
-        tag.title = k === "semasa" ? "Bot mengingatkan PIC jika tidak dikemas kini 7 hari atau lebih"
-                                   : "Bot tag PIC dalam group jika bahagian ini kosong";
-        t.appendChild(tag);
-      });
       root.appendChild(schoolNav());
 
       buildNav();
