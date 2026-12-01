@@ -3205,3 +3205,71 @@ function googleLogin(idt) {
   }
   return { ok: true, role: "user", kod: makeSession_(email), email: email, hours: SESSION_HOURS };
 }
+
+// ---------- Pentajmikan: AppSheet template (one-time setup, 2026-12-01) ----------
+// Run pentajmikanTemplate() once from the editor: it makes a new spreadsheet "Pentajmikan (AppSheet)" with
+//   DATA     one row per mutarobbi, the columns of the PANTAI TIMUR tab of "TDS 26/27 PENGUMPULAN" plus
+//            ID, CAWANGAN, DIKEMAS KINI OLEH, DIKEMAS KINI (for AppSheet)
+//   SENARAI  the dropdown choices, copied from the dropdowns in PANTAI TIMUR (no student data is copied)
+// The new sheet's URL is logged and kept in the script property PENTAJMIKAN_SHEET.
+var PJ_SOURCE = "1-F7P8_0hS4-VhCPpe2TVS8-MCPZrSmzzTXt8Xi9vcho", PJ_SOURCE_TAB = "PANTAI TIMUR";
+// [title in DATA, column in PANTAI TIMUR it comes from ("" = new), kind]
+var PJ_COLS = [
+  ["ID", "", "id"], ["CAWANGAN", "A", "list"], ["NAMA M", "B", ""], ["NAMA MT", "C", ""],
+  ["TIMEFRAME", "D", "date"], ["FORM", "E", "list"], ["GENDER", "F", "list"], ["NO TELEFON", "G", "phone"],
+  ["JENIS SEKOLAH", "H", "list"], ["NAMA SEKOLAH", "I", ""], ["JAWATAN", "J", "list"],
+  ["PENGLIBATAN DALAM SEKOLAH", "K", "multi"], ["JENIS PENTAJMIKAN", "L", "list"], ["NEGERI", "M", "list"],
+  ["DAERAH", "N", ""], ["NAMA IBU", "O", ""], ["NO IBU", "P", "phone"], ["PEKERJAAN IBU", "Q", ""],
+  ["NAMA BAPA", "R", ""], ["NO BAPA", "S", "phone"], ["PEKERJAAN BAPA", "T", ""],
+  ["PERSONAL TOUCH ('JAMAIE)", "U", ""], ["PERSONAL TOUCH (PERSONAL)", "V", ""], ["END UP", "W", "list"],
+  ["DIKEMAS KINI OLEH", "", "email"], ["DIKEMAS KINI", "", "datetime"]
+];
+// The choices of the first dropdown found in a source column (rows 2..60).
+function pjChoices_(sh, letter) {
+  var col = sh.getRange(letter + "1").getColumn(), n = Math.min(Math.max(sh.getLastRow(), 2), 60) - 1;
+  var dvs = sh.getRange(2, col, n, 1).getDataValidations(), out = [];
+  for (var i = 0; i < dvs.length && !out.length; i++) {
+    var dv = dvs[i][0];
+    if (!dv) continue;
+    var t = dv.getCriteriaType(), v = dv.getCriteriaValues();
+    if (t === SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) out = (v[0] || []).map(text);
+    else if (t === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE && v[0]) {
+      out = v[0].getDisplayValues().map(function (r) { return text(r[0]); });
+    }
+  }
+  return out.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+}
+function pentajmikanTemplate() {
+  var src = SpreadsheetApp.openById(PJ_SOURCE).getSheetByName(PJ_SOURCE_TAB);
+  if (!src) throw new Error("Tab " + PJ_SOURCE_TAB + " tidak dijumpai.");
+  var ss = SpreadsheetApp.create("Pentajmikan (AppSheet)");
+  var data = ss.getSheets()[0].setName("DATA");
+  var list = ss.insertSheet("SENARAI");
+  var n = PJ_COLS.length, maxRows = 1000;
+  if (data.getMaxColumns() < n) data.insertColumnsAfter(data.getMaxColumns(), n - data.getMaxColumns());
+  data.getRange(1, 1, 1, n).setValues([PJ_COLS.map(function (c) { return c[0]; })])
+    .setFontWeight("bold").setBackground("#1f1f1f").setFontColor("#ffc300").setWrap(true).setVerticalAlignment("middle");
+  data.setFrozenRows(1);
+  var lc = 0, log = [];
+  PJ_COLS.forEach(function (c, i) {
+    var col = i + 1, body = data.getRange(2, col, maxRows - 1, 1);
+    if (c[2] === "phone") body.setNumberFormat("@");
+    if (c[2] === "date") body.setNumberFormat("d/m/yyyy");
+    if (c[2] === "datetime") body.setNumberFormat("d/m/yyyy h:mm");
+    if (c[2] !== "list" && c[2] !== "multi") return;
+    var choices = c[0] === "CAWANGAN" ? CAWANGAN.slice() : pjChoices_(src, c[1]);
+    if (!choices.length) log.push(c[0] + ": tiada dropdown dalam " + PJ_SOURCE_TAB + " (isi sendiri dalam SENARAI)");
+    lc++;
+    list.getRange(1, lc).setValue(c[0]).setFontWeight("bold");
+    if (choices.length) list.getRange(2, lc, choices.length, 1).setValues(choices.map(function (x) { return [x]; }));
+    log.push(c[0] + ": " + choices.length + " pilihan");
+    if (c[2] === "list") {
+      var rg = list.getRange(2, lc, Math.max(choices.length, 1) + 50, 1);   // room to add more choices
+      body.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(rg, true).setAllowInvalid(true).build());
+    }
+  });
+  data.autoResizeColumns(1, n);
+  PropertiesService.getScriptProperties().setProperty("PENTAJMIKAN_SHEET", ss.getId());
+  Logger.log(ss.getUrl() + "\n" + log.join("\n"));
+  return ss.getUrl();
+}
