@@ -244,6 +244,10 @@ function doGet(e) {
       return json(pjId ? fileCached_("pj", text(p.cawangan).toUpperCase(), pjId, function () { return readPentajmikan(p.cawangan); })
                        : readPentajmikan(p.cawangan));
     }
+    if (p.action === "murabbiList") {   // Pentajmikan: "Nama murabbi" dropdown (members who chose Murabbi Sekolah)
+      var mc = text(p.cawangan).toUpperCase();
+      return json(fileCached_("murabbiList", mc, profileFileId_(), function () { return murabbiList(mc); }));
+    }
     if (p.action === "cawangan") return json(listCawangan());
     if (p.action === "schools") return json(cachedRead("schools", p.cawangan, "", function () { return listSchools(p.cawangan); }));
     if (p.action === "schoolList") return json(schoolList(p.cawangan));
@@ -3599,6 +3603,16 @@ function profileSchools_(cell) {
     var p = line.split("|").map(function (s) { return text(s); });
     return { cawangan: p[0] || "", penuh: p[1] || "", singkatan: p[2] || "", tugas: p[3] || "", peranan: p[4] || "" };
   }).filter(function (s) { return s.cawangan || s.penuh || s.singkatan; });
+}
+/** Pentajmikan's "Nama murabbi" choices: members who chose Murabbi Sekolah for a school of this cawangan, A–Z,
+ *  with those schools: { cawangan, murabbi: [{ nama, singkatan, sekolah: ["SMKSB", …] }] }. Names only, no emails. */
+function murabbiList(cawangan) {
+  var c = text(cawangan).toUpperCase();
+  if (CAWANGAN.indexOf(c) < 0) throw new Error("Cawangan tidak dikenali: " + cawangan);
+  return { cawangan: c, murabbi: profileRoles().murabbi.map(function (p) {
+    return { nama: p.nama, singkatan: p.singkatan,
+             sekolah: p.sekolah.filter(function (s) { return s.cawangan === c; }).map(function (s) { return s.singkatan; }) };
+  }).filter(function (p) { return p.sekolah.length; }) };
 }
 /** Admin dashboard: members who chose Murabbi Sekolah (Unit Murabbi) or PR Officer (Unit Legality), A–Z. */
 function profileRoles() {
