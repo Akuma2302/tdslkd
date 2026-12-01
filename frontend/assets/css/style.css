@@ -2366,9 +2366,6 @@ select.yc-hidden { display: none !important; }
 .lg-crmhow-item { margin: 0.55rem 0 0; color: var(--text); font-size: 0.86rem; font-weight: 700; }
 
 /* Pentajmikan (pentajmikan.html, src/pages/pentajmikan/pentajmikan.js): list + popup like Alumni */
-.pj-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
-.pj-sheet { color: var(--accent); font-size: 0.85rem; font-weight: 700; text-decoration: none; }
-.pj-sheet:hover { text-decoration: underline; }
 .pj-filter { margin-top: 0.6rem; }
 .pj-filter[hidden] { display: none; }
 .pj-endup {
@@ -2377,9 +2374,10 @@ select.yc-hidden { display: none !important; }
 }
 .pj-multi { gap: 0.35rem; }
 .pj-multi .yc-chip { min-height: 36px; font-size: 0.84rem; }
-.pj-private { margin-top: 1rem; border: 1px solid rgba(255, 140, 140, 0.25); border-radius: 14px; background: rgba(255, 140, 140, 0.04); padding: 0.2rem 0.9rem 0.6rem; }
-.pj-private > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 0.9rem; color: #ff9b9b; list-style: none; }
+.pj-private { margin-top: 0.2rem; }
+.pj-private > summary.ym-sec { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
 .pj-private > summary::-webkit-details-marker { display: none; }
-.pj-private > summary::before { content: "▸"; margin-right: 0.45rem; transition: transform 0.15s; }
-.pj-private[open] > summary::before { transform: rotate(90deg); }
-.pj-stamp { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.pj-private > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform 0.15s; }
+.pj-private[open] > summary::after { transform: rotate(180deg); }
+.pj-lock { padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(255, 140, 140, 0.12); color: #ff9b9b; font-size: 0.66rem; letter-spacing: 0.06em; }
+.pj-count { color: var(--muted); font-family: var(--sans); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }.pj-stamp { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }

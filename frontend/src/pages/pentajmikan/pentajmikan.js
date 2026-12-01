@@ -14,12 +14,13 @@
 
   // Parts of the popup, by column title (anything not listed goes to "Lain-lain").
   var PARTS = [
-    ["Mutarobbi", ["NAMA MT", "NAMA M", "FORM", "GENDER", "NO TELEFON", "TIMEFRAME"]],
-    ["Sekolah", ["JENIS SEKOLAH", "NAMA SEKOLAH", "JAWATAN", "PENGLIBATAN DALAM SEKOLAH", "JENIS PENTAJMIKAN", "NEGERI", "DAERAH"]],
-    ["Keluarga", ["NAMA IBU", "NO IBU", "PEKERJAAN IBU", "NAMA BAPA", "NO BAPA", "PEKERJAAN BAPA"]],
+    ["Mutarobbi", ["NAMA MT", "NAMA M", "NO TELEFON", "FORM", "GENDER", "TIMEFRAME"]],
+    ["Sekolah", ["NAMA SEKOLAH", "JENIS SEKOLAH", "NEGERI", "DAERAH", "JAWATAN", "JENIS PENTAJMIKAN", "PENGLIBATAN DALAM SEKOLAH"]],
+    ["Keluarga", ["NAMA IBU", "NAMA BAPA", "NO IBU", "NO BAPA", "PEKERJAAN IBU", "PEKERJAAN BAPA"]],
     ["Personal touch", ["PERSONAL TOUCH ('JAMAIE)", "PERSONAL TOUCH (PERSONAL)"]],
     ["End Up", ["END UP"]]
   ];
+  var WIDE = ["NAMA MT", "NAMA SEKOLAH", "END UP"];
   var NICE = { "NAMA MT": "Nama mutarobbi", "NAMA M": "Nama murabbi", "NO TELEFON": "No telefon", "TIMEFRAME": "Timeframe",
                "PERSONAL TOUCH ('JAMAIE)": "Personal touch (jama'ie)", "PERSONAL TOUCH (PERSONAL)": "Personal touch (personal)" };
   function nice(label) {
@@ -151,14 +152,7 @@
   function draw() {
     var cols = state.data.columns;
     root.textContent = "";
-    var head = el("div", "pj-head");
-    head.appendChild(el("h1", "app-h1", CAW_NAME[state.cawangan] || state.cawangan));
-    if (state.data.sheetUrl) {
-      var sheet = el("a", "pj-sheet", "Buka Google Sheet");
-      sheet.href = state.data.sheetUrl; sheet.target = "_blank"; sheet.rel = "noopener";
-      head.appendChild(sheet);
-    }
-    root.appendChild(head);
+    root.appendChild(el("h1", "app-h1", CAW_NAME[state.cawangan] || state.cawangan));
 
     var card = el("section", "borang-card lg-section al-card");
     var top = el("div", "lg-section-head");
@@ -221,7 +215,10 @@
     // One field of the popup
     function field(row, j, ch) {
       var col = cols[j];
-      var box = el("div", "lg-field" + (col.kind === "long" || col.kind === "multi" || col.label === "NAMA MT" ? " is-wide" : "") +
+      // full width: names, long text, the multi-choice and lists shown as many chips
+      var wide = col.kind === "long" || col.kind === "multi" || WIDE.indexOf(col.label) > -1 ||
+                 (col.kind === "list" && col.options.length > 2 && col.options.length <= 6);
+      var box = el("div", "lg-field" + (wide ? " is-wide" : "") +
                      (col.kind === "list" ? " borang-field" : ""));
       var id = "pj-f" + j;
       var label = el("label", "lg-label", nice(col.label));
@@ -232,7 +229,7 @@
         input = el("select");
         var opts = col.options.slice();
         if (row.w[j] && opts.indexOf(row.w[j]) < 0) opts.unshift(row.w[j]);
-        input.appendChild(new Option("—", ""));
+        input.appendChild(new Option("Pilih…", ""));
         opts.forEach(function (o) { input.appendChild(new Option(o, o)); });
         input.value = row.w[j] || "";
         input.addEventListener("change", function () { row.w[j] = input.value; ch(); });
@@ -292,7 +289,12 @@
         if (p[0] === "Keluarga") {
           // parents' details: private, folded away until needed
           var det = el("details", "pj-private");
-          var sum = el("summary", null, "Keluarga (ibu bapa) · sulit");
+          var sum = el("summary", "ym-sec");
+          sum.appendChild(el("span", null, "Keluarga (ibu bapa)"));
+          sum.appendChild(el("span", "pj-lock", "Sulit"));
+          // how many of the six are filled, so it shows something is there without opening
+          var filledN = idx.filter(function (j) { return String(row.w[j] || "").trim(); }).length;
+          sum.appendChild(el("span", "pj-count", filledN ? filledN + "/" + idx.length + " diisi" : "Tekan untuk isi"));
           det.appendChild(sum);
           det.appendChild(grid);
           form.appendChild(det);
