@@ -16,6 +16,21 @@
   var CFG = window.YOSH_CONFIG || {};
   var GOOGLE_ID = String(CFG.googleClientId || "").trim();
   var GOOGLE_DOMAIN = String(CFG.googleDomain || "yoshleader.com").trim();
+  // Name and photo for the Profil page, from the Google ID token (already checked by the server), this session only
+  function rememberMe(idt, email) {
+    var info = { email: email || "" };
+    try {
+      var part = String(idt || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      var json = decodeURIComponent(atob(part + "===".slice((part.length + 3) % 4)).split("").map(function (c) {
+        return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(""));
+      var p = JSON.parse(json);
+      info.name = p.name || "";
+      info.picture = p.picture || "";
+      if (!info.email) info.email = p.email || "";
+    } catch (e) {}
+    try { sessionStorage.setItem("yosh:me", JSON.stringify(info)); } catch (e) {}
+  }
   function loadGoogle(cb) {
     // always async, so the card is on the page (and has its width) when the button is drawn
     if (window.google && window.google.accounts && window.google.accounts.id) { setTimeout(function () { cb(true); }); return; }
@@ -123,7 +138,7 @@
             error.textContent = "";
             gbox.classList.add("is-busy");
             Api.googleLogin(resp.credential)
-              .then(function (d) { Api.setKod(d.kod); unlock(); })
+              .then(function (d) { Api.setKod(d.kod); rememberMe(resp.credential, d.email); unlock(); })
               .catch(function (err) {
                 gbox.classList.remove("is-busy");
                 var msg = String(err.message || err);
@@ -181,6 +196,7 @@
   // Log out of both interfaces and go back to the login screen (on the portal page, without the intro).
   function logout() {
     Api.clearAll();
+    try { sessionStorage.removeItem("yosh:me"); } catch (e) {}
     location.href = "/";
   }
   document.addEventListener("click", function (e) {

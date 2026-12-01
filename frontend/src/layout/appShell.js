@@ -1,7 +1,8 @@
 // App shell for members, shared by every user page (index.html, legality/database.html, alumni.html…):
 //   · a small top bar: logo (or ← back + page title inside a page), and on wide screens the same links as the tabs
-//   · on phones a bottom tab bar: Utama · Sekolah · Hantar · Alumni · Lagi ("Lagi" opens a sheet with the rest and
-//     Log keluar). A page can swap the tabs for its own (the school page uses Minggu ini · Cikgu · Rancangan).
+//   · on phones a bottom tab bar: Utama · Sekolah · (+ Hantar program, a raised round button) · Alumni · Profil
+//     (profil.html: account, Pentajmikan, Pembinaan, Panduan, Log keluar). A page can swap the tabs for its own
+//     (the school page uses Minggu ini · Cikgu · Rancangan).
 // The same list (PORTAL_TABS) also feeds the Utama page (pages/home/home.js).
 //
 // Page API (window.YoshShell):
@@ -9,7 +10,7 @@
 //   setTabs(items, active)       items: [{ id, label, icon, onClick }]; null = the app tabs again
 //   setActive(id) · setDot(id, tone)   tone: "bad" | "warn" | "" — a small dot on a tab
 //
-// To add a page: add it to TABS / MORE below and create the page with <body data-tab="id">
+// To add a page: add it to TABS / APP below (or to the Profil menu) and create the page with <body data-tab="id">
 // and <header class="site-nav" id="siteNav"></header>.
 (function () {
   "use strict";
@@ -72,6 +73,7 @@
     hantar: "M12 5v14M5 12h14",
     alumni: "M2 9l10-5 10 5-10 5L2 9Zm4 2.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5",
     lagi: "M5 12h.01M12 12h.01M19 12h.01",
+    profil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 3.6-6 8-6s8 2 8 6",
     minggu: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
     cikgu: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20c0-3 2.7-5 6-5s6 2 6 5M16 5.5a3 3 0 0 1 0 5.5M18 15c2 .5 3 2 3 5",
     rancangan: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15",
@@ -156,14 +158,11 @@
   var APP = [
     { id: "utama", label: "Utama", icon: "home", href: "/", pages: ["utama"] },
     { id: "sekolah", label: "Sekolah", icon: "sekolah", href: "/legality/database", pages: ["legality"] },
-    { id: "hantar", label: "Hantar", icon: "hantar", href: "/legality/program", pages: ["program"], wide: "Hantar program" },
+    // the main action: a raised round button in the middle of the bar on phones
+    { id: "hantar", label: "Hantar program", icon: "hantar", href: "/legality/program", pages: ["program"], wide: "Hantar program", center: true },
     { id: "alumni", label: "Alumni", icon: "alumni", href: "/alumni", pages: ["alumni"] },
-    { id: "lagi", label: "Lagi", icon: "lagi", pages: ["pentajmikan", "pembinaan", "legality-panduan"] }
-  ];
-  var MORE = [
-    { label: "Panduan Legality", href: "/legality/panduan", icon: "panduan" },
-    { label: "Pentajmikan", href: "/pentajmikan", icon: "panduan" },
-    { label: "Pembinaan", href: "/pembinaan", soon: true, icon: "panduan" }
+    // Profil also holds what used to be under "Lagi" (Pentajmikan, Pembinaan, Panduan, Log keluar)
+    { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "pentajmikan", "pembinaan", "legality-panduan"] }
   ];
   function appActive() {
     var t = APP.filter(function (a) { return a.pages.indexOf(current) > -1; })[0];
@@ -209,41 +208,6 @@
   tabbar.setAttribute("aria-label", "Navigasi");
   document.body.appendChild(tabbar);
 
-  // ---------- "Lagi" sheet ----------
-  var sheet = el("div", "ab-sheet");
-  sheet.hidden = true;
-  var panel = el("div", "ab-sheet-panel");
-  panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-modal", "true");
-  panel.setAttribute("aria-label", "Lagi");
-  panel.appendChild(el("span", "ab-sheet-grip"));
-  panel.appendChild(el("p", "ab-sheet-title", "Lagi"));
-  var list = el("div", "ab-sheet-list");
-  MORE.forEach(function (m) {
-    var a = el("a", "ab-sheet-item");
-    a.href = m.href;
-    a.appendChild(icon(m.icon));
-    a.appendChild(el("span", "ab-sheet-label", m.label));
-    if (m.soon) a.appendChild(el("span", "ab-soon", "Akan datang"));
-    list.appendChild(a);
-  });
-  var lo = el("button", "ab-sheet-item is-danger");
-  lo.type = "button";
-  lo.setAttribute("data-logout", "");
-  lo.appendChild(icon("keluar"));
-  lo.appendChild(el("span", "ab-sheet-label", "Log keluar"));
-  list.appendChild(lo);
-  panel.appendChild(list);
-  sheet.appendChild(panel);
-  document.body.appendChild(sheet);
-  function openSheet(on) {
-    sheet.hidden = !on;
-    document.body.classList.toggle("ab-sheet-open", on);
-    if (on) { var f = sheet.querySelector(".ab-sheet-item"); if (f) f.focus(); }
-  }
-  sheet.addEventListener("click", function (e) { if (e.target === sheet) openSheet(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) openSheet(false); });
-
   // ---------- Drawing the tabs ----------
   var custom = null, activeId = appActive(), dots = {};
   function drawTabs() {
@@ -253,30 +217,23 @@
     tabbar.classList.toggle("is-custom", !!custom);
     items.forEach(function (t) {
       var on = t.id === activeId;
-      var b = el(t.href && !custom ? "a" : "button", "ab-tab" + (on ? " is-on" : ""));
+      var center = !custom && t.center;
+      var b = el(t.href && !custom ? "a" : "button", "ab-tab" + (on ? " is-on" : "") + (center ? " is-center" : ""));
       if (b.tagName === "A") b.href = t.href; else b.type = "button";
       if (on) b.setAttribute("aria-current", "page");
+      if (center) b.setAttribute("aria-label", t.label);
       var ic = el("span", "ab-tab-icon");
       ic.appendChild(icon(t.icon));
       if (dots[t.id]) ic.appendChild(el("i", "ab-dot " + dots[t.id]));
       b.appendChild(ic);
-      b.appendChild(el("span", "ab-tab-label", t.label));
+      if (!center) b.appendChild(el("span", "ab-tab-label", t.label));
       b.addEventListener("click", function (e) {
-        if (t.id === "lagi" && !custom) { e.preventDefault(); openSheet(true); return; }
         if (t.onClick) { e.preventDefault(); t.onClick(); }
       });
       tabbar.appendChild(b);
     });
     // Wide-screen links are always the app destinations
     APP.forEach(function (t) {
-      if (t.id === "lagi") {
-        var m = el("button", "ab-link", "Lagi");
-        m.type = "button";
-        m.addEventListener("click", function () { openSheet(true); });
-        if (appActive() === "lagi") m.classList.add("is-on");
-        links.appendChild(m);
-        return;
-      }
       var a = el("a", "ab-link" + (appActive() === t.id ? " is-on" : ""), t.wide || t.label);
       a.href = t.href;
       links.appendChild(a);

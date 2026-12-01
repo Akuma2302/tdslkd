@@ -231,3 +231,15 @@ body.ab-sheet-open { overflow: hidden; }
 }
 .gate-other:hover { color: var(--accent); }
 .gate-other[hidden], .gate-row[hidden], .gate-go[hidden] { display: none !important; }
+
+/* Bottom bar: the main action as a raised round button in the middle (layout/appShell.js, APP center) */
+@media (max-width: 860px) {
+  .ab-tab.is-center { flex: 0 0 72px; justify-content: flex-start; }
+  .ab-tab.is-center .ab-tab-icon {
+    width: 58px; height: 58px; margin-top: -24px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+    box-shadow: 0 0 0 6px var(--bg), 0 10px 24px rgba(255, 195, 0, 0.28);
+  }
+  .ab-tab.is-center .ab-icon { width: 28px; height: 28px; stroke-width: 2.4; }
+  .ab-tab.is-center.is-on .ab-tab-icon { background: var(--accent); color: var(--on-accent); }
+  .ab-tab.is-center:active .ab-tab-icon { transform: scale(0.95); }
+}
