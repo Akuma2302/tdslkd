@@ -830,9 +830,7 @@
     if (sub === "sekolah") { schoolTab(grid, rows, branch); return; }
     if (sub === "crm") { crmTab(grid, rows, branch); return; }
     if (sub === "pr") {   // members who chose PR Officer in their Profil (for one cawangan: those with a school there)
-      if (window.YoshRoles) grid.appendChild(window.YoshRoles.widget("pr", "PR Officer", branch === ALL ? null : function (p) {
-        return p.sekolah.some(function (s) { return s.cawangan === branch; });
-      }));
+      if (window.YoshRoles) grid.appendChild(window.YoshRoles.widget("pr", "PR Officer", branch === ALL ? "" : branch));
       return;
     }
 

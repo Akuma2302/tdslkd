@@ -2595,4 +2595,7 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .role-grid { margin: 0 0 1rem; }
 .role-names { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
 .role-name { padding: 0.45rem 0.85rem; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, 0.03); font-size: 0.9rem; font-weight: 600; }
-.role-empty { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.88rem; }
+.role-empty { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.88rem; }.role-table td { vertical-align: top; }
+.role-td-nama { font-weight: 600; }
+.role-table tr:has(.role-td-nama.is-repeat) td { border-top-color: transparent; }
+.mtable.role-table { min-width: 0; }

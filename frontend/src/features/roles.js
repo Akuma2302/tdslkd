@@ -26,8 +26,11 @@
     return n;
   }
 
-  // A dashboard card listing the names. kind: "murabbi" | "pr"; keep(person) narrows it (e.g. one cawangan).
-  function widget(kind, title, keep) {
+  var CAW_NAME = { TENGAH: "Tengah", UTARA: "Utara", PT: "Pantai Timur", INDONESIA: "Indonesia", BORNEO: "Borneo", MEA: "MEA" };
+
+  // A dashboard card listing Nama · Cawangan · Sekolah, one line per school (someone with two schools has two
+  // lines). kind: "murabbi" | "pr"; branch: a cawangan id to show only its schools, or empty for all.
+  function widget(kind, title, branch) {
     var w = el("section", "w w-4 role-w");
     var h = el("div", "w-head");
     h.appendChild(el("h2", "w-title", title));
@@ -37,16 +40,42 @@
     var body = el("div", "role-body");
     w.appendChild(body);
     load().then(function (d) {
-      var list = (d[kind] || []).filter(function (p) { return !keep || keep(p); });
-      meta.textContent = list.length + " orang";
-      if (!list.length) {
+      var lines = [], people = {};
+      (d[kind] || []).forEach(function (p) {
+        (p.sekolah || []).forEach(function (s) {
+          if (branch && s.cawangan !== branch) return;
+          lines.push({ nama: p.nama, cawangan: s.cawangan, sekolah: s.singkatan });
+          people[p.nama] = 1;
+        });
+      });
+      lines.sort(function (a, b) {
+        return a.nama.localeCompare(b.nama) || a.cawangan.localeCompare(b.cawangan) || a.sekolah.localeCompare(b.sekolah);
+      });
+      var n = Object.keys(people).length;
+      meta.textContent = n + " orang · " + lines.length + " sekolah";
+      if (!lines.length) {
         body.appendChild(el("p", "role-empty", "Belum ada ahli yang memilih " + title +
-          " dalam Profil (Sekolah yang diamanahkan)."));
+          (branch ? " untuk cawangan " + (CAW_NAME[branch] || branch) : "") + " dalam Profil (Sekolah yang diamanahkan)."));
         return;
       }
-      var ul = el("ul", "role-names");
-      list.forEach(function (p) { ul.appendChild(el("li", "role-name", p.nama)); });
-      body.appendChild(ul);
+      var wrap = el("div", "tbl-wrap");
+      var t = el("table", "mtable role-table");
+      var head = el("thead"), hr = el("tr");
+      ["Nama", "Cawangan", "Sekolah"].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+      head.appendChild(hr); t.appendChild(head);
+      var tb = el("tbody");
+      lines.forEach(function (x, i) {
+        var r = el("tr");
+        // the name only on a person's first line, so their schools read as a group
+        var same = i > 0 && lines[i - 1].nama === x.nama;
+        r.appendChild(el("td", "role-td-nama" + (same ? " is-repeat" : ""), same ? "" : x.nama));
+        r.appendChild(el("td", null, CAW_NAME[x.cawangan] || x.cawangan || "–"));
+        r.appendChild(el("td", null, x.sekolah || "–"));
+        tb.appendChild(r);
+      });
+      t.appendChild(tb);
+      wrap.appendChild(t);
+      body.appendChild(wrap);
     }, function (e) {
       meta.textContent = "";
       body.appendChild(el("p", "role-empty", "Tidak dapat memuatkan senarai: " + ((e && e.message) || e)));
