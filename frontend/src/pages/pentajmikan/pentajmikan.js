@@ -19,11 +19,12 @@
   // Parts of the profile and the Edit pop-up, by column title (anything not listed goes to "Lain-lain").
   var PARTS = [
     { key: "asas", title: "Maklumat Asas", icon: "cikgu", cols: ["NAMA MT", "NAMA M", "NO TELEFON", "FORM", "GENDER", "TIMEFRAME"] },
-    { key: "sekolah", title: "Sekolah", icon: "sekolah", cols: ["NAMA SEKOLAH", "JENIS SEKOLAH", "NEGERI", "DAERAH", "JAWATAN", "JENIS PENTAJMIKAN"] },
+    { key: "sekolah", title: "Sekolah", icon: "sekolah", cols: ["NAMA SEKOLAH", "JENIS SEKOLAH", "JENIS PENTAJMIKAN"] },
+    { key: "pelajar", title: "Maklumat Pelajar", icon: "pin", cols: ["NEGERI", "DAERAH", "JAWATAN"] },
     { key: "libat", title: "Penglibatan", icon: "alumni", cols: ["PENGLIBATAN DALAM SEKOLAH"] },
     { key: "keluarga", title: "Keluarga (ibu bapa)", icon: "profil", cols: ["NAMA IBU", "NAMA BAPA", "NO IBU", "NO BAPA", "PEKERJAAN IBU", "PEKERJAAN BAPA"], secret: true },
     { key: "catatan", title: "Personal touch", icon: "panduan", cols: ["PERSONAL TOUCH ('JAMAIE)", "PERSONAL TOUCH (PERSONAL)"] },
-    { key: "endup", title: "End Up", icon: "pin", cols: ["END UP"] }
+    { key: "endup", title: "End Up", icon: "simpan", cols: ["END UP"] }
   ];
   var WIDE = ["NAMA MT", "NAMA M", "NAMA SEKOLAH", "END UP", "TIMEFRAME"];
   var NICE = { "NAMA MT": "Nama", "NAMA M": "Nama murabbi", "NO TELEFON": "No. telefon", "TIMEFRAME": "Timeframe",
