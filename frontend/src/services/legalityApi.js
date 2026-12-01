@@ -73,8 +73,46 @@
       .then(function (d) { if (d.error) throw new Error(d.error); return d; });
   }
 
-  // Forget every code (log out of the portal, admin and the Tengah page).
-  function clearAll() { setKodFor("admin", ""); setKodFor("user", ""); setKodFor("tengah", ""); }
+  // ---------- Show the last copy at once ----------
+  // fresh(params, onData): if this browser session kept the answer of the same request, onData(copy, true) runs
+  // straight away; then the server is asked and onData(answer, false) runs when it arrives (skipped when nothing
+  // changed). The promise gives the server's answer. Copies live in sessionStorage — some pages hold personal
+  // data (Pentajmikan, Alumni, Profil) — so they go when the browser is closed or on Log keluar.
+  var MEMO = "legality:memo:";
+  function memoKey(params) {
+    return MEMO + Object.keys(params).filter(function (k) { return k !== "kod"; }).sort()
+      .map(function (k) { return k + "=" + params[k]; }).join("&");
+  }
+  function memoGet(params) {
+    try { var s = sessionStorage.getItem(memoKey(params)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function memoPut(params, d) {
+    try { sessionStorage.setItem(memoKey(params), JSON.stringify(d)); } catch (e) {}   // full: just not kept
+  }
+  function fresh(params, onData) {
+    var copy = memoGet(params), sent = copy ? JSON.stringify(copy) : "";
+    if (copy) { try { onData(copy, true); } catch (e) { setTimeout(function () { throw e; }); } }
+    var p = {};
+    Object.keys(params).forEach(function (k) { p[k] = params[k]; });
+    return get(p).then(function (d) {
+      memoPut(params, d);
+      if (!copy || JSON.stringify(d) !== sent) onData(d, false);
+      return d;
+    }, function (e) {
+      if (copy && !e.kod) return copy;   // offline or server busy: the copy on screen stays
+      throw e;
+    });
+  }
+  function clearMemos() {
+    [sessionStorage, localStorage].forEach(function (st) {
+      try {
+        for (var i = st.length - 1; i >= 0; i--) { var k = st.key(i); if (k && k.indexOf(MEMO) === 0) st.removeItem(k); }
+      } catch (e) {}
+    });
+  }
+
+  // Forget every code (log out of the portal, admin and the Tengah page), and the copies kept in this browser.
+  function clearAll() { setKodFor("admin", ""); setKodFor("user", ""); setKodFor("tengah", ""); clearMemos(); }
 
   window.LegalityApi = {
     configured: !!URL_,
@@ -83,6 +121,9 @@
     setKodFor: setKodFor,
     clearAll: clearAll,
     get: get,
+    fresh: fresh,
+    memoGet: memoGet,
+    memoPut: memoPut,
     post: post,
     ping: ping,
     googleLogin: googleLogin

@@ -125,12 +125,19 @@
     shell("Alumni · " + state.cawangan, "#/");
     root.textContent = "";
     root.appendChild(el("p", "borang-status", "Memuatkan alumni " + state.cawangan + "…"));
-    Api.get({ action: "alumni", cawangan: state.cawangan }).then(function (d) {
-      state.data = d;
-      state.rows = d.rows.filter(function (r) { return hasContent(r.v); })
-        .map(function (r) { return { r: r.r, v: r.v.slice(), w: r.v.slice() }; });
+    // the copy from this session is drawn at once; the server's answer replaces it unless something is being edited
+    var caw = state.cawangan;
+    Api.fresh({ action: "alumni", cawangan: caw }, function (d, isCopy) {
+      if (state.cawangan !== caw) return;
+      if (!isCopy && state.data && (state.dirty || document.querySelector("dialog.ym[open]"))) return;
+      take(d);
       draw();
     }).catch(fail);
+  }
+  function take(d) {
+    state.data = d;
+    state.rows = d.rows.filter(function (r) { return hasContent(r.v); })
+      .map(function (r) { return { r: r.r, v: r.v.slice(), w: r.v.slice() }; });
   }
 
   function draw() {
@@ -306,6 +313,8 @@
         .then(function (d) {
           state.rows = d.rows.filter(function (r) { return hasContent(r.v); })
             .map(function (r) { return { r: r.r, v: r.v.slice(), w: r.v.slice() }; });
+          state.data = Object.assign({}, state.data, d);
+          Api.memoPut({ action: "alumni", cawangan: state.cawangan }, state.data);   // next visit shows this at once
           state.dirty = false;
           draw();
           toast("Alumni disimpan.", "ok");

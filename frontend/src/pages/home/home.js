@@ -310,6 +310,34 @@
   }
   window.addEventListener("hashchange", function () { draw(); window.scrollTo(0, 0); });
   draw();
-  function loadAll() { loadData(); loadSchools(); }
+  // Muat awal: once per browser session, after Utama has its own data, quietly fetch what the member usually
+  // opens next for their cawangan (the last one they used), one request at a time, so those pages open at once.
+  // Each answer is kept the same way the page itself keeps it (Api.fresh copies; legality.js's school list).
+  function prefetch() {
+    var Api = window.LegalityApi;
+    if (!Api || !Api.configured || !Api.fresh) return;
+    try { if (sessionStorage.getItem("yosh:prefetched")) return; sessionStorage.setItem("yosh:prefetched", "1"); } catch (e) { return; }
+    var caw = "";
+    try { caw = localStorage.getItem("legality:cawangan") || ""; } catch (e) {}
+    var jobs = [];
+    if (caw) {
+      jobs.push(function () {   // Sekolah tab: the school list, in the form pages/portal/legality.js keeps it
+        return Api.get({ action: "schools", cawangan: caw }).then(function (d) {
+          try { localStorage.setItem("legality:memo:schools:" + caw + ":", JSON.stringify(d)); } catch (e) {}
+        });
+      });
+      jobs.push(function () { return Api.fresh({ action: "alumni", cawangan: caw }, function () {}); });
+      jobs.push(function () { return Api.fresh({ action: "pentajmikan", cawangan: caw }, function () {}); });
+    }
+    var u = me();
+    if (u.email) jobs.push(function () { return Api.fresh({ action: "profile", email: u.email }, function () {}); });
+    var i = 0;
+    (function next() {
+      if (i >= jobs.length) return;
+      var job = jobs[i++];
+      job().catch(function () {}).then(function () { setTimeout(next, 300); });
+    })();
+  }
+  function loadAll() { loadData(); loadSchools(); setTimeout(prefetch, 2500); }
   if (window.YoshGate) window.YoshGate.ready(loadAll); else loadAll();
 })();

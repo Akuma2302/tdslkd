@@ -1,10 +1,12 @@
 // Admin dashboard: members by the Tugas they chose in their Profil (Sekolah yang diamanahkan).
-//   Murabbi Sekolah → Unit Murabbi tab, PR Officer → Unit Legality (sub-tab "PR Officer"). Names only for now.
-// Read once per visit from the Legality API (admin code only):
+//   Murabbi Sekolah → Unit Murabbi tab, PR Officer → Unit Legality (sub-tab "PR Officer").
+// Read once per visit from the Legality API (admin code only); the copy from this browser session is shown at
+// once while the fresh one loads:
 //   GET profileRoles → { murabbi: [{ nama, singkatan, sekolah: [{ cawangan, singkatan, peranan }] }], pr: [...] }
 (function () {
   "use strict";
 
+  var Q = { action: "profileRoles" };
   var loading = null;
   function load() {
     var Api = window.LegalityApi;
@@ -13,11 +15,12 @@
       // a card may be built before the admin has logged in: ask only once the gate lets them through
       var ready = window.YoshGate && window.YoshGate.ready
         ? new Promise(function (r) { window.YoshGate.ready(r); }) : Promise.resolve();
-      loading = ready.then(function () { return Api.get({ action: "profileRoles" }); });
+      loading = ready.then(function () { return Api.fresh(Q, function () {}); });
       loading.catch(function () { loading = null; });   // try again next time
     }
     return loading;
   }
+  function copy() { return window.LegalityApi && window.LegalityApi.memoGet ? window.LegalityApi.memoGet(Q) : null; }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -39,20 +42,25 @@
     w.appendChild(h);
     var body = el("div", "role-body");
     w.appendChild(body);
-    load().then(function (d) {
+
+    var shown = "";
+    function render(d) {
+      var s = JSON.stringify(d[kind] || []);
+      if (s === shown) return;
+      shown = s;
+      body.textContent = "";
       var lines = [], people = {};
       (d[kind] || []).forEach(function (p) {
-        (p.sekolah || []).forEach(function (s) {
-          if (branch && s.cawangan !== branch) return;
-          lines.push({ nama: p.nama, cawangan: s.cawangan, sekolah: s.singkatan });
+        (p.sekolah || []).forEach(function (x) {
+          if (branch && x.cawangan !== branch) return;
+          lines.push({ nama: p.nama, cawangan: x.cawangan, sekolah: x.singkatan });
           people[p.nama] = 1;
         });
       });
       lines.sort(function (a, b) {
         return a.nama.localeCompare(b.nama) || a.cawangan.localeCompare(b.cawangan) || a.sekolah.localeCompare(b.sekolah);
       });
-      var n = Object.keys(people).length;
-      meta.textContent = n + " orang · " + lines.length + " sekolah";
+      meta.textContent = Object.keys(people).length + " orang · " + lines.length + " sekolah";
       if (!lines.length) {
         body.appendChild(el("p", "role-empty", "Belum ada ahli yang memilih " + title +
           (branch ? " untuk cawangan " + (CAW_NAME[branch] || branch) : "") + " dalam Profil (Sekolah yang diamanahkan)."));
@@ -61,7 +69,7 @@
       var wrap = el("div", "tbl-wrap");
       var t = el("table", "mtable role-table");
       var head = el("thead"), hr = el("tr");
-      ["Nama", "Cawangan", "Sekolah"].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+      ["Nama", "Cawangan", "Sekolah"].forEach(function (x) { hr.appendChild(el("th", null, x)); });
       head.appendChild(hr); t.appendChild(head);
       var tb = el("tbody");
       lines.forEach(function (x, i) {
@@ -76,8 +84,14 @@
       t.appendChild(tb);
       wrap.appendChild(t);
       body.appendChild(wrap);
-    }, function (e) {
+    }
+
+    var c = copy();
+    if (c) render(c);
+    load().then(render, function (e) {
+      if (shown) return;   // the copy stays on screen
       meta.textContent = "";
+      body.textContent = "";
       body.appendChild(el("p", "role-empty", "Tidak dapat memuatkan senarai: " + ((e && e.message) || e)));
     });
     return w;

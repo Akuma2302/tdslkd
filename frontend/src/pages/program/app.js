@@ -432,9 +432,10 @@ import { buildTemplate, CAWANGAN as CAWANGAN_INFO } from './template.js';
         : ['⚠️ Belum ada cikgu dalam CRM ' + school + '. PIC perlu kemas kini CRM di Database Legality dahulu. ', dbLink(code, school, 'Kemas kini CRM ↗')]);
     };
     if (teacherCache[key]) { show(teacherCache[key]); return; }
-    setTeachers([], ['Memuatkan cikgu ' + school + '…']);
-    window.LegalityApi.get({ action: 'teachers', cawangan: code, sekolah: school })
-      .then((d) => { teacherCache[key] = d; show(d); })
+    const q = { action: 'teachers', cawangan: code, sekolah: school };
+    // the list from earlier in this browser session is shown at once; the fresh one replaces it
+    if (!window.LegalityApi.memoGet(q)) setTeachers([], ['Memuatkan cikgu ' + school + '…']);
+    window.LegalityApi.fresh(q, (d) => { teacherCache[key] = d; show(d); })
       .catch(() => { if (teacherFor === key) { teacherFor = ''; setTeachers([], ['Senarai cikgu tidak dapat dimuatkan. Cuba pilih sekolah semula.']); } });
   }
   const queueTeachers = () => { clearTimeout(teacherTimer); teacherTimer = setTimeout(loadTeachers, 450); };

@@ -226,15 +226,24 @@ function doGet(e) {
   try {
     var role = checkKod(p.kod);
     if (p.action === "ping") return json({ ok: true, role: role });
-    if (p.action === "profile") return json(readProfile(sessionEmail_(p.kod)));
+    if (p.action === "profile") {
+      var em = text(sessionEmail_(p.kod)).toLowerCase();
+      return json(em ? fileCached_("profile", em, profileFileId_(), function () { return readProfile(em); }) : readProfile(""));
+    }
     if (p.action === "mom") {
       if (role !== "tengah" && role !== "admin") throw new Error("KOD_SALAH");
       return json(readMom());
     }
     if (role === "tengah") throw new Error("KOD_SALAH");   // the Tengah code opens the MOM page only
     if (p.action === "upcoming") return json(upcomingPrograms());   // portal Utama: Program akan datang
-    if (p.action === "alumni") return json(readAlumni(p.cawangan));
-    if (p.action === "pentajmikan") return json(readPentajmikan(p.cawangan));
+    if (p.action === "alumni") {
+      return json(fileCached_("alumni", text(p.cawangan).toUpperCase(), ALUMNI_SHEET_ID, function () { return readAlumni(p.cawangan); }));
+    }
+    if (p.action === "pentajmikan") {
+      var pjId = pjSheets_()[text(p.cawangan).toUpperCase()];
+      return json(pjId ? fileCached_("pj", text(p.cawangan).toUpperCase(), pjId, function () { return readPentajmikan(p.cawangan); })
+                       : readPentajmikan(p.cawangan));
+    }
     if (p.action === "cawangan") return json(listCawangan());
     if (p.action === "schools") return json(cachedRead("schools", p.cawangan, "", function () { return listSchools(p.cawangan); }));
     if (p.action === "schoolList") return json(schoolList(p.cawangan));
@@ -254,7 +263,7 @@ function doGet(e) {
     }
     if (p.action === "profileRoles") {   // admin dashboard: Murabbi Sekolah (Unit Murabbi) and PR Officer (Unit Legality)
       if (role !== "admin") throw new Error("KOD_SALAH");
-      return json(profileRoles());
+      return json(fileCached_("profileRoles", "*", profileFileId_(), profileRoles));
     }
     if (p.action === "kronologi") {   // admin dashboard: history of Progress semasa
       if (role !== "admin") throw new Error("KOD_SALAH");
@@ -399,6 +408,24 @@ function touchData(body) {
   o[genKey(c, "")] = String(now);   // the school list (fasa, CRM people) of this cawangan
   o[portalKey(c)] = String(now + PORTAL_SLACK);
   CacheService.getScriptCache().putAll(o, 21600);
+}
+// Cached read of data that lives in a spreadsheet of its own (Alumni, Pentajmikan, Profil Pengguna; added
+// 2026-12-02 to make those pages quicker). A copy is reused until anything is saved through the portal (DATA_GEN
+// changes after every save outside one school) or the spreadsheet is edited in Google Sheets (Drive "last
+// updated"), and for 6 hours at most. Checking the Drive time is much quicker than opening and reading the sheet.
+function fileCached_(kind, key, fileId, build) {
+  var cache = CacheService.getScriptCache();
+  var ck = ("fc:" + kind + ":" + key).slice(0, 240);
+  var drive = 0;
+  try { drive = DriveApp.getFileById(fileId).getLastUpdated().getTime(); } catch (e) { return build(); }
+  var stamp = (cache.get(DATA_GEN) || "0") + "|" + drive;
+  var hit = cache.get(ck);
+  if (hit) {
+    try { var o = JSON.parse(unzipText(hit)); if (o.s === stamp) return o.d; } catch (e) {}
+  }
+  var data = build();
+  try { cache.put(ck, zipText(JSON.stringify({ s: stamp, d: data })), 21600); } catch (e) {}   // too big: not kept
+  return data;
 }
 function cachedRead(kind, cawangan, name, build) {
   var c = text(cawangan).toUpperCase();
@@ -3502,6 +3529,9 @@ var PROFILE_TITLE = "Database Profil Pengguna";
 function profileBook_() {
   var id = PropertiesService.getScriptProperties().getProperty("PROFILE_SHEET");
   return id ? SpreadsheetApp.openById(id) : null;
+}
+function profileFileId_() {
+  return PropertiesService.getScriptProperties().getProperty("PROFILE_SHEET") || sheetMap().TENGAH;
 }
 function profileHead_(sh) {
   sh.getRange(1, 1, 1, PROFILE_HEAD.length).setValues([PROFILE_HEAD])

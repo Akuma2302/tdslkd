@@ -56,8 +56,8 @@
   function loadKronologi() {
     if (!API || !getKod()) return;
     kron.loading = true; kron.error = "";
-    Api.get({ action: "kronologi" })
-      .then(function (d) { kron.entries = d.entries || []; })
+    // the copy from this browser session is shown at once, the fresh one replaces it
+    Api.fresh({ action: "kronologi" }, function (d, isCopy) { kron.entries = d.entries || []; if (isCopy) changed(); })
       .catch(function (e) { kron.error = e.message || String(e); })
       .then(function () { kron.loading = false; changed(); });
   }
@@ -66,8 +66,10 @@
   function loadPrograms() {
     if (!API || !getKod()) return;
     state.progLoading = true; state.progError = "";
-    Api.get({ action: "programs" })
-      .then(function (d) { state.programs = d.programs || []; state.sheetUrl = d.sheetUrl || ""; })
+    Api.fresh({ action: "programs" }, function (d, isCopy) {
+      state.programs = d.programs || []; state.sheetUrl = d.sheetUrl || "";
+      if (isCopy) changed();
+    })
       .catch(function (e) { state.progError = e.message || String(e); })
       .then(function () { state.progLoading = false; changed(); });
   }

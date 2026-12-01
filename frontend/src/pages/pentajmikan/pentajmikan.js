@@ -142,7 +142,11 @@
     shell("Pentajmikan · " + name, "#/");
     root.textContent = "";
     root.appendChild(el("p", "borang-status", "Memuatkan mutarobbi " + name + "…"));
-    Api.get({ action: "pentajmikan", cawangan: state.cawangan }).then(function (d) {
+    // the copy from this session is drawn at once; the server's answer replaces it unless something is being edited
+    var caw = state.cawangan;
+    Api.fresh({ action: "pentajmikan", cawangan: caw }, function (d, isCopy) {
+      if (state.cawangan !== caw) return;
+      if (!isCopy && state.data && (state.dirty || document.querySelector("dialog.ym[open]"))) return;
       state.data = d;
       state.rows = keep(d.rows);
       draw();
@@ -397,6 +401,8 @@
       return Api.post(body)
         .then(function (d) {
           state.rows = keep(d.rows);
+          state.data = Object.assign({}, state.data, d);
+          Api.memoPut({ action: "pentajmikan", cawangan: state.cawangan }, state.data);   // next visit shows this at once
           state.dirty = false;
           draw();
           toast(okMsg || "Disimpan.", "ok");

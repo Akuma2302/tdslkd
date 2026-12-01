@@ -81,6 +81,7 @@
       return sec;
     }
     var data = null;
+    var PROFILE_Q = { action: "profile", email: u.email };
 
     function addLines(r, lines) {
       var txt = r.querySelector(".pf-row-text");
@@ -159,9 +160,13 @@
     var lists = {};
     function schoolsOf(c) {
       if (!lists[c]) {
-        lists[c] = Api.get({ action: "schoolList", cawangan: c })
-          .then(function (d) { return { schools: d.schools || [], penuh: d.penuh || {} }; });
-        lists[c].catch(function () { delete lists[c]; });   // try again next time
+        var q = { action: "schoolList", cawangan: c };
+        var shape = function (d) { return { schools: d.schools || [], penuh: d.penuh || {} }; };
+        var copy = Api.memoGet(q);
+        var live = Api.fresh(q, function () {}).then(shape);
+        // a copy from this session answers at once (the fresh list replaces it for the next pick)
+        lists[c] = copy ? Promise.resolve(shape(copy)) : live;
+        live.then(function (l) { lists[c] = Promise.resolve(l); }, function () { if (!copy) delete lists[c]; });
       }
       return lists[c];
     }
@@ -284,7 +289,7 @@
           var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan,
                        alumni: draft.alumni, sekolah: draft.sekolah };
           Api.post(body)
-            .then(function (d) { data = normalise(d); paintList(); m.close(); })
+            .then(function (d) { Api.memoPut(PROFILE_Q, d); data = normalise(d); paintList(); m.close(); })
             .catch(function (e) {
               msg.textContent = (e && e.message) || String(e); msg.className = "pf-msg is-bad";
               btn.disabled = false; btn.textContent = "Simpan";
@@ -293,10 +298,12 @@
       });
     }
 
+    // the copy from this session is shown at once (the email is only in the key, so another account never sees it)
     paintList();
-    Api.get({ action: "profile" })
-      .then(function (d) { data = normalise(d); paintList(); })
-      .catch(function (e) { paintList("Tidak dapat memuatkan profil: " + ((e && e.message) || e)); });
+    Api.fresh(PROFILE_Q, function (d, isCopy) {
+      if (!isCopy && document.querySelector("dialog.ym[open]")) return;   // not under someone who is typing
+      data = normalise(d); paintList();
+    }).catch(function (e) { if (!data) paintList("Tidak dapat memuatkan profil: " + ((e && e.message) || e)); });
     return sec;
   }
 
