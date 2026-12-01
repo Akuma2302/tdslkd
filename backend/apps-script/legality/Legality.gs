@@ -252,6 +252,10 @@ function doGet(e) {
       if (role !== "admin") throw new Error("KOD_SALAH");
       return json(summary(p.fresh === "1"));
     }
+    if (p.action === "profileRoles") {   // admin dashboard: Murabbi Sekolah (Unit Murabbi) and PR Officer (Unit Legality)
+      if (role !== "admin") throw new Error("KOD_SALAH");
+      return json(profileRoles());
+    }
     if (p.action === "kronologi") {   // admin dashboard: history of Progress semasa
       if (role !== "admin") throw new Error("KOD_SALAH");
       return json(readKronologi(p.cawangan));
@@ -3519,10 +3523,35 @@ function readProfile(email) {
   var v = sh.getRange(r, 1, 1, PROFILE_HEAD.length).getDisplayValues()[0];
   out.namaPenuh = text(v[2]); out.namaSingkatan = text(v[3]);
   out.alumni = { cawangan: text(v[4]), penuh: text(v[5]), singkatan: text(v[6]) };
-  out.sekolah = String(v[7] || "").split(/\n/).map(function (line) {
+  out.sekolah = profileSchools_(v[7]);
+  return out;
+}
+/** The "Sekolah diamanahkan" cell, one school per line: CAWANGAN | Nama penuh | Singkatan | Tugas | Peranan */
+function profileSchools_(cell) {
+  return String(cell || "").split(/\n/).map(function (line) {
     var p = line.split("|").map(function (s) { return text(s); });
     return { cawangan: p[0] || "", penuh: p[1] || "", singkatan: p[2] || "", tugas: p[3] || "", peranan: p[4] || "" };
   }).filter(function (s) { return s.cawangan || s.penuh || s.singkatan; });
+}
+/** Admin dashboard: members who chose Murabbi Sekolah (Unit Murabbi) or PR Officer (Unit Legality), A–Z. */
+function profileRoles() {
+  var out = { murabbi: [], pr: [] };
+  var sh = profileSheet_(false);
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, PROFILE_HEAD.length).getDisplayValues().forEach(function (r) {
+    var email = text(r[0]).toLowerCase();
+    if (!email) return;
+    var nama = text(r[2]) || text(r[1]) || email.split("@")[0];
+    var schools = profileSchools_(r[7]);
+    [["murabbi", "Murabbi Sekolah"], ["pr", "PR Officer"]].forEach(function (t) {
+      var mine = schools.filter(function (x) { return x.tugas === t[1]; });
+      if (!mine.length) return;
+      out[t[0]].push({ nama: nama, singkatan: text(r[3]),
+        sekolah: mine.map(function (x) { return { cawangan: x.cawangan, singkatan: x.singkatan, peranan: x.peranan }; }) });
+    });
+  });
+  var byName = function (a, b) { return a.nama.localeCompare(b.nama); };
+  out.murabbi.sort(byName); out.pr.sort(byName);
   return out;
 }
 /** body: { namaPenuh, namaSingkatan, alumni: {cawangan, penuh, singkatan},

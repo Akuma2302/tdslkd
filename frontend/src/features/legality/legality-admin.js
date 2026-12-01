@@ -165,7 +165,8 @@
   // link (#legality/program), so a sub-tab can be opened directly.
   var SUBS = [
     { id: "ringkasan", label: "Ringkasan" }, { id: "tindakan", label: "Perlu Tindakan" },
-    { id: "sekolah", label: "Sekolah" }, { id: "crm", label: "CRM" }, { id: "program", label: "Program" }, { id: "kronologi", label: "Kronologi" }
+    { id: "sekolah", label: "Sekolah" }, { id: "crm", label: "CRM" }, { id: "program", label: "Program" }, { id: "kronologi", label: "Kronologi" },
+    { id: "pr", label: "PR Officer" }
   ];
   var SUB_KEY = "lgd-sub";
   function validSub(id) { return SUBS.some(function (s) { return s.id === id; }); }
@@ -244,7 +245,8 @@
     sekolah: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M12 10h.01",
     crm: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
     program: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2",
-    kronologi: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"
+    kronologi: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+    pr: "M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1M16 9a3 3 0 0 1 0 6M19 6a7 7 0 0 1 0 12"
   };
   var sideHost = null;
   function currentBranch() {
@@ -827,6 +829,12 @@
     if (sub === "kronologi") { grid.appendChild(kronologiWidget(branch)); return; }
     if (sub === "sekolah") { schoolTab(grid, rows, branch); return; }
     if (sub === "crm") { crmTab(grid, rows, branch); return; }
+    if (sub === "pr") {   // members who chose PR Officer in their Profil (for one cawangan: those with a school there)
+      if (window.YoshRoles) grid.appendChild(window.YoshRoles.widget("pr", "PR Officer", branch === ALL ? null : function (p) {
+        return p.sekolah.some(function (s) { return s.cawangan === branch; });
+      }));
+      return;
+    }
 
     // Ringkasan
     var counts = fasaCounts(rows);

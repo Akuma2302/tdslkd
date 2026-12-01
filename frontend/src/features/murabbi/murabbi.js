@@ -742,6 +742,12 @@
       bar.appendChild(meta);
       host.appendChild(bar);
       host.appendChild(formLink());
+      // Members who chose Murabbi Sekolah in their Profil (src/features/roles.js)
+      if (window.YoshRoles) {
+        var rg = el("div", "dash-grid role-grid");
+        rg.appendChild(window.YoshRoles.widget("murabbi", "Murabbi Sekolah"));
+        host.appendChild(rg);
+      }
 
       if (state.loading) {
         meta.textContent = "Memuatkan laporan terkini…";
