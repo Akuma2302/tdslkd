@@ -2538,3 +2538,26 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .sc-seg-dot { position: absolute; top: 6px; right: 14px; width: 8px; height: 8px; border-radius: 50%; }
 .sc-seg-dot.bad { background: #ff6b6b; }
 .sc-seg-dot.warn { background: #f0b429; }
+/* Profil: Maklumat ahli form (Peranan chips, Alumni sekolah cawangan + sekolah) */
+.pf-form { padding: 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.pf-label { margin: 0 0 0.45rem; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.pf-label + .pf-chips { margin-bottom: 1rem; }
+.pf-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+@media (max-width: 520px) { .pf-two { grid-template-columns: 1fr; } }
+.pf-select {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; padding: 0 2.4rem 0 0.9rem;
+  border: 1px solid var(--line-2); border-radius: 12px; color: var(--text); font: inherit; font-size: 16px;
+  background: var(--bg-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffc300' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+}
+.pf-select:disabled { opacity: 0.55; }
+.pf-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pf-form-foot { display: flex; align-items: center; gap: 0.8rem; margin-top: 1rem; }
+.pf-msg { flex: 1; margin: 0; color: var(--muted); font-size: 0.82rem; }
+.pf-msg.is-ok { color: #6ee29a; }
+.pf-msg.is-bad { color: #ff9b9b; }
+.pf-save {
+  flex: none; min-height: 44px; padding: 0 1.4rem; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent);
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.pf-save:disabled { opacity: 0.45; cursor: default; }
+.pf-note { margin: 0; color: var(--muted); font-size: 0.88rem; }

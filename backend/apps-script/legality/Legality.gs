@@ -226,6 +226,7 @@ function doGet(e) {
   try {
     var role = checkKod(p.kod);
     if (p.action === "ping") return json({ ok: true, role: role });
+    if (p.action === "profile") return json(readProfile(sessionEmail_(p.kod)));
     if (p.action === "mom") {
       if (role !== "tengah" && role !== "admin") throw new Error("KOD_SALAH");
       return json(readMom());
@@ -304,6 +305,7 @@ function doPost(e) {
       return json(saveLegalityStatus(body));
     }
     if (body.action === "saveAlumni") return json(saveAlumni(body));
+    if (body.action === "saveProfile") return json(saveProfile(sessionEmail_(body.kod), body));
     if (body.action === "savePentajmikan") {
       return json(savePentajmikan(body, sessionEmail_(body.kod) || (role === "admin" ? "kod admin" : "kod pengguna")));
     }
@@ -3435,4 +3437,54 @@ function savePentajmikan(body, who) {
   });
   SpreadsheetApp.flush();
   return { ok: true, rows: pjRows_(sh, cols) };
+}
+
+// ---------- Profil pengguna (2026-12-01) ----------
+// What each member says about themself on the portal's Profil page, one row per Google email, in the tab
+// "Profil Pengguna" of the TENGAH sheet (made on first save): Email | Nama | Peranan | Cawangan alumni |
+// Sekolah alumni | Dikemas kini. Only Google sign-in sessions have an email; code logins get { email: "" }.
+var PROFILE_TAB = "Profil Pengguna";
+var PROFILE_HEAD = ["Email", "Nama", "Peranan", "Cawangan alumni", "Sekolah alumni", "Dikemas kini"];
+var PROFILE_PERANAN = ["Murobbi Sekolah", "PR Officer", "Both"];
+function profileSheet_(create) {
+  var ss = book("TENGAH"), sh = ss.getSheetByName(PROFILE_TAB);
+  if (sh || !create) return sh;
+  sh = ss.insertSheet(PROFILE_TAB);
+  sh.getRange(1, 1, 1, PROFILE_HEAD.length).setValues([PROFILE_HEAD]).setFontWeight("bold");
+  sh.setFrozenRows(1);
+  sh.getRange("F:F").setNumberFormat("d/m/yyyy h:mm");
+  return sh;
+}
+function profileRow_(sh, email) {
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var col = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < col.length; i++) if (text(col[i][0]).toLowerCase() === email) return i + 2;
+  return 0;
+}
+function readProfile(email) {
+  email = text(email).toLowerCase();
+  var out = { email: email, peranan: "", cawangan: "", sekolah: "", options: { peranan: PROFILE_PERANAN, cawangan: CAWANGAN } };
+  if (!email) return out;
+  var sh = profileSheet_(false), r = profileRow_(sh, email);
+  if (!r) return out;
+  var v = sh.getRange(r, 1, 1, PROFILE_HEAD.length).getDisplayValues()[0];
+  out.peranan = text(v[2]); out.cawangan = text(v[3]); out.sekolah = text(v[4]);
+  return out;
+}
+/** body: { peranan, cawangan, sekolah, nama } — sekolah must be in that cawangan's Senarai Sekolah. */
+function saveProfile(email, body) {
+  email = text(email).toLowerCase();
+  if (!email) throw new Error("Profil hanya boleh disimpan selepas log masuk dengan Google @yoshleader.com.");
+  var peranan = text(body.peranan), caw = text(body.cawangan).toUpperCase(), sekolah = text(body.sekolah);
+  if (peranan && PROFILE_PERANAN.indexOf(peranan) < 0) throw new Error("Peranan tidak dikenali: " + peranan);
+  if (caw && CAWANGAN.indexOf(caw) < 0) throw new Error("Cawangan tidak dikenali: " + caw);
+  if (sekolah) {
+    if (!caw) throw new Error("Pilih cawangan dahulu.");
+    if (schoolNames(book(caw)).indexOf(sekolah) < 0) throw new Error("Sekolah " + sekolah + " tiada dalam senarai " + caw + ".");
+  }
+  // (doPost already holds the script lock here)
+  var sh = profileSheet_(true), r = profileRow_(sh, email) || Math.max(sh.getLastRow(), 1) + 1;
+  sh.getRange(r, 1, 1, PROFILE_HEAD.length).setValues([[email, safe(text(body.nama)), peranan, caw, safe(sekolah), new Date()]]);
+  SpreadsheetApp.flush();
+  return readProfile(email);
 }
