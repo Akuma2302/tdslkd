@@ -2561,3 +2561,17 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 }
 .pf-save:disabled { opacity: 0.45; cursor: default; }
 .pf-note { margin: 0; color: var(--muted); font-size: 0.88rem; }
+/* Profil: Maklumat ahli rows (same list look as Menu; control under the title) */
+.pf-row.is-field { align-items: flex-start; padding-top: 0.85rem; padding-bottom: 0.9rem; }
+.pf-row.is-field .pf-row-icon { margin-top: 0.1rem; }
+.pf-field { margin-top: 0.6rem; }
+.pf-field .pf-chips { margin: 0; }
+.pf-input {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; padding: 0 0.9rem; border: 1px solid var(--line-2); border-radius: 12px;
+  background: var(--bg-2); color: var(--text); font: inherit; font-size: 16px;
+}
+.pf-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pf-input:disabled { opacity: 0.55; }
+.pf-two { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+@media (max-width: 520px) { .pf-two { grid-template-columns: 1fr; } }
+.pf-save-row { justify-content: flex-end; min-height: 64px; }
