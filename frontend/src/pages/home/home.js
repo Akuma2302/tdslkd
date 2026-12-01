@@ -122,6 +122,142 @@
   }
   function me() { try { return JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) { return {}; } }
 
+  // The member's own work (GET home, from their Profil): Sekolah saya, Tugas minggu ini, Mutarobbi saya.
+  // Shown from this session's copy at once, refreshed quietly. Only for Google sign-in (an email to look up).
+  var mine = null, mineFailed = false;
+  function loadMine() {
+    var Api = window.LegalityApi, u = me();
+    if (!Api || !Api.configured || !Api.fresh || !u.email) return;
+    Api.fresh({ action: "home", email: u.email }, function (d) {
+      mine = d; mineFailed = false;
+      if (location.hash !== "#program") draw();
+    }).catch(function () { mineFailed = true; if (!mine && location.hash !== "#program") draw(); });
+  }
+  var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
+  var TODO_ICON = { semasa: "panduan", mingguan: "minggu", planning: "rancangan", peluang: "pin", pic: "profil" };
+  function schoolHref(s, part) {
+    return "/legality/database#/" + encodeURIComponent(s.cawangan) + "/" + encodeURIComponent(s.sekolah) + (part ? "/" + encodeURIComponent(part) : "");
+  }
+  function sectionHead(title, moreText, moreHref) {
+    var h = el("div", "hm-board-head");
+    h.appendChild(el("h2", "hm-board-title", title));
+    if (moreText) { var a = link("hm-board-more", moreHref); a.textContent = moreText; h.appendChild(a); }
+    return h;
+  }
+  function drawMine() {
+    var u = me();
+    if (!u.email) return;   // code login: no profile to go by
+    if (!mine) {
+      if (mineFailed) return;
+      var wait = el("section", "hm-mine");
+      wait.appendChild(sectionHead("Sekolah saya"));
+      wait.appendChild(el("p", "hm-board-empty", "Memuatkan…"));
+      root.appendChild(wait);
+      return;
+    }
+    // 1. Sekolah saya
+    var sec = el("section", "hm-mine");
+    sec.appendChild(sectionHead("Sekolah saya", mine.schools.length ? "Profil →" : "", "/profil"));
+    if (!mine.schools.length) {
+      var cta = link("hm-mine-cta", "/profil");
+      var ic0 = el("span", "hm-mine-cta-ic"); ic0.appendChild(icon("sekolah")); cta.appendChild(ic0);
+      var ct = el("span", "hm-mine-cta-text");
+      ct.appendChild(el("span", "hm-mine-cta-title", "Belum ada sekolah yang diamanahkan"));
+      ct.appendChild(el("span", "hm-mine-cta-sub", "Isi di Profil → Sekolah yang diamanahkan (Murabbi Sekolah / PR Officer)."));
+      cta.appendChild(ct);
+      cta.appendChild(icon("chevron"));
+      sec.appendChild(cta);
+      root.appendChild(sec);
+      return;
+    }
+    var list = el("div", "hm-mine-list");
+    mine.schools.forEach(function (s) {
+      var a = link("hm-school", schoolHref(s));
+      a.appendChild(el("span", "hm-school-mark", String(s.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
+      var t = el("span", "hm-school-text");
+      t.appendChild(el("span", "hm-school-name", s.sekolah));
+      t.appendChild(el("span", "hm-school-sub", [s.penuh, CAW_NAME[s.cawangan] || s.cawangan].filter(Boolean).join(" · ")));
+      var tags = el("span", "hm-school-tags");
+      tags.appendChild(el("span", "hm-chip is-role", s.tugas === "Murabbi Sekolah" ? "Murabbi" + (s.peranan ? " · " + s.peranan : "") : s.tugas || "—"));
+      if (s.fasa != null) tags.appendChild(el("span", "hm-chip", "Fasa " + s.fasa + "/" + s.fasaMax));
+      if (s.status) tags.appendChild(el("span", "hm-chip" + (/^Legal/.test(s.status) ? " is-ok" : " is-no"), s.status));
+      t.appendChild(tags);
+      a.appendChild(t);
+      var n = (s.todo || []).length;
+      if (n) a.appendChild(el("span", "hm-school-n", String(n)));
+      a.appendChild(icon("chevron"));
+      list.appendChild(a);
+    });
+    sec.appendChild(list);
+    root.appendChild(sec);
+
+    // 2. Tugas minggu ini (PR Officer schools)
+    var prs = mine.schools.filter(function (s) { return s.tugas === "PR Officer" && !s.error; });
+    if (prs.length) {
+      var tasks = [];
+      prs.forEach(function (s) { (s.todo || []).forEach(function (t) { tasks.push({ s: s, t: t }); }); });
+      var ts = el("section", "hm-mine");
+      ts.appendChild(sectionHead("Tugas minggu ini"));
+      if (!tasks.length) ts.appendChild(el("p", "hm-mine-done", "✓ Semua tugas PR Officer anda selesai."));
+      var tl = el("div", "hm-task-list");
+      var MAX = 6;
+      tasks.slice(0, MAX).forEach(function (x) {
+        var a = link("hm-task", schoolHref(x.s, x.t.key));
+        var ic = el("span", "hm-task-ic"); ic.appendChild(icon(TODO_ICON[x.t.key] || "panduan")); a.appendChild(ic);
+        var tt = el("span", "hm-task-text");
+        tt.appendChild(el("span", "hm-task-school", x.s.sekolah));
+        tt.appendChild(el("span", "hm-task-main", x.t.text));
+        a.appendChild(tt);
+        a.appendChild(icon("chevron"));
+        tl.appendChild(a);
+      });
+      ts.appendChild(tl);
+      if (tasks.length > MAX) ts.appendChild(el("p", "hm-task-more", "+" + (tasks.length - MAX) + " lagi dalam halaman sekolah masing-masing"));
+      root.appendChild(ts);
+    }
+
+    // 3. Mutarobbi saya (Murabbi Sekolah)
+    var mt = mine.mutarobbi;
+    var firstM = mine.schools.filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
+    if (mt && firstM) {
+      var ms = el("section", "hm-mine");
+      ms.appendChild(sectionHead("Mutarobbi saya", "Pentajmikan →", "/pentajmikan#/" + encodeURIComponent(firstM.cawangan)));
+      var box = el("div", "hm-mt");
+      var top = el("div", "hm-mt-top");
+      var num = el("div", "hm-mt-num");
+      num.appendChild(el("span", "hm-mt-n", String(mt.total)));
+      num.appendChild(el("span", "hm-mt-label", "mutarobbi"));
+      top.appendChild(num);
+      var chips = el("div", "hm-mt-chips");
+      Object.keys(mt.endUp).sort(function (a, b) { return mt.endUp[b] - mt.endUp[a]; }).forEach(function (k) {
+        chips.appendChild(el("span", "hm-chip" + (k === "Aktif" ? " is-ok" : ""), k + " · " + mt.endUp[k]));
+      });
+      top.appendChild(chips);
+      box.appendChild(top);
+      var bs = Object.keys(mt.bySchool);
+      if (bs.length) {
+        var sl = el("div", "hm-mt-schools");
+        bs.sort(function (a, b) { return mt.bySchool[b] - mt.bySchool[a]; }).forEach(function (k) {
+          var row = el("div", "hm-mt-school");
+          row.appendChild(el("span", null, k));
+          row.appendChild(el("strong", null, String(mt.bySchool[k])));
+          sl.appendChild(row);
+        });
+        box.appendChild(sl);
+      }
+      var notes = [];
+      if (!mt.total) notes.push("Belum ada mutarobbi dengan nama anda sebagai murabbi.");
+      if (mt.noPhone) notes.push(mt.noPhone + " mutarobbi belum ada nombor telefon.");
+      if (mt.noTouch) notes.push(mt.noTouch + " mutarobbi belum ada Personal touch.");
+      notes.forEach(function (n) { box.appendChild(el("p", "hm-mt-note", n)); });
+      var add = link("hm-mt-add", "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.sekolah));
+      add.textContent = "+ Tambah mutarobbi · " + firstM.sekolah;
+      box.appendChild(add);
+      ms.appendChild(box);
+      root.appendChild(ms);
+    }
+  }
+
   // ---------- View 1: Utama ----------
   function drawHome() {
     if (window.YoshShell) window.YoshShell.setTitle(null);
@@ -167,6 +303,9 @@
       actions.appendChild(a);
     });
     root.appendChild(actions);
+
+    // Sekolah saya · Tugas minggu ini · Mutarobbi saya (from the member's Profil)
+    drawMine();
 
     // Ringkasan aktiviti
     var all = programs();
@@ -338,6 +477,6 @@
       job().catch(function () {}).then(function () { setTimeout(next, 300); });
     })();
   }
-  function loadAll() { loadData(); loadSchools(); setTimeout(prefetch, 2500); }
+  function loadAll() { loadData(); loadMine(); loadSchools(); setTimeout(prefetch, 2500); }
   if (window.YoshGate) window.YoshGate.ready(loadAll); else loadAll();
 })();

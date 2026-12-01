@@ -236,6 +236,7 @@ function doGet(e) {
     }
     if (role === "tengah") throw new Error("KOD_SALAH");   // the Tengah code opens the MOM page only
     if (p.action === "upcoming") return json(upcomingPrograms());   // portal Utama: Program akan datang
+    if (p.action === "home") return json(homeData(sessionEmail_(p.kod)));   // portal Utama: Sekolah saya, Tugas, Mutarobbi saya
     if (p.action === "alumni") {
       return json(fileCached_("alumni", text(p.cawangan).toUpperCase(), ALUMNI_SHEET_ID, function () { return readAlumni(p.cawangan); }));
     }
@@ -3702,4 +3703,76 @@ function syncPr_(schools) {
       }).map(function (p) { return { nama: p.nama, username: p.telegram }; }));
     } catch (e) { console.warn("syncPr_ " + k + ": " + e); }
   });
+}
+
+// ---------- Utama (home) for one member (2026-12-02) ----------
+// GET home: what the signed-in member is asked to look after, from their Profil (Sekolah yang diamanahkan):
+//   schools:   each school with Tugas / Peranan, Fasa, Status Legality and its "Perlu tindakan" list (same rules
+//              as the school page; PR Officer schools only, the to-dos are the PIC's)
+//   mutarobbi: for a Murabbi, the Pentajmikan rows whose Nama murabbi is their nama penuh or nama singkatan
+// Every read goes through the caches the pages already use (school pages, Pentajmikan, Profil).
+function homeFilled_(v) { var t = text(v); return t !== "" && v !== false && !/^\*?\s*(tulis|isi)\b/i.test(t); }
+function homeTodo_(d) {
+  var out = [], n = (d.progress && d.progress.note) || {};
+  var days = n.text && n.updated ? Math.floor((Date.now() - new Date(n.updated).getTime()) / 86400000) : -1;
+  if (days < 0 || days >= 7) out.push({ key: "semasa", text: days < 0 ? "Progress semasa belum pernah ditulis" : "Progress semasa tidak dikemas kini " + days + " hari" });
+  if (d.weekly) d.weekly.items.forEach(function (it) {
+    if (!it.done) out.push({ key: "mingguan", text: it.label + " minggu ini belum ditanda" + (d.weekly.week.lastDay ? " (hari terakhir)" : "") });
+  });
+  var rows = function (k) { return ((d.sections || {})[k] || { rows: [] }).rows; };
+  if (!rows("planning").some(function (r) { return homeFilled_(r.v[0]); })) out.push({ key: "planning", text: "Planning Legality masih kosong" });
+  if (!rows("peluang").some(function (r) { return homeFilled_(r.v[0]); })) out.push({ key: "peluang", text: "Peluang Lain Tahun Depan masih kosong" });
+  if (!(d.pic || []).some(function (p) { return p.nama || p.username; })) out.push({ key: "pic", text: "PR Officer belum ditetapkan" });
+  return out;
+}
+function homeData(email) {
+  email = text(email).toLowerCase();
+  var out = { email: email, nama: "", schools: [], mutarobbi: null, hasProfile: false };
+  if (!email) return out;
+  var prof = fileCached_("profile", email, profileFileId_(), function () { return readProfile(email); });
+  out.nama = prof.namaSingkatan || prof.namaPenuh || "";
+  out.hasProfile = !!(prof.namaPenuh || prof.namaSingkatan || prof.sekolah.length);
+  prof.sekolah.forEach(function (s) {
+    var item = { cawangan: s.cawangan, sekolah: s.singkatan, penuh: s.penuh, tugas: s.tugas, peranan: s.peranan };
+    try {
+      var d = cachedRead("school", s.cawangan, s.singkatan, function () { return readSchool(s.cawangan, s.singkatan); });
+      var note = (d.progress && d.progress.note) || {};
+      item.penuh = d.namaPenuh || item.penuh;
+      item.fasa = fasaLevel(d.fasa ? d.fasa.values : []);
+      item.fasaMax = FASA.length;
+      item.status = note.status || "";
+      item.jenis = note.jenis || "";
+      item.todo = s.tugas === "PR Officer" ? homeTodo_(d) : [];
+    } catch (e) { item.error = String(e && e.message || e); }
+    out.schools.push(item);
+  });
+  // Mutarobbi of this murabbi: in the cawangan of their Murabbi Sekolah schools
+  var cws = {};
+  prof.sekolah.forEach(function (s) { if (s.tugas === "Murabbi Sekolah" && s.cawangan) cws[s.cawangan] = 1; });
+  var mine = [prof.namaPenuh, prof.namaSingkatan].map(crmNorm_).filter(Boolean);
+  if (Object.keys(cws).length && mine.length) {
+    var mt = { total: 0, endUp: {}, bySchool: {}, noPhone: 0, noTouch: 0, cawangan: Object.keys(cws) };
+    Object.keys(cws).forEach(function (c) {
+      var id = pjSheets_()[c];
+      if (!id) return;
+      try {
+        var pj = fileCached_("pj", c, id, function () { return readPentajmikan(c); });
+        var col = function (label) { for (var j = 0; j < pj.columns.length; j++) if (pj.columns[j].label === label) return j; return -1; };
+        var jM = col("NAMA M"), jEnd = col("END UP"), jSch = col("NAMA SEKOLAH"), jTel = col("NO TELEFON");
+        var jT1 = col("PERSONAL TOUCH ('JAMAIE)"), jT2 = col("PERSONAL TOUCH (PERSONAL)");
+        pj.rows.forEach(function (r) {
+          if (jM < 0 || mine.indexOf(crmNorm_(r.v[jM])) < 0) return;
+          mt.total++;
+          var eu = jEnd > -1 && text(r.v[jEnd]) ? text(r.v[jEnd]) : "Belum";
+          mt.endUp[eu] = (mt.endUp[eu] || 0) + 1;
+          var sc = jSch > -1 && text(r.v[jSch]) ? text(r.v[jSch]) : "Tanpa sekolah";
+          mt.bySchool[sc] = (mt.bySchool[sc] || 0) + 1;
+          if (jTel > -1 && !text(r.v[jTel])) mt.noPhone++;
+          if ((jT1 < 0 || !text(r.v[jT1])) && (jT2 < 0 || !text(r.v[jT2]))) mt.noTouch++;
+        });
+      } catch (e) { console.warn("homeData pj " + c + ": " + e); }
+    });
+    out.mutarobbi = mt;
+  }
+  return out;
 }

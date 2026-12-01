@@ -2754,3 +2754,44 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .lg-pr-how-title { margin: 0 0 0.25rem; font-weight: 700; font-size: 0.9rem; }
 .lg-pr-how-text { margin: 0 0 0.7rem; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .lg-pr-go { display: inline-flex; align-items: center; text-decoration: none; }
+/* Utama: Sekolah saya, Tugas minggu ini, Mutarobbi saya (pages/home/home.js drawMine, 2026-12-02) */
+.hm-mine { margin: 1.4rem 0 0; }
+.hm-mine-list, .hm-task-list { display: flex; flex-direction: column; gap: 0.55rem; }
+.hm-school, .hm-task, .hm-mine-cta {
+  display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--card); color: var(--text); text-decoration: none;
+}
+.hm-school:hover, .hm-task:hover, .hm-mine-cta:hover { border-color: var(--line-2); }
+.hm-school > svg, .hm-task > svg, .hm-mine-cta > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.hm-school-mark {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid var(--accent); border-radius: 50%;
+  font-family: var(--display); font-weight: 900; font-size: 0.85rem; letter-spacing: -0.02em;
+}
+.hm-school-text, .hm-task-text, .hm-mine-cta-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.hm-school-name { font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; }
+.hm-school-sub { color: var(--muted); font-size: 0.78rem; line-height: 1.3; overflow-wrap: anywhere; }
+.hm-school-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+.hm-chip { padding: 0.15rem 0.55rem; border: 1px solid var(--line-2); border-radius: 999px; color: rgba(245, 245, 245, 0.85); font-size: 0.72rem; font-weight: 600; }
+.hm-chip.is-role { border-color: rgba(255, 195, 0, 0.5); background: rgba(255, 195, 0, 0.1); color: var(--accent); }
+.hm-chip.is-ok { border-color: rgba(110, 226, 154, 0.45); color: #6ee29a; }
+.hm-chip.is-no { border-color: rgba(255, 140, 140, 0.45); color: #ff9b9b; }
+.hm-school-n { flex: none; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 0.4rem; border-radius: 999px; background: #ff6b6b; color: #111; font-size: 0.78rem; font-weight: 800; }
+.hm-task-ic, .hm-mine-cta-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 107, 107, 0.12); color: #ff8c8c; }
+.hm-mine-cta-ic { background: rgba(255, 195, 0, 0.12); color: var(--accent); }
+.hm-task-ic svg, .hm-mine-cta-ic svg { width: 19px; height: 19px; }
+.hm-task-school { color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; }
+.hm-task-main { font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
+.hm-task-more, .hm-mine-done { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.82rem; }
+.hm-mine-done { color: #6ee29a; font-weight: 600; }
+.hm-mine-cta-title { font-weight: 700; }
+.hm-mine-cta-sub { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+.hm-mt { padding: 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.hm-mt-top { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.hm-mt-num { display: flex; align-items: baseline; gap: 0.4rem; }
+.hm-mt-n { font-family: var(--display); font-weight: 900; font-size: 2.2rem; line-height: 1; color: var(--accent); }
+.hm-mt-label { color: var(--muted); font-size: 0.85rem; }
+.hm-mt-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.hm-mt-schools { display: flex; flex-direction: column; margin-top: 0.8rem; border-top: 1px solid var(--line); }
+.hm-mt-school { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+.hm-mt-note { margin: 0.6rem 0 0; color: #f0b429; font-size: 0.82rem; }
+.hm-mt-add { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 0.9rem; border: 1px dashed rgba(255, 195, 0, 0.55); border-radius: 14px; color: var(--accent); font-weight: 700; font-size: 0.9rem; text-decoration: none; }
