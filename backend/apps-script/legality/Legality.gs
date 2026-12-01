@@ -3441,18 +3441,23 @@ function savePentajmikan(body, who) {
 
 // ---------- Profil pengguna (2026-12-01) ----------
 // What each member says about themself on the portal's Profil page, one row per Google email, in the tab
-// "Profil Pengguna" of the TENGAH sheet (made on first save): Email | Nama | Peranan | Cawangan alumni |
-// Sekolah alumni | Dikemas kini. Only Google sign-in sessions have an email; code logins get { email: "" }.
+// "Profil Pengguna" of the TENGAH sheet (made on first save). The schools they serve (one or more) sit in
+// one cell, one per line as "CAWANGAN | Nama penuh | Singkatan | Tugas | Peranan". Only Google sign-in
+// sessions have an email; code logins get { email: "" }.
 var PROFILE_TAB = "Profil Pengguna";
-var PROFILE_HEAD = ["Email", "Nama", "Peranan", "Cawangan alumni", "Sekolah alumni", "Cawangan murabbi", "Sekolah murabbi", "Dikemas kini"];
+var PROFILE_HEAD = ["Email", "Nama Google", "Nama penuh", "Nama singkatan", "Cawangan alumni",
+                    "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini"];
+var PROFILE_TUGAS = ["Murabbi Sekolah", "PR Officer"];
 var PROFILE_PERANAN = ["Ahli biasa", "Ketua / Bos"];
+var PROFILE_MAX_SEKOLAH = 5;
 function profileSheet_(create) {
   var ss = book("TENGAH"), sh = ss.getSheetByName(PROFILE_TAB);
   if (sh || !create) return sh;
   sh = ss.insertSheet(PROFILE_TAB);
   sh.getRange(1, 1, 1, PROFILE_HEAD.length).setValues([PROFILE_HEAD]).setFontWeight("bold");
   sh.setFrozenRows(1);
-  sh.getRange("H:H").setNumberFormat("d/m/yyyy h:mm");
+  sh.getRange("H:H").setWrap(true);
+  sh.getRange("I:I").setNumberFormat("d/m/yyyy h:mm");
   return sh;
 }
 function profileRow_(sh, email) {
@@ -3463,32 +3468,50 @@ function profileRow_(sh, email) {
 }
 function readProfile(email) {
   email = text(email).toLowerCase();
-  var out = { email: email, peranan: "", alumniCawangan: "", alumniSekolah: "", murabbiCawangan: "", murabbiSekolah: "",
-              options: { peranan: PROFILE_PERANAN, cawangan: CAWANGAN } };
+  var out = { email: email, namaPenuh: "", namaSingkatan: "",
+              alumni: { cawangan: "", penuh: "", singkatan: "" }, sekolah: [],
+              options: { tugas: PROFILE_TUGAS, peranan: PROFILE_PERANAN, cawangan: CAWANGAN, maxSekolah: PROFILE_MAX_SEKOLAH } };
   if (!email) return out;
   var sh = profileSheet_(false), r = profileRow_(sh, email);
   if (!r) return out;
   var v = sh.getRange(r, 1, 1, PROFILE_HEAD.length).getDisplayValues()[0];
-  out.peranan = text(v[2]); out.alumniCawangan = text(v[3]); out.alumniSekolah = text(v[4]);
-  out.murabbiCawangan = text(v[5]); out.murabbiSekolah = text(v[6]);
+  out.namaPenuh = text(v[2]); out.namaSingkatan = text(v[3]);
+  out.alumni = { cawangan: text(v[4]), penuh: text(v[5]), singkatan: text(v[6]) };
+  out.sekolah = String(v[7] || "").split(/\n/).map(function (line) {
+    var p = line.split("|").map(function (s) { return text(s); });
+    return { cawangan: p[0] || "", penuh: p[1] || "", singkatan: p[2] || "", tugas: p[3] || "", peranan: p[4] || "" };
+  }).filter(function (s) { return s.cawangan || s.penuh || s.singkatan; });
   return out;
 }
-/** body: { peranan, alumniCawangan, alumniSekolah, murabbiCawangan, murabbiSekolah, nama } (sekolah typed freely) */
+/** body: { namaPenuh, namaSingkatan, alumni: {cawangan, penuh, singkatan},
+ *          sekolah: [{cawangan, penuh, singkatan, tugas, peranan}], nama } */
 function saveProfile(email, body) {
   email = text(email).toLowerCase();
   if (!email) throw new Error("Profil hanya boleh disimpan selepas log masuk dengan Google @yoshleader.com.");
-  var peranan = text(body.peranan);
-  if (peranan && PROFILE_PERANAN.indexOf(peranan) < 0) throw new Error("Peranan tidak dikenali: " + peranan);
-  var caw = function (v) {
-    v = text(v).toUpperCase();
-    if (v && CAWANGAN.indexOf(v) < 0) throw new Error("Cawangan tidak dikenali: " + v);
+  // free text, without the "|" and line breaks that separate the schools in their cell
+  var clean = function (v, n) { return text(v).replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); };
+  var pick = function (v, list, what) {
+    v = text(v);
+    if (v && list.indexOf(v) < 0) throw new Error(what + " tidak dikenali: " + v);
     return v;
   };
-  var ac = caw(body.alumniCawangan), mc = caw(body.murabbiCawangan);
-  var as = text(body.alumniSekolah).slice(0, 120), ms = text(body.murabbiSekolah).slice(0, 120);
+  var school = function (s) {
+    s = s || {};
+    return { cawangan: pick(text(s.cawangan).toUpperCase(), CAWANGAN, "Cawangan"),
+             penuh: clean(s.penuh, 120), singkatan: clean(s.singkatan, 40),
+             tugas: pick(s.tugas, PROFILE_TUGAS, "Tugas"), peranan: pick(s.peranan, PROFILE_PERANAN, "Peranan") };
+  };
+  var alumni = school(body.alumni);
+  var sekolah = (Array.isArray(body.sekolah) ? body.sekolah : []).map(school)
+    .filter(function (s) { return s.cawangan || s.penuh || s.singkatan; });
+  if (sekolah.length > PROFILE_MAX_SEKOLAH) throw new Error("Maksimum " + PROFILE_MAX_SEKOLAH + " sekolah.");
+  var cell = sekolah.map(function (s) { return [s.cawangan, s.penuh, s.singkatan, s.tugas, s.peranan].join(" | "); }).join("\n");
   // (doPost already holds the script lock here)
   var sh = profileSheet_(true), r = profileRow_(sh, email) || Math.max(sh.getLastRow(), 1) + 1;
-  sh.getRange(r, 1, 1, PROFILE_HEAD.length).setValues([[email, safe(text(body.nama)), peranan, ac, safe(as), mc, safe(ms), new Date()]]);
+  sh.getRange(r, 1, 1, PROFILE_HEAD.length).setValues([[
+    email, safe(clean(body.nama, 120)), safe(clean(body.namaPenuh, 120)), safe(clean(body.namaSingkatan, 40)),
+    alumni.cawangan, safe(alumni.penuh), safe(alumni.singkatan), safe(cell), new Date()
+  ]]);
   SpreadsheetApp.flush();
   return readProfile(email);
 }

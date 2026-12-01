@@ -47,10 +47,27 @@
     return sec;
   }
 
-  // ---------- Maklumat ahli (editable) ----------
-  // Same look as the Menu list below: one row per item (icon, title, then its control).
+  // ---------- Maklumat ahli ----------
+  // Shown as plain rows like the Menu list below; tapping any of them opens a pop-up to update the profile.
+  var TUGAS = ["Murabbi Sekolah", "PR Officer"];
   var PERANAN = ["Ahli biasa", "Ketua / Bos"];
-  var KEYS = ["peranan", "alumniCawangan", "alumniSekolah", "murabbiCawangan", "murabbiSekolah"];
+  var MAX_SEKOLAH = 5;
+  function cawName(c) { return CAW_NAME[c] || c || ""; }
+  function join(parts) { return parts.filter(Boolean).join(" · "); }
+  function blankSchool() { return { cawangan: "", penuh: "", singkatan: "", tugas: "", peranan: "" }; }
+  function normalise(d) {
+    d = d || {};
+    var a = d.alumni || {};
+    return {
+      namaPenuh: String(d.namaPenuh || ""), namaSingkatan: String(d.namaSingkatan || ""),
+      alumni: { cawangan: String(a.cawangan || ""), penuh: String(a.penuh || ""), singkatan: String(a.singkatan || "") },
+      sekolah: (d.sekolah || []).map(function (s) {
+        return { cawangan: String(s.cawangan || ""), penuh: String(s.penuh || ""), singkatan: String(s.singkatan || ""),
+                 tugas: String(s.tugas || ""), peranan: String(s.peranan || "") };
+      })
+    };
+  }
+
   function memberCard(u, role) {
     var Api = window.LegalityApi;
     var sec = el("section", "pf-group");
@@ -63,106 +80,154 @@
         : "Log masuk dengan Google @yoshleader.com untuk mengisi maklumat ahli." }));
       return sec;
     }
-    var st = {}, saved = null;
-    KEYS.forEach(function (k) { st[k] = ""; });
+    var data = null;
 
-    // A row whose control sits under the title
-    function fieldRow(ic, title, sub) {
-      var r = el("div", "pf-row is-field");
-      var i = el("span", "pf-row-icon"); i.appendChild(icon(ic)); r.appendChild(i);
-      var t = el("div", "pf-row-text");
-      t.appendChild(el("span", "pf-row-title", title));
-      if (sub) t.appendChild(el("span", "pf-row-sub", sub));
-      var ctl = el("div", "pf-field");
-      t.appendChild(ctl);
-      r.appendChild(t);
+    function addLines(r, lines) {
+      var txt = r.querySelector(".pf-row-text");
+      lines.forEach(function (l) { txt.appendChild(el("span", "pf-row-sub", l)); });
+      return r;
+    }
+    function paintList(note) {
+      list.textContent = "";
+      if (!data) {
+        list.appendChild(row({ icon: "profil", title: "Maklumat ahli", sub: note || "Memuatkan…" }));
+        return;
+      }
+      var d = data, empty = "Belum diisi";
+      list.appendChild(row({ icon: "profil", title: "Nama", onClick: openEditor,
+        sub: d.namaSingkatan || d.namaPenuh ? join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : ""]) : empty }));
+      var a = d.alumni;
+      list.appendChild(row({ icon: "alumni", title: "Alumni sekolah", onClick: openEditor,
+        sub: a.penuh || a.singkatan ? join([a.singkatan || a.penuh, cawName(a.cawangan)]) : empty }));
+      var r = row({ icon: "sekolah", title: "Sekolah yang diamanahkan", onClick: openEditor, sub: d.sekolah.length ? null : empty });
+      addLines(r, d.sekolah.map(function (s) {
+        return join([s.singkatan || s.penuh, s.tugas, s.peranan, cawName(s.cawangan)]);
+      }));
       list.appendChild(r);
-      return ctl;
+      var edit = row({ icon: "panduan", title: "Kemas kini profil", onClick: openEditor });
+      edit.classList.add("pf-row-action");
+      list.appendChild(edit);
     }
 
-    // Peranan
-    var chips = el("div", "yc-chips pf-chips");
-    chips.setAttribute("role", "radiogroup");
-    chips.setAttribute("aria-label", "Peranan");
-    PERANAN.forEach(function (p) {
-      var b = el("button", "yc-chip", p);
-      b.type = "button";
-      b.setAttribute("role", "radio");
-      b.dataset.value = p;
-      b.addEventListener("click", function () { st.peranan = st.peranan === p ? "" : p; paint(); });
-      chips.appendChild(b);
-    });
-    fieldRow("cikgu", "Peranan").appendChild(chips);
-
-    // Cawangan (dropdown) + sekolah (typed), for alumni and for murabbi
-    var inputs = {};
-    function place(ic, title, sub, cawKey, schKey, placeholder) {
-      var ctl = fieldRow(ic, title, sub);
-      var two = el("div", "pf-two");
-      var sel = el("select", "pf-select");
-      sel.setAttribute("aria-label", title + ": cawangan");
-      sel.appendChild(new Option("Cawangan…", ""));
-      CAWANGAN.forEach(function (c) { sel.appendChild(new Option(CAW_NAME[c] || c, c)); });
-      sel.addEventListener("change", function () { st[cawKey] = sel.value; paint(); });
-      var inp = el("input", "pf-input");
-      inp.type = "text";
-      inp.placeholder = placeholder;
-      inp.maxLength = 120;
-      inp.setAttribute("aria-label", title + ": nama sekolah");
-      inp.addEventListener("input", function () { st[schKey] = inp.value.trim(); paint(); });
-      two.appendChild(sel);
-      two.appendChild(inp);
-      ctl.appendChild(two);
-      inputs[cawKey] = sel;
-      inputs[schKey] = inp;
+    // ----- the pop-up -----
+    function field(label, input, wide) {
+      var box = el("div", "lg-field" + (wide ? " is-wide" : ""));
+      var id = "pf-f" + (field.n = (field.n || 0) + 1);
+      var lab = el("label", "lg-label", label);
+      lab.htmlFor = id; input.id = id;
+      box.appendChild(lab); box.appendChild(input);
+      return box;
     }
-    place("alumni", "Alumni sekolah", "Sekolah tempat anda belajar dulu", "alumniCawangan", "alumniSekolah", "Nama sekolah, cth. SMKA Kerian");
-    place("sekolah", "Murabbi sekolah", "Sekolah tempat anda menjadi murabbi", "murabbiCawangan", "murabbiSekolah", "Nama sekolah");
-
-    // Save row
-    var foot = el("div", "pf-row pf-save-row");
-    var msg = el("p", "pf-msg");
-    var save = el("button", "pf-save", "Simpan");
-    save.type = "button";
-    foot.appendChild(msg);
-    foot.appendChild(save);
-    list.appendChild(foot);
-
-    function dirty() { return saved && KEYS.some(function (k) { return st[k] !== saved[k]; }); }
-    function paint() {
-      Array.prototype.forEach.call(chips.children, function (b) {
-        var on = b.dataset.value === st.peranan;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-checked", on ? "true" : "false");
+    function textInput(obj, key, placeholder, max) {
+      var i = el("input", "borang-input");
+      i.type = "text"; i.value = obj[key]; i.placeholder = placeholder || ""; i.maxLength = max || 120;
+      i.addEventListener("input", function () { obj[key] = i.value; });
+      return i;
+    }
+    function cawSelect(obj) {
+      var s = el("select", "pf-select");
+      s.appendChild(new Option("Pilih cawangan", ""));
+      CAWANGAN.forEach(function (c) { s.appendChild(new Option(cawName(c), c)); });
+      s.value = obj.cawangan;
+      s.addEventListener("change", function () { obj.cawangan = s.value; });
+      return s;
+    }
+    function chips(obj, key, options, label) {
+      var box = el("div", "lg-field is-wide");
+      box.appendChild(el("span", "lg-label", label));
+      var g = el("div", "yc-chips pf-chips");
+      g.setAttribute("role", "radiogroup");
+      g.setAttribute("aria-label", label);
+      function paint() {
+        Array.prototype.forEach.call(g.children, function (b) {
+          var on = b.dataset.value === obj[key];
+          b.classList.toggle("is-on", on);
+          b.setAttribute("aria-checked", on ? "true" : "false");
+        });
+      }
+      options.forEach(function (o) {
+        var b = el("button", "yc-chip", o);
+        b.type = "button"; b.setAttribute("role", "radio"); b.dataset.value = o;
+        b.addEventListener("click", function () { obj[key] = obj[key] === o ? "" : o; paint(); });
+        g.appendChild(b);
       });
-      save.disabled = !dirty();
-    }
-    function apply(d) {
-      saved = {};
-      KEYS.forEach(function (k) { saved[k] = String(d[k] || ""); st[k] = saved[k]; });
-      Object.keys(inputs).forEach(function (k) { inputs[k].value = st[k]; });
       paint();
+      box.appendChild(g);
+      return box;
     }
-    function setBusy(on) { Object.keys(inputs).forEach(function (k) { inputs[k].disabled = on; }); }
-    save.addEventListener("click", function () {
-      save.disabled = true; save.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
-      var body = { action: "saveProfile", nama: u.name || "" };
-      KEYS.forEach(function (k) { body[k] = st[k]; });
-      Api.post(body)
-        .then(function (d) { apply(d); msg.textContent = "Disimpan."; msg.className = "pf-msg is-ok"; })
-        .catch(function (e) { msg.textContent = (e && e.message) || String(e); msg.className = "pf-msg is-bad"; })
-        .then(function () { save.textContent = "Simpan"; paint(); });
-    });
-    // start blank and locked, filled once the server answers
-    setBusy(true); paint();
-    msg.textContent = "Memuatkan…";
-    Api.get({ action: "profile" })
-      .then(function (d) { setBusy(false); msg.textContent = ""; apply(d); })
-      .catch(function (e) {
-        setBusy(false);
-        msg.textContent = "Tidak dapat memuatkan profil: " + ((e && e.message) || e); msg.className = "pf-msg is-bad";
-        apply({});
+
+    function openEditor() {
+      if (!data || !window.YoshModal) return;
+      var draft = JSON.parse(JSON.stringify(data));
+      var form = el("div", "ym-form pf-edit");
+
+      form.appendChild(el("h3", "ym-sec", "Nama"));
+      var g1 = el("div", "lg-fields");
+      g1.appendChild(field("Nama penuh", textInput(draft, "namaPenuh", "cth. Muhammad Ali bin Abu"), true));
+      g1.appendChild(field("Nama singkatan", textInput(draft, "namaSingkatan", "cth. Ali", 40), true));
+      form.appendChild(g1);
+
+      form.appendChild(el("h3", "ym-sec", "Alumni sekolah"));
+      var g2 = el("div", "lg-fields");
+      g2.appendChild(field("Cawangan", cawSelect(draft.alumni), true));
+      g2.appendChild(field("Nama penuh sekolah", textInput(draft.alumni, "penuh", "cth. Sekolah Menengah Kebangsaan Agama Kerian"), true));
+      g2.appendChild(field("Singkatan", textInput(draft.alumni, "singkatan", "cth. SMKA Kerian", 40), true));
+      form.appendChild(g2);
+
+      form.appendChild(el("h3", "ym-sec", "Sekolah yang diamanahkan"));
+      var schools = el("div", "pf-schools");
+      form.appendChild(schools);
+      var add = el("button", "pf-add", "+ Tambah sekolah");
+      add.type = "button";
+      add.addEventListener("click", function () { draft.sekolah.push(blankSchool()); drawSchools(); });
+      form.appendChild(add);
+      function drawSchools() {
+        schools.textContent = "";
+        draft.sekolah.forEach(function (s, i) {
+          var card = el("div", "pf-school");
+          var head = el("div", "pf-school-head");
+          head.appendChild(el("span", "pf-school-no", "Sekolah " + (i + 1)));
+          var del = el("button", "pf-school-del", "Buang");
+          del.type = "button";
+          del.addEventListener("click", function () { draft.sekolah.splice(i, 1); drawSchools(); });
+          head.appendChild(del);
+          card.appendChild(head);
+          var g = el("div", "lg-fields");
+          g.appendChild(field("Cawangan", cawSelect(s), true));
+          g.appendChild(field("Nama penuh sekolah", textInput(s, "penuh", "Nama penuh sekolah"), true));
+          g.appendChild(field("Singkatan", textInput(s, "singkatan", "cth. SMKSB", 40), true));
+          g.appendChild(chips(s, "tugas", TUGAS, "Tugas"));
+          g.appendChild(chips(s, "peranan", PERANAN, "Peranan"));
+          card.appendChild(g);
+          schools.appendChild(card);
+        });
+        if (!draft.sekolah.length) schools.appendChild(el("p", "pf-hint", "Belum ada sekolah. Tekan Tambah sekolah."));
+        add.hidden = draft.sekolah.length >= MAX_SEKOLAH;
+      }
+      drawSchools();
+
+      var msg = el("p", "pf-msg");
+      form.appendChild(msg);
+      window.YoshModal.open({
+        title: "Kemas kini profil", subtitle: u.email, body: form,
+        actions: [{ label: "Simpan", primary: true, onClick: function (m, btn) {
+          btn.disabled = true; btn.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
+          var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan,
+                       alumni: draft.alumni, sekolah: draft.sekolah };
+          Api.post(body)
+            .then(function (d) { data = normalise(d); paintList(); m.close(); })
+            .catch(function (e) {
+              msg.textContent = (e && e.message) || String(e); msg.className = "pf-msg is-bad";
+              btn.disabled = false; btn.textContent = "Simpan";
+            });
+        } }]
       });
+    }
+
+    paintList();
+    Api.get({ action: "profile" })
+      .then(function (d) { data = normalise(d); paintList(); })
+      .catch(function (e) { paintList("Tidak dapat memuatkan profil: " + ((e && e.message) || e)); });
     return sec;
   }
 
@@ -197,7 +262,7 @@
     banner.appendChild(el("p", "pf-banner-title", "Bersama Membina Generasi"));
     root.appendChild(banner);
 
-    // Maklumat ahli: Peranan, and the school they are an alumni of (saved per Google email on the server)
+    // Maklumat ahli: names, alumni school and the schools they are given (saved per Google email on the server)
     root.appendChild(memberCard(u, role));
 
     // What used to be under "Lagi"
