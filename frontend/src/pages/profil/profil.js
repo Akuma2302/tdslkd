@@ -357,7 +357,8 @@
 
     // What used to be under "Lagi"
     root.appendChild(group("Menu", [
-      row({ icon: "panduan", title: "Pentajmikan", sub: "Database mutarobbi setiap cawangan", href: "/pentajmikan" }),
+      // (Pentajmikan is the Mutarobbi tab in the bottom bar since 2026-12-02; Alumni moved here)
+      row({ icon: "alumni", title: "Alumni", sub: "Alumni Back to School ikut cawangan", href: "/alumni" }),
       row({ icon: "panduan", title: "Panduan Legality", sub: "Level CRM dan fasa sekolah", href: "/legality/panduan" }),
       row({ icon: "panduan", title: "Pembinaan", sub: "Sedang disediakan", href: "/pembinaan", badge: "Akan datang" })
     ]));

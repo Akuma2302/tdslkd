@@ -300,6 +300,31 @@
     search.appendChild(el("span", null, "Cari sekolah"));
     root.appendChild(search);
 
+    // Tindakan pantas (what the old yellow + did, and more): each goes straight to the member's own school when
+    // their Profil says which one; otherwise to the list to choose from.
+    var sch = (mine && mine.schools) || [];
+    var prS = sch.filter(function (s) { return s.tugas === "PR Officer"; })[0];
+    var mS = sch.filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
+    var lastCaw = "";
+    try { lastCaw = localStorage.getItem("legality:cawangan") || ""; } catch (e) {}
+    var quick = el("nav", "hm-quick");
+    quick.setAttribute("aria-label", "Tindakan pantas");
+    [
+      { label: "Hantar program", icon: "hantar", href: "/legality/program" },
+      { label: "Tambah mutarobbi", icon: "cikgu",
+        href: mS ? "/pentajmikan#/" + encodeURIComponent(mS.cawangan) + "/s/" + encodeURIComponent(mS.sekolah) : "/pentajmikan" },
+      { label: "Progress semasa", icon: "panduan",
+        href: prS && sch.filter(function (s) { return s.tugas === "PR Officer"; }).length === 1 ? schoolHref(prS, "semasa") : "/legality/database" },
+      { label: "Tambah alumni", icon: "alumni",
+        href: (prS || mS) ? "/alumni#/" + encodeURIComponent((prS || mS).cawangan) + "/tambah" : lastCaw ? "/alumni#/" + encodeURIComponent(lastCaw) + "/tambah" : "/alumni" }
+    ].forEach(function (q) {
+      var a = link("hm-quick-btn", q.href);
+      var ic = el("span", "hm-quick-ic"); ic.appendChild(icon(q.icon)); a.appendChild(ic);
+      a.appendChild(el("span", "hm-quick-label", q.label));
+      quick.appendChild(a);
+    });
+    root.appendChild(quick);
+
     // Tugas minggu ini · Sekolah saya · Mutarobbi saya (from the member's Profil)
     drawMine();
     var all = programs();
@@ -352,9 +377,18 @@
     return !r || (p.mula <= r[1] && (p.tamat || p.mula) >= r[0]);
   }
   function drawAll() {
-    if (window.YoshShell) window.YoshShell.setTitle("Program akan datang", function () { location.hash = ""; });
+    if (window.YoshShell) window.YoshShell.setTitle("Program");   // a tab of its own now: no back arrow
     root.textContent = "";
     root.appendChild(el("h1", "app-h1", "Program akan datang"));
+    // The Program tab: send a new programme from here (it used to be the yellow + in the bar)
+    var send = link("hm-send", "/legality/program");
+    var si = el("span", "hm-send-ic"); si.appendChild(icon("hantar")); send.appendChild(si);
+    var st = el("span", "hm-send-text");
+    st.appendChild(el("span", "hm-send-title", "Hantar program"));
+    st.appendChild(el("span", "hm-send-sub", "Isi borang program baharu untuk sekolah anda"));
+    send.appendChild(st);
+    send.appendChild(icon("chevron"));
+    root.appendChild(send);
     var all = programs();
     var lead = el("p", "app-lead");
     root.appendChild(lead);
