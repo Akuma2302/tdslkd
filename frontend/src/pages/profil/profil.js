@@ -94,19 +94,18 @@
         return;
       }
       var d = data, empty = "Belum diisi";
-      list.appendChild(row({ icon: "profil", title: "Nama", onClick: openEditor,
+      // each row opens a pop-up with only its own part
+      list.appendChild(row({ icon: "profil", title: "Nama", onClick: function () { openEditor("nama"); },
         sub: d.namaSingkatan || d.namaPenuh ? join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : ""]) : empty }));
       var a = d.alumni;
-      list.appendChild(row({ icon: "alumni", title: "Alumni sekolah", onClick: openEditor,
+      list.appendChild(row({ icon: "alumni", title: "Alumni sekolah", onClick: function () { openEditor("alumni"); },
         sub: a.penuh || a.singkatan ? join([a.singkatan || a.penuh, cawName(a.cawangan)]) : empty }));
-      var r = row({ icon: "sekolah", title: "Sekolah yang diamanahkan", onClick: openEditor, sub: d.sekolah.length ? null : empty });
+      var r = row({ icon: "sekolah", title: "Sekolah yang diamanahkan", onClick: function () { openEditor("sekolah"); },
+        sub: d.sekolah.length ? null : empty });
       addLines(r, d.sekolah.map(function (s) {
         return join([s.singkatan || s.penuh, s.tugas, s.peranan, cawName(s.cawangan)]);
       }));
       list.appendChild(r);
-      var edit = row({ icon: "panduan", title: "Kemas kini profil", onClick: openEditor });
-      edit.classList.add("pf-row-action");
-      list.appendChild(edit);
     }
 
     // ----- the pop-up -----
@@ -167,31 +166,36 @@
       return lists[c];
     }
 
-    function openEditor() {
+    // part: "nama" | "alumni" | "sekolah" — the pop-up shows only that part (the rest is sent back unchanged)
+    var TITLES = { nama: "Nama", alumni: "Alumni sekolah", sekolah: "Sekolah yang diamanahkan" };
+    function openEditor(part) {
       if (!data || !window.YoshModal) return;
       var draft = JSON.parse(JSON.stringify(data));
       var form = el("div", "ym-form pf-edit");
 
-      form.appendChild(el("h3", "ym-sec", "Nama"));
-      var g1 = el("div", "lg-fields");
-      g1.appendChild(field("Nama penuh", textInput(draft, "namaPenuh", "cth. Muhammad Ali bin Abu"), true));
-      g1.appendChild(field("Nama singkatan", textInput(draft, "namaSingkatan", "cth. Ali", 40), true));
-      form.appendChild(g1);
+      if (part === "nama") {
+        var g1 = el("div", "lg-fields");
+        g1.appendChild(field("Nama penuh", textInput(draft, "namaPenuh", "cth. Muhammad Ali bin Abu"), true));
+        g1.appendChild(field("Nama singkatan", textInput(draft, "namaSingkatan", "cth. Ali", 40), true));
+        form.appendChild(g1);
+      }
 
-      form.appendChild(el("h3", "ym-sec", "Alumni sekolah"));
-      var g2 = el("div", "lg-fields");
-      g2.appendChild(field("Cawangan", cawSelect(draft.alumni), true));
-      g2.appendChild(field("Nama penuh sekolah", textInput(draft.alumni, "penuh", "cth. Sekolah Menengah Kebangsaan Agama Kerian"), true));
-      g2.appendChild(field("Singkatan", textInput(draft.alumni, "singkatan", "cth. SMKA Kerian", 40), true));
-      form.appendChild(g2);
+      if (part === "alumni") {
+        var g2 = el("div", "lg-fields");
+        g2.appendChild(field("Cawangan", cawSelect(draft.alumni), true));
+        g2.appendChild(field("Nama penuh sekolah", textInput(draft.alumni, "penuh", "cth. Sekolah Menengah Kebangsaan Agama Kerian"), true));
+        g2.appendChild(field("Singkatan", textInput(draft.alumni, "singkatan", "cth. SMKA Kerian", 40), true));
+        form.appendChild(g2);
+      }
 
-      form.appendChild(el("h3", "ym-sec", "Sekolah yang diamanahkan"));
       var schools = el("div", "pf-schools");
-      form.appendChild(schools);
       var add = el("button", "pf-add", "+ Tambah sekolah");
       add.type = "button";
       add.addEventListener("click", function () { draft.sekolah.push(blankSchool()); drawSchools(); });
-      form.appendChild(add);
+      if (part === "sekolah") {
+        form.appendChild(schools);
+        form.appendChild(add);
+      }
       function drawSchools() {
         schools.textContent = "";
         draft.sekolah.forEach(function (s, i) {
@@ -269,12 +273,12 @@
         if (!draft.sekolah.length) schools.appendChild(el("p", "pf-hint", "Belum ada sekolah. Tekan Tambah sekolah."));
         add.hidden = draft.sekolah.length >= MAX_SEKOLAH;
       }
-      drawSchools();
+      if (part === "sekolah") drawSchools();
 
       var msg = el("p", "pf-msg");
       form.appendChild(msg);
       window.YoshModal.open({
-        title: "Kemas kini profil", subtitle: u.email, body: form,
+        title: TITLES[part] || "Maklumat ahli", subtitle: u.email, body: form,
         actions: [{ label: "Simpan", primary: true, onClick: function (m, btn) {
           btn.disabled = true; btn.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
           var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan,
