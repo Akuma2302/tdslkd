@@ -573,47 +573,32 @@
       root.textContent = "";
       shell(d.cawangan, "#/" + encodeURIComponent(d.cawangan));
 
-      // Hero header (name, cawangan, Fasa and Status badges, PIC), Progress keseluruhan, Perlu tindakan,
-      // then the three tabs as a switch in the page (the app's own bottom bar stays):
-      //   Overview   — Progress semasa, Mingguan, Fasa
-      //   Cikgu      — PIC Legality, CRM, Alumni
-      //   Rancangan  — Planning, Analisa, Program lepas, Modul, Peluang
+      // Same layout as Profil Mutarobbi (Pentajmikan): header card (school mark, name, nama penuh, Fasa / Status,
+      // PIC), action buttons, Progress keseluruhan, Perlu tindakan, then every part as a card that folds open,
+      // one under another (no tabs; since 2026-12-02).
       var head = el("header", "sc-head");
       head.id = "sc-head";
       root.appendChild(head);
+      var acts = el("div", "pj-acts sc-acts");
+      acts.id = "sc-acts";
+      root.appendChild(acts);
       var prog = button("sc-progress", null, function () { goTo("progress"); });
       prog.id = "sc-progress";
       root.appendChild(prog);
       var summary = el("section", "sc-todo");
       summary.id = "sec-ringkasan";
       root.appendChild(summary);
-      var seg = el("div", "sc-seg");
-      seg.setAttribute("role", "tablist");
-      root.appendChild(seg);
-      PANES = {};
-      SC_TABS.forEach(function (t) {
-        var p = el("div", "sc-pane");
-        p.dataset.tab = t.id;
-        p.setAttribute("role", "tabpanel");
-        root.appendChild(p);
-        PANES[t.id] = p;
-        var b = button("sc-seg-btn", null, function () { setTab(t.id); });
-        b.setAttribute("role", "tab");
-        b.dataset.tab = t.id;
-        b.appendChild(document.createTextNode(t.label));
-        b.appendChild(el("i", "sc-seg-dot"));
-        seg.appendChild(b);
-      });
+      var secs = el("div", "sc-secs");
+      root.appendChild(secs);
+      function add(card, key) { secs.appendChild(foldable(card, key)); }
 
-      if (d.progress) PANES.minggu.appendChild(noteCard(d.progress.note || { text: "", updated: "" }));
-      if (d.weekly) PANES.minggu.appendChild(weeklyCard(d.weekly));
-      if (d.fasa) PANES.minggu.appendChild(fasaCard(d.fasa));
-
-      PANES.cikgu.appendChild(picCard(d.pic || []));
-      PANES.cikgu.appendChild(sectionCard(sectionInfo("crm")));
-      PANES.cikgu.appendChild(sectionCard(sectionInfo("alumni")));
-
-      ["planning", "analisa", "program", "modul", "peluang"].forEach(function (k) { PANES.rancangan.appendChild(sectionCard(sectionInfo(k))); });
+      if (d.progress) add(noteCard(d.progress.note || { text: "", updated: "" }), "semasa");
+      if (d.weekly) add(weeklyCard(d.weekly), "mingguan");
+      if (d.fasa) add(fasaCard(d.fasa), "progress");
+      add(picCard(d.pic || []), "pic");
+      add(sectionCard(sectionInfo("crm")), "crm");
+      add(sectionCard(sectionInfo("alumni")), "alumni");
+      ["planning", "analisa", "program", "modul", "peluang"].forEach(function (k) { add(sectionCard(sectionInfo(k)), k); });
 
       // Parts the Legality bot checks (it tags the PIC when they are empty or out of date)
       ["semasa", "planning", "peluang"].forEach(function (k) {
@@ -626,51 +611,15 @@
       });
       root.appendChild(schoolNav());
 
-      setTab(SC_TABS.some(function (t) { return t.id === state.tab; }) ? state.tab : "minggu", true);
       buildNav();
       buildSaveBar();
       schoolChanged();
     });
   }
 
-  // ---------- School page tabs ----------
-  var SC_TABS = [
-    { id: "minggu", label: "Overview", icon: "minggu", keys: ["ringkasan", "semasa", "mingguan", "progress"] },
-    { id: "cikgu", label: "Cikgu", icon: "cikgu", keys: ["pic", "crm", "alumni"] },
-    { id: "rancangan", label: "Rancangan", icon: "rancangan", keys: ["planning", "analisa", "program", "modul", "peluang"] }
-  ];
-  var PANES = {};
-  state.tab = "minggu";
-  function tabOf(key) {
-    var t = SC_TABS.filter(function (x) { return x.keys.indexOf(key) > -1; })[0];
-    return t ? t.id : "minggu";
-  }
-  function setTab(id, quiet) {
-    if (state.tab !== id && PANES[state.tab]) {
-      PANES[state.tab].querySelectorAll(".lg-section").forEach(function (c) { c.dispatchEvent(new Event("yc-leave")); });
-    }
-    state.tab = id;
-    Object.keys(PANES).forEach(function (k) { PANES[k].hidden = k !== id; });
-    root.querySelectorAll(".sc-seg-btn").forEach(function (b) {
-      var on = b.dataset.tab === id;
-      b.classList.toggle("is-on", on);
-      b.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    // keep the tabs in view when switching (they sit under the header cards)
-    var sw = root.querySelector(".sc-seg");
-    if (!quiet && sw) { var y = sw.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > y) window.scrollTo({ top: y }); }
-  }
-  // Worst status among a tab's parts: "bad" (needs action) > "warn" (unsaved / to do) > ""
-  function tabTone(t) {
-    var tone = "";
-    t.keys.forEach(function (k) {
-      if (k === "ringkasan" || k === "progress") return;   // the strip itself, and Fasa (always "to do" until the end)
-      var s = sectionStatus(k);
-      if (s === "bad") tone = "bad";
-      else if (s === "warn" && tone !== "bad") tone = "warn";
-    });
-    return tone;
-  }
+  // ---------- School page parts (folding cards, one icon each) ----------
+  var SEC_ICON = { semasa: "panduan", mingguan: "minggu", progress: "simpan", pic: "profil", crm: "cikgu", alumni: "alumni",
+                   planning: "rancangan", analisa: "cari", program: "hantar", modul: "panduan", peluang: "pin" };
 
   // ---------- Floating save bar: shown while any part has unsaved changes ----------
   var SAVE_LABELS = { semasa: "Progress semasa", progress: "Fasa", pic: "PIC", crm: "CRM", alumni: "Alumni",
@@ -815,6 +764,15 @@
   // One-line summary shown on a folded section
   function sectionMeta(key) {
     switch (key) {
+      case "semasa":
+        var ni = noteInfo();
+        return ni.has ? "Dikemas kini " + agoText(ni.note.updated) : "Belum ditulis";
+      case "mingguan":
+        var w = state.school.weekly, done = w ? w.items.filter(function (it) { return it.done; }).length : 0;
+        return w ? done + "/" + w.items.length + " ditanda · Minggu " + w.week.label : "";
+      case "progress":
+        var fz = state.school.fasa;
+        return fz ? "Fasa " + fasaLevel(fz.phases, fz.values) + "/" + fz.phases.length : "";
       case "pic":
         var u = (state.school.pic || []).filter(function (p) { return p.username; }).map(function (p) { return "@" + p.username; });
         return u.length ? u.join(" ") : "Belum ditetapkan";
@@ -831,7 +789,7 @@
   function goTo(key) {
     var sec = document.getElementById("sec-" + key);
     if (!sec) return;
-    if (PANES[tabOf(key)] && PANES[tabOf(key)].hidden) setTab(tabOf(key), true);
+    if (sec.openFold) sec.openFold();
     setTimeout(function () { sec.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30);
   }
 
@@ -843,13 +801,17 @@
     var level = fasaLevel(fz.phases, fz.values);
     if (head) {
       head.textContent = "";
-      head.appendChild(el("span", "sc-hero-mark", (d.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
-      head.appendChild(el("h1", "sc-name", d.sekolah));
+      head.className = "sc-head pj-hero sc-hero";
+      // round mark with the yellow ring, like the avatar on Profil Mutarobbi
+      head.appendChild(el("div", "pj-avatar sc-avatar", (d.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
+      var ht = el("div", "pj-hero-text sc-hero-text");
+      head.appendChild(ht);
+      ht.appendChild(el("h1", "sc-name", d.sekolah));
       // Nama penuh (the tab name above is the nama singkatan); filled in by the PIC
       var full = button("sc-fullname" + (d.namaPenuh ? "" : " is-empty"), d.namaPenuh || "+ Tambah nama penuh sekolah", editFullName);
       full.title = d.namaPenuh ? "Nama penuh sekolah · tekan untuk ubah" : "Nama penuh sekolah belum diisi";
-      head.appendChild(full);
-      head.appendChild(el("p", "sc-sub", "Cawangan " + d.cawangan));
+      ht.appendChild(full);
+      ht.appendChild(el("p", "sc-sub", "Cawangan " + d.cawangan));
       var tags = el("div", "sc-tags");
       var ft = button("sc-tag is-fasa", "Fasa " + level + "/" + fz.phases.length, function () { goTo("progress"); });
       ft.title = fz.phases[level] ? "Seterusnya: " + fz.phases[level].name : "Semua fasa selesai";
@@ -869,7 +831,23 @@
         a.title = (p.nama ? p.nama + " · " : "") + "Buka Telegram";
         tags.appendChild(a);
       });
-      head.appendChild(tags);
+      ht.appendChild(tags);
+    }
+
+    // Action buttons under the header: Progress semasa · PIC · Telegram (the first PIC), as on Profil Mutarobbi
+    var acts = document.getElementById("sc-acts");
+    if (acts) {
+      acts.textContent = "";
+      var act = function (node, ic) { var i = el("span", "pj-ic"); i.appendChild(icon(ic)); node.insertBefore(i, node.firstChild); acts.appendChild(node); };
+      act(button("pj-act is-main", "Progress semasa", function () { goTo("semasa"); }), "panduan");
+      act(button("pj-act", "PIC", function () { goTo("pic"); }), "profil");
+      var first = (d.pic || []).filter(function (p) { return p.username; })[0];
+      if (first) {
+        var tg = el("a", "pj-act", "Telegram");
+        tg.href = "https://t.me/" + encodeURIComponent(first.username); tg.target = "_blank"; tg.rel = "noopener";
+        tg.title = "@" + first.username;
+        act(tg, "hantar");
+      }
     }
 
     // Progress keseluruhan: fasa reached, as a bar of one block per fasa
@@ -912,7 +890,7 @@
     box.appendChild(list);
   }
 
-  // Status dots on the tabs (bottom bar and the wide-screen switch), refreshed every second and after saves.
+  // The one-line summary of every folded part (and the save bar), refreshed every second and after saves.
   var navTimer = 0;
   function buildNav() {
     clearInterval(navTimer);
@@ -920,11 +898,7 @@
   }
   function paintNav() {
     if (!state.school || !document.getElementById("sc-head")) return;
-    SC_TABS.forEach(function (t) {
-      var tone = tabTone(t);
-      var b = root.querySelector('.sc-seg-btn[data-tab="' + t.id + '"] .sc-seg-dot');
-      if (b) b.className = "sc-seg-dot " + tone;
-    });
+    root.querySelectorAll(".lg-fold").forEach(function (c) { if (c.paintFold) c.paintFold(); });
     paintSaveBar();
   }
   // Called after anything is saved on this page, so the summary, chips and folded lines stay current.
@@ -977,9 +951,19 @@
     head.classList.add("lg-fold-head");
     head.setAttribute("role", "button");
     head.tabIndex = 0;
+    var h2 = head.querySelector(".borang-section");
+    if (h2 && SEC_ICON[key]) {
+      var ic = el("span", "pj-ic sc-sec-ic");
+      ic.appendChild(icon(SEC_ICON[key]));
+      h2.insertBefore(ic, h2.firstChild);
+    }
     function set(open) {
+      var was = card.classList.contains("is-open");
       card.classList.toggle("is-open", open);
       head.setAttribute("aria-expanded", open ? "true" : "false");
+      // folding a part shut saves what was typed in it (as leaving a tab did before)
+      if (was && !open) card.dispatchEvent(new Event("yc-leave"));
+      if (open && card.paintFold) card.paintFold();
     }
     card.openFold = function () { set(true); };
     card.paintFold = function () {
@@ -1059,7 +1043,7 @@
     card.addEventListener("focusout", function (e) {
       if (state.dirty[info.key] && !card.contains(e.relatedTarget)) scheduleAuto(400);
     });
-    // Leaving the tab saves this part straight away (switching tabs is "I'm done here")
+    // Folding this part shut saves it straight away (closing it is "I'm done here")
     card.addEventListener("yc-leave", function () { if (state.dirty[info.key]) scheduleAuto(0); });
     actions.insertBefore(el("span", "lg-autosave-hint", "Disimpan automatik"), save);
     function draw() {

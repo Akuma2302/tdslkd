@@ -2665,3 +2665,25 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .pj-gender .yc-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .pj-gender .yc-chip { min-height: 48px; border-radius: 14px; font-size: 0.95rem; }
 @media (max-width: 330px) { .pj-pairs { grid-template-columns: 1fr; gap: 0.15rem; } .pj-pairs dd { margin-bottom: 0.45rem; } }
+/* School page in the Profil Mutarobbi style (2026-12-02): header card, action buttons, every part folds (no tabs) */
+.sc-head.sc-hero { display: flex; align-items: flex-start; gap: 0.95rem; padding: 1.1rem; margin-bottom: 0.9rem; }
+.sc-hero .sc-avatar { width: 68px; height: 68px; font-size: 1.15rem; letter-spacing: -0.02em; }
+.sc-hero-text { flex: 1; align-items: stretch; gap: 0.15rem; }
+.sc-hero .sc-name { font-size: clamp(1.35rem, 6vw, 1.9rem); line-height: 1.1; overflow-wrap: anywhere; }
+.sc-hero .sc-fullname { margin-top: 0.15rem; }
+.sc-hero .sc-sub { margin: 0.1rem 0 0.55rem; }
+.sc-hero .sc-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sc-acts { margin-bottom: 0.9rem; }
+.sc-secs { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.9rem; }
+.sc-secs > .borang-card { margin: 0; border-radius: 18px; }
+.sc-secs .lg-fold-head .borang-section { display: inline-flex; align-items: center; gap: 0.6rem; }
+.sc-sec-ic { width: 1.3em; height: 1.3em; }
+@media (max-width: 380px) { .sc-hero .sc-avatar { width: 56px; height: 56px; font-size: 1rem; } }.sc-secs .lg-fold-head .lg-wk-week { display: none; }   /* the week is in the summary line */
+/* open part: its buttons (Tambah …) on their own line under the title, so the title keeps its width */
+.sc-secs .lg-fold-head { flex-wrap: wrap; row-gap: 0.5rem; }
+.sc-secs .lg-fold-head .lg-section-title { order: 1; flex: 1 1 0; min-width: 0; }
+.sc-secs .lg-fold-head > .borang-section { order: 1; flex: 1 1 0; min-width: 0; }
+.sc-secs .lg-fold-head .lg-fold-chev { order: 2; }
+.sc-secs .lg-fold-head .lg-fold-meta { order: 3; flex-basis: 100%; text-align: left; }
+.sc-secs .lg-fold-head .lg-section-tools { order: 4; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sc-secs .lg-fold-head > .lg-unsaved { order: 1; }
