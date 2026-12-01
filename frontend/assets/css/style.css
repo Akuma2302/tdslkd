@@ -2738,4 +2738,19 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .sc-todo-main { font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
 .sc-todo .sc-todo-go { padding: 0; background: none; color: var(--accent); font-size: 0.78rem; font-weight: 700; }
 .sc-todo-arrow { flex: none; color: var(--muted); }
-.sc-todo-arrow svg { width: 18px; height: 18px; }
+.sc-todo-arrow svg { width: 18px; height: 18px; }.pf-pr-note:empty { display: none; }
+.pf-pr-note { grid-column: 1 / -1; margin: -0.2rem 0 0; color: var(--accent); }
+
+/* School page: PR Officer (read-only, from members' Profil) */
+.lg-pr-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.lg-pr-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
+.lg-pr-av { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--accent); border-radius: 50%; color: var(--accent); }
+.lg-pr-av svg { width: 19px; height: 19px; }
+.lg-pr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.lg-pr-name { font-weight: 700; font-size: 0.95rem; overflow-wrap: anywhere; }
+.lg-pr-sub { color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.lg-pr-tg { flex: none; padding: 0.4rem 0.8rem; border: 1px solid var(--line-2); border-radius: 999px; color: var(--text); font-size: 0.8rem; font-weight: 600; text-decoration: none; }
+.lg-pr-how { margin-top: 0.9rem; padding: 0.85rem 0.9rem; border: 1px dashed var(--line-2); border-radius: 14px; }
+.lg-pr-how-title { margin: 0 0 0.25rem; font-weight: 700; font-size: 0.9rem; }
+.lg-pr-how-text { margin: 0 0 0.7rem; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+.lg-pr-go { display: inline-flex; align-items: center; text-decoration: none; }

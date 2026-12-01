@@ -635,7 +635,7 @@
 
   // ---------- School menu (tiles) and one part per screen ----------
   var PARTS = [
-    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PIC"], ["crm", "CRM"], ["alumni", "Alumni"],
+    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PR Officer"], ["crm", "CRM"], ["alumni", "Alumni"],
     ["planning", "Planning"], ["analisa", "Analisa"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
   ];
   function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
@@ -650,7 +650,7 @@
       case "semasa": var ni = noteInfo(); return ni.has ? agoText(ni.note.updated) : "Belum ditulis";
       case "mingguan": var w = d.weekly; return w ? w.items.filter(function (it) { return it.done; }).length + "/" + w.items.length + " ditanda" : "";
       case "progress": return d.fasa ? fasaLevel(d.fasa.phases, d.fasa.values) + "/" + d.fasa.phases.length : "";
-      case "pic": var n = (d.pic || []).filter(function (p) { return p.username; }).length; return n ? n + " PIC" : "Belum ada";
+      case "pic": var n = prPeople().length; return n ? n + " orang" : "Belum ada";
       case "crm": return crmCounts().people + " orang";
       case "alumni": var na = rowsOf("alumni").length ? parseAlumni(rowsOf("alumni")[0].v[0]).length : 0; return na ? na + " alumni" : "Tiada";
       case "planning": return planningFilled() ? countRows("planning", 0) + " perkara" : "Kosong";
@@ -731,7 +731,7 @@
                    planning: "rancangan", analisa: "cari", program: "hantar", modul: "panduan", peluang: "pin" };
 
   // ---------- Floating save bar: shown while any part has unsaved changes ----------
-  var SAVE_LABELS = { semasa: "Progress semasa", progress: "Fasa", pic: "PIC", crm: "CRM", alumni: "Alumni",
+  var SAVE_LABELS = { semasa: "Progress semasa", progress: "Fasa", pic: "PR Officer", crm: "CRM", alumni: "Alumni",
                       program: "Program", analisa: "Analisa", planning: "Planning", modul: "Modul", peluang: "Peluang" };
   var saveBar = null;
   function dirtyKeys() { return Object.keys(state.dirty).filter(function (k) { return state.dirty[k]; }); }
@@ -839,6 +839,7 @@
     return !w || w.items.every(function (it) { return it.done; });
   }
 
+  function prPeople() { return ((state.school && state.school.pic) || []).filter(function (p) { return p.nama || p.username; }); }
   // Things the PIC should do now: [{ text, key, label }]
   function todoList() {
     var out = [];
@@ -851,7 +852,7 @@
     });
     if (!planningFilled()) out.push({ key: "planning", label: "Isi", text: "Planning Legality masih kosong" });
     if (!peluangFilled()) out.push({ key: "peluang", label: "Isi", text: "Peluang Lain Tahun Depan masih kosong" });
-    if (!(state.school.pic || []).some(function (p) { return p.username; })) out.push({ key: "pic", label: "Tambah PIC", text: "PIC Legality belum ditetapkan" });
+    if (!prPeople().length) out.push({ key: "pic", label: "Cara tambah", text: "PR Officer belum ditetapkan" });
     return out;
   }
 
@@ -863,7 +864,7 @@
       case "mingguan": return weeklyDone() ? "ok" : (state.school.weekly.week.lastDay ? "bad" : "warn");
       case "semasa": return noteInfo().stale ? "bad" : "ok";
       case "progress": return state.school.fasa && fasaLevel(state.school.fasa.phases, state.school.fasa.values) === state.school.fasa.phases.length ? "ok" : "warn";
-      case "pic": return (state.school.pic || []).some(function (p) { return p.username; }) ? "ok" : "bad";
+      case "pic": return prPeople().length ? "ok" : "bad";
       case "crm": return crmCounts().people ? "ok" : "warn";
       case "planning": return planningFilled() ? "ok" : "bad";
       case "peluang": return peluangFilled() ? "ok" : "bad";
@@ -932,7 +933,7 @@
       stTag.insertBefore(el("span", "sc-lock", "🔒"), stTag.firstChild);
       tags.appendChild(stTag);
       var pics = (d.pic || []).filter(function (p) { return p.username; });
-      if (!pics.length) tags.appendChild(button("sc-tag is-warn", "PIC belum ditetapkan", function () { goTo("pic"); }));
+      if (!prPeople().length) tags.appendChild(button("sc-tag is-warn", "PR Officer belum ditetapkan", function () { goTo("pic"); }));
       pics.forEach(function (p) {
         var a = el("a", "sc-tag is-tg", "@" + p.username);
         a.href = "https://t.me/" + encodeURIComponent(p.username); a.target = "_blank"; a.rel = "noopener";
@@ -1205,105 +1206,44 @@
     return card;
   }
 
-  // Progress Legality: six milestones, each simply done or not done.
-  // PIC Legality of the school: name + Telegram username, saved to the "PIC Legality" tab.
+  // PR Officer of the school (= PIC Legality, the "PIC Legality" tab): since 2026-12-02 set only through members'
+  // Profil (Sekolah yang diamanahkan → Tugas PR Officer), so here it is a list to read, with where to change it.
   function picCard(saved) {
     var card = el("section", "borang-card lg-section");
     card.id = "sec-pic";
     var head = el("div", "lg-section-head");
     var titleWrap = el("div", "lg-section-title");
-    titleWrap.appendChild(el("h2", "borang-section", "PIC Legality"));
-    var badge = el("span", "lg-unsaved", "Belum disimpan");
-    badge.hidden = true;
-    titleWrap.appendChild(badge);
+    titleWrap.appendChild(el("h2", "borang-section", "PR Officer"));
     head.appendChild(titleWrap);
-    var tools = el("div", "lg-section-tools");
-    head.appendChild(tools);
     card.appendChild(head);
-    card.appendChild(el("p", "lg-lead", "PIC Legality yang menguruskan sekolah ini."));
-
-    var orig = JSON.stringify(saved);
-    var rows = saved.map(function (p) { return { nama: p.nama, username: p.username }; });
-    var list = el("div", "lg-pic-list");
-    card.appendChild(list);
-
-    function current() {
-      return rows.map(function (r) { return { nama: r.nama.trim(), username: r.username.trim().replace(/^@+/, "") }; })
-        .filter(function (r) { return r.nama || r.username; });
-    }
-    function markDirty() {
-      var d = JSON.stringify(current()) !== orig;
-      state.dirty.pic = d;
-      badge.hidden = !d;
-    }
-    function draw(focusLast) {
-      list.textContent = "";
-      if (!rows.length) list.appendChild(el("p", "lg-empty", "Belum ada PIC Legality untuk sekolah ini."));
-      rows.forEach(function (r, i) {
-        var row = el("div", "lg-pic-row");
-        var nama = el("input", "borang-input");
-        nama.placeholder = "Nama PIC"; nama.value = r.nama;
-        nama.setAttribute("aria-label", "Nama PIC " + (i + 1));
-        nama.addEventListener("input", function () { r.nama = nama.value; markDirty(); });
-        var at = el("div", "lg-pic-at");
-        at.appendChild(el("span", null, "@"));
-        var user = el("input", "borang-input");
-        user.placeholder = "username Telegram"; user.value = r.username;
-        user.autocapitalize = "off"; user.spellcheck = false;
-        user.setAttribute("aria-label", "Username Telegram PIC " + (i + 1));
-        user.addEventListener("input", function () {
-          user.value = user.value.replace(/^@+/, "").replace(/\s+/g, "");
-          r.username = user.value; markDirty(); syncLink();
-        });
-        at.appendChild(user);
-        var tg = el("a", "lg-pic-tg", "Telegram ↗");
-        tg.target = "_blank"; tg.rel = "noopener";
-        function syncLink() { tg.hidden = !/^[A-Za-z0-9_]{3,}$/.test(r.username); tg.href = "https://t.me/" + r.username; }
-        syncLink();
-        var del = button("lg-pic-del", "×", function () { rows.splice(i, 1); markDirty(); draw(); });
-        del.setAttribute("aria-label", "Buang PIC " + (r.nama || i + 1));
-        row.appendChild(nama); row.appendChild(at); row.appendChild(tg); row.appendChild(del);
-        list.appendChild(row);
-        if (focusLast && i === rows.length - 1) setTimeout(function () { nama.focus(); });
-      });
-    }
-    tools.appendChild(button("lg-add-btn", "+ Tambah PIC", function () {
-      rows.push({ nama: "", username: "" }); draw(true);
-    }));
-    draw();
-
-    var status = el("p", "borang-error-summary");
-    status.hidden = true;
-    var save = button("borang-submit lg-btn-sm", "Simpan PIC", function () {
-      if (!state.dirty.pic) { toast("Tiada perubahan untuk disimpan."); return; }
-      var bad = current().filter(function (r) { return r.username && !/^[A-Za-z0-9_]{3,40}$/.test(r.username); })[0];
-      if (bad) { status.hidden = false; status.textContent = "Username Telegram tidak sah: @" + bad.username; return; }
-      status.hidden = true;
-      // Shown as saved at once; the server's copy replaces it when it arrives (unless edited again meanwhile).
-      var sent = JSON.stringify(current()), before = { orig: orig, pic: state.school.pic };
-      orig = sent;
-      state.school.pic = current();
-      state.dirty.pic = false; badge.hidden = true;
-      setTimeout(schoolChanged);
-      toast("PIC Legality disimpan.", "ok");
-      bgSave({ action: "savePic", cawangan: state.cawangan, sekolah: state.sekolah, pics: JSON.parse(sent) }, function (d) {
-        state.school.pic = d.pic;
-        if (JSON.stringify(current()) !== sent) return;   // edited again since: keep what is on screen
-        orig = JSON.stringify(d.pic.map(function (p) { return { nama: p.nama, username: p.username }; }));
-        rows = d.pic.map(function (p) { return { nama: p.nama, username: p.username }; });
-        draw();
-        markDirty();
-      }, function (e) {
-        orig = before.orig; state.school.pic = before.pic;
-        markDirty();
-        status.hidden = false; status.textContent = "Belum disimpan: " + (e.message || e);
-        setTimeout(schoolChanged);
-      });
+    var list = el("div", "lg-pr-list");
+    var people = (saved || []).filter(function (p) { return p.nama || p.username; });
+    if (!people.length) list.appendChild(el("p", "lg-empty", "Belum ada PR Officer untuk sekolah ini."));
+    people.forEach(function (p) {
+      var row = el("div", "lg-pr-row");
+      var av = el("span", "lg-pr-av");
+      av.appendChild(icon("profil"));
+      row.appendChild(av);
+      var txt = el("span", "lg-pr-text");
+      txt.appendChild(el("span", "lg-pr-name", p.nama || "@" + p.username));
+      txt.appendChild(el("span", "lg-pr-sub", p.username ? "@" + p.username : "Username Telegram belum diisi dalam Profil"));
+      row.appendChild(txt);
+      if (p.username) {
+        var tg = el("a", "lg-pr-tg", "Telegram");
+        tg.href = "https://t.me/" + encodeURIComponent(p.username); tg.target = "_blank"; tg.rel = "noopener";
+        row.appendChild(tg);
+      }
+      list.appendChild(row);
     });
-    var actions = el("div", "lg-actions");
-    actions.appendChild(status);
-    actions.appendChild(save);
-    card.appendChild(actions);
+    card.appendChild(list);
+    var how = el("div", "lg-pr-how");
+    how.appendChild(el("p", "lg-pr-how-title", "Cara jadi PR Officer sekolah ini"));
+    how.appendChild(el("p", "lg-pr-how-text", "Buka Profil → Sekolah yang diamanahkan → tambah " + state.sekolah +
+      " (" + state.cawangan + ") dengan Tugas PR Officer, dan isi Username Telegram di bahagian Nama. Senarai ini dikemas kini sendiri bila Profil disimpan."));
+    var go = el("a", "lg-add-btn lg-pr-go", "Buka Profil");
+    go.href = "/profil";
+    how.appendChild(go);
+    card.appendChild(how);
     return card;
   }
 

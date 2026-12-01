@@ -362,7 +362,7 @@ function doPost(e) {
   }
 }
 var SCHOOL_WRITES = ["save", "addSchool", "saveProgress", "saveFasa", "saveProgressNote", "saveLegalityStatus", "saveAlumni",
-                     "uploadImage", "saveWeekly", "saveProgram", "savePic", "saveNamaPenuh", "deleteImage", "deleteProgram", "saveKronologiMasa", "saveProgramVideo"];
+                     "uploadImage", "saveWeekly", "saveProgram", "savePic", "saveNamaPenuh", "saveProfile", "deleteImage", "deleteProgram", "saveKronologiMasa", "saveProgramVideo"];
 
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -1629,16 +1629,18 @@ function readPic(ss, school) {
     .map(function (r) { return { nama: text(r[1]), username: text(r[2]).replace(/^@+/, "") }; });
 }
 
-/** body: { cawangan, sekolah, pics: [{ nama, username }] } — replaces the school's PIC list. */
+/** Since 2026-12-02 the PIC Legality of a school (now called PR Officer) is set only through members' Profil
+ *  (Sekolah yang diamanahkan → PR Officer, see syncPr_), so the portal's own PIC editor is refused. */
 function savePic(body) {
-  var ss = book(body.cawangan);
-  var school = text(body.sekolah);
-  if (schoolNames(ss).indexOf(school) < 0) throw new Error("Sekolah tidak dijumpai: " + body.sekolah);
-  var pics = (Array.isArray(body.pics) ? body.pics : []).slice(0, 10).map(function (p) {
+  throw new Error("PR Officer kini diurus melalui Profil ahli: Profil → Sekolah yang diamanahkan → Tugas PR Officer.");
+}
+/** Replaces a school's rows in the PIC Legality tab with pics: [{ nama, username }]. */
+function writePics_(ss, school, picsIn) {
+  var pics = (Array.isArray(picsIn) ? picsIn : []).slice(0, 10).map(function (p) {
     return { nama: text(p && p.nama).slice(0, 100), username: text(p && p.username).replace(/^@+/, "").replace(/\s+/g, "").slice(0, 40) };
   }).filter(function (p) { return p.nama || p.username; });
   pics.forEach(function (p) {
-    if (p.username && !/^[A-Za-z0-9_]{3,40}$/.test(p.username)) throw new Error("Username Telegram tidak sah: @" + p.username);
+    if (p.username && !/^[A-Za-z0-9_]{3,40}$/.test(p.username)) p.username = "";   // a bad one is left out, not fatal
   });
   var sh = picSheet(ss, true);
   if (sh.getLastRow() > 1) {
@@ -1652,7 +1654,7 @@ function savePic(body) {
     }));
   }
   SpreadsheetApp.flush();
-  return { ok: true, pic: readPic(ss, school) };
+  return readPic(ss, school);
 }
 
 // ---------- Bot semakan Legality (Legality Tds Tengah) ----------
@@ -3523,7 +3525,7 @@ function savePentajmikan(body, who) {
 // sessions have an email; code logins get { email: "" }.
 var PROFILE_TAB = "Profil Pengguna";
 var PROFILE_HEAD = ["Email", "Nama Google", "Nama penuh", "Nama singkatan", "Cawangan alumni",
-                    "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini"];
+                    "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini", "Username Telegram"];
 var PROFILE_TUGAS = ["Murabbi Sekolah", "PR Officer"];
 var PROFILE_PERANAN = ["Ahli biasa", "Mas'ul"];   // only for Tugas "Murabbi Sekolah"
 var PROFILE_MAX_SEKOLAH = 5;
@@ -3585,14 +3587,14 @@ function profileRow_(sh, email) {
 }
 function readProfile(email) {
   email = text(email).toLowerCase();
-  var out = { email: email, namaPenuh: "", namaSingkatan: "",
+  var out = { email: email, namaPenuh: "", namaSingkatan: "", telegram: "",
               alumni: { cawangan: "", penuh: "", singkatan: "" }, sekolah: [],
               options: { tugas: PROFILE_TUGAS, peranan: PROFILE_PERANAN, cawangan: CAWANGAN, maxSekolah: PROFILE_MAX_SEKOLAH } };
   if (!email) return out;
   var sh = profileSheet_(false), r = profileRow_(sh, email);
   if (!r) return out;
   var v = sh.getRange(r, 1, 1, PROFILE_HEAD.length).getDisplayValues()[0];
-  out.namaPenuh = text(v[2]); out.namaSingkatan = text(v[3]);
+  out.namaPenuh = text(v[2]); out.namaSingkatan = text(v[3]); out.telegram = text(v[9]).replace(/^@+/, "");
   out.alumni = { cawangan: text(v[4]), penuh: text(v[5]), singkatan: text(v[6]) };
   out.sekolah = profileSchools_(v[7]);
   return out;
@@ -3627,7 +3629,7 @@ function profileRoles() {
     [["murabbi", "Murabbi Sekolah"], ["pr", "PR Officer"]].forEach(function (t) {
       var mine = schools.filter(function (x) { return x.tugas === t[1]; });
       if (!mine.length) return;
-      out[t[0]].push({ nama: nama, singkatan: text(r[3]),
+      out[t[0]].push({ nama: nama, singkatan: text(r[3]), telegram: text(r[9]).replace(/^@+/, ""),
         sekolah: mine.map(function (x) { return { cawangan: x.cawangan, singkatan: x.singkatan, peranan: x.peranan }; }) });
     });
   });
@@ -3666,12 +3668,38 @@ function saveProfile(email, body) {
     s.penuh = clean(l.penuh && l.penuh[s.singkatan], 120);
   });
   var cell = sekolah.map(function (s) { return [s.cawangan, s.penuh, s.singkatan, s.tugas, s.peranan].join(" | "); }).join("\n");
+  var tg = text(body.telegram).replace(/^@+/, "").replace(/\s+/g, "");
+  if (tg && !/^[A-Za-z0-9_]{3,40}$/.test(tg)) throw new Error("Username Telegram tidak sah: @" + tg + " (huruf, nombor dan _ sahaja, 3–40 aksara).");
+  var before = readProfile(email);
   // (doPost already holds the script lock here)
   var sh = profileSheet_(true), r = profileRow_(sh, email) || Math.max(sh.getLastRow(), 1) + 1;
+  if (!text(sh.getRange(1, PROFILE_HEAD.length).getValue())) {   // sheet made before the Telegram column existed
+    sh.getRange(1, PROFILE_HEAD.length).setValue(PROFILE_HEAD[PROFILE_HEAD.length - 1]).setFontWeight("bold");
+  }
   sh.getRange(r, 1, 1, PROFILE_HEAD.length).setValues([[
     email, safe(clean(body.nama, 120)), safe(clean(body.namaPenuh, 120)), safe(clean(body.namaSingkatan, 40)),
-    alumni.cawangan, safe(alumni.penuh), safe(alumni.singkatan), safe(cell), new Date()
+    alumni.cawangan, safe(alumni.penuh), safe(alumni.singkatan), safe(cell), new Date(), tg ? "@" + tg : ""
   ]]);
   SpreadsheetApp.flush();
+  // PR Officer = PIC Legality: every school this member is (or was) PR Officer of gets its list rebuilt from all profiles
+  syncPr_(before.sekolah.concat(sekolah));
   return readProfile(email);
+}
+/** Rebuilds the PIC Legality rows of the given schools (those with Tugas PR Officer) from everyone's Profil. */
+function syncPr_(schools) {
+  var keys = {};
+  (schools || []).forEach(function (s) { if (s && s.tugas === "PR Officer" && s.cawangan && s.singkatan) keys[s.cawangan + "|" + s.singkatan] = s; });
+  var list = Object.keys(keys);
+  if (!list.length) return;
+  var pr = profileRoles().pr, books = {};
+  list.forEach(function (k) {
+    var c = keys[k].cawangan, school = keys[k].singkatan;
+    try {
+      var ss = books[c] || (books[c] = book(c));
+      if (schoolNames(ss).indexOf(school) < 0) return;   // school no longer in that cawangan's list
+      writePics_(ss, school, pr.filter(function (p) {
+        return p.sekolah.some(function (x) { return x.cawangan === c && x.singkatan === school; });
+      }).map(function (p) { return { nama: p.nama, username: p.telegram }; }));
+    } catch (e) { console.warn("syncPr_ " + k + ": " + e); }
+  });
 }

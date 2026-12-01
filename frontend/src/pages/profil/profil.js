@@ -59,7 +59,7 @@
     d = d || {};
     var a = d.alumni || {};
     return {
-      namaPenuh: String(d.namaPenuh || ""), namaSingkatan: String(d.namaSingkatan || ""),
+      namaPenuh: String(d.namaPenuh || ""), namaSingkatan: String(d.namaSingkatan || ""), telegram: String(d.telegram || ""),
       alumni: { cawangan: String(a.cawangan || ""), penuh: String(a.penuh || ""), singkatan: String(a.singkatan || "") },
       sekolah: (d.sekolah || []).map(function (s) {
         return { cawangan: String(s.cawangan || ""), penuh: String(s.penuh || ""), singkatan: String(s.singkatan || ""),
@@ -97,7 +97,8 @@
       var d = data, empty = "Belum diisi";
       // each row opens a pop-up with only its own part
       list.appendChild(row({ icon: "profil", title: "Nama", onClick: function () { openEditor("nama"); },
-        sub: d.namaSingkatan || d.namaPenuh ? join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : ""]) : empty }));
+        sub: d.namaSingkatan || d.namaPenuh || d.telegram
+          ? join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : "", d.telegram ? "@" + d.telegram : ""]) : empty }));
       var a = d.alumni;
       list.appendChild(row({ icon: "alumni", title: "Alumni sekolah", onClick: function () { openEditor("alumni"); },
         sub: a.penuh || a.singkatan ? join([a.singkatan || a.penuh, cawName(a.cawangan)]) : empty }));
@@ -182,6 +183,13 @@
         var g1 = el("div", "lg-fields");
         g1.appendChild(field("Nama penuh", textInput(draft, "namaPenuh", "cth. Muhammad Ali bin Abu"), true));
         g1.appendChild(field("Nama singkatan", textInput(draft, "namaSingkatan", "cth. Ali", 40), true));
+        // Telegram: the bot tags PR Officers by it, so it goes into PIC Legality of their schools
+        var tgIn = textInput(draft, "telegram", "cth. ali_abu (tanpa @)", 41);
+        tgIn.autocapitalize = "none"; tgIn.spellcheck = false;
+        tgIn.addEventListener("input", function () { draft.telegram = tgIn.value.replace(/^@+/, "").replace(/\s+/g, ""); });
+        var tgBox = field("Username Telegram", tgIn, true);
+        tgBox.appendChild(el("p", "pf-hint pf-school-full", "Untuk PR Officer: bot tag anda dalam group Telegram dengan username ini."));
+        g1.appendChild(tgBox);
         form.appendChild(g1);
       }
 
@@ -258,9 +266,14 @@
           g.appendChild(sbox);
           fillSchools();
           var per = chips(s, "peranan", PERANAN, "Peranan");
+          // PR Officer = PIC Legality of that school (filled in automatically when saved)
+          var prNote = el("p", "pf-hint pf-school-full pf-pr-note");
           var showPer = function () {
             per.hidden = s.tugas !== "Murabbi Sekolah";
             if (per.hidden) s.peranan = "";
+            prNote.textContent = s.tugas !== "PR Officer" ? "" : draft.telegram
+              ? "Anda akan disenaraikan sebagai PR Officer (PIC Legality) sekolah ini."
+              : "Anda akan disenaraikan sebagai PR Officer sekolah ini. Isi Username Telegram di bahagian Nama supaya bot boleh tag anda.";
           };
           g.appendChild(chips(s, "tugas", TUGAS, "Tugas", function () {
             showPer();
@@ -271,6 +284,7 @@
             });
           }));
           g.appendChild(per);
+          g.appendChild(prNote);
           showPer();
           card.appendChild(g);
           schools.appendChild(card);
@@ -286,7 +300,7 @@
         title: TITLES[part] || "Maklumat ahli", subtitle: u.email, body: form,
         actions: [{ label: "Simpan", primary: true, onClick: function (m, btn) {
           btn.disabled = true; btn.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
-          var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan,
+          var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan, telegram: draft.telegram,
                        alumni: draft.alumni, sekolah: draft.sekolah };
           Api.post(body)
             .then(function (d) { Api.memoPut(PROFILE_Q, d); data = normalise(d); paintList(); m.close(); })
