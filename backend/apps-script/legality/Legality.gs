@@ -233,6 +233,7 @@ function doGet(e) {
     if (role === "tengah") throw new Error("KOD_SALAH");   // the Tengah code opens the MOM page only
     if (p.action === "upcoming") return json(upcomingPrograms());   // portal Utama: Program akan datang
     if (p.action === "alumni") return json(readAlumni(p.cawangan));
+    if (p.action === "pentajmikan") return json(readPentajmikan(p.cawangan));
     if (p.action === "cawangan") return json(listCawangan());
     if (p.action === "schools") return json(cachedRead("schools", p.cawangan, "", function () { return listSchools(p.cawangan); }));
     if (p.action === "schoolList") return json(schoolList(p.cawangan));
@@ -303,6 +304,9 @@ function doPost(e) {
       return json(saveLegalityStatus(body));
     }
     if (body.action === "saveAlumni") return json(saveAlumni(body));
+    if (body.action === "savePentajmikan") {
+      return json(savePentajmikan(body, sessionEmail_(body.kod) || (role === "admin" ? "kod admin" : "kod pengguna")));
+    }
     if (body.action === "uploadImage") return json(uploadImage(body));
     if (body.action === "saveWeekly") return json(saveWeekly(body));
     if (body.action === "saveProgram") return json(saveProgram(body));
@@ -3272,4 +3276,163 @@ function pentajmikanTemplate() {
   PropertiesService.getScriptProperties().setProperty("PENTAJMIKAN_SHEET", ss.getId());
   Logger.log(ss.getUrl() + "\n" + log.join("\n"));
   return ss.getUrl();
+}
+
+// ---------- Pentajmikan in the portal: one sheet per cawangan (2026-12-01) ----------
+// Script property PENTAJMIKAN_SHEETS = {"TENGAH": "<sheet id>", ...}. pjSetupAll() makes the missing ones
+// ("Pentajmikan <CAW>": tabs DATA + SENARAI, same columns as PJ_COLS without CAWANGAN) and fills the map.
+// DATA: row 1 = titles, one mutarobbi per row from row 2. SENARAI: row 1 = a DATA title, below = its choices.
+// Portal: GET action "pentajmikan" (readPentajmikan), POST "savePentajmikan" (savePentajmikan).
+var PJ_KIND = { id: "id", date: "date", datetime: "stamp", email: "stamp", phone: "phone", list: "list", multi: "multi" };
+var PJ_LONG = ["PERSONAL TOUCH ('JAMAIE)", "PERSONAL TOUCH (PERSONAL)"];
+function pjCols_() { return PJ_COLS.filter(function (c) { return c[0] !== "CAWANGAN"; }); }
+function pjSheets_() {
+  var raw = PropertiesService.getScriptProperties().getProperty("PENTAJMIKAN_SHEETS");
+  return raw ? JSON.parse(raw) : {};
+}
+function pjBook_(cawangan) {
+  var c = text(cawangan).toUpperCase();
+  if (CAWANGAN.indexOf(c) < 0) throw new Error("Cawangan tidak dikenali: " + cawangan);
+  var id = pjSheets_()[c];
+  if (!id) throw new Error("Sheet Pentajmikan untuk " + c + " belum disediakan. Hubungi pentadbir.");
+  return SpreadsheetApp.openById(id);
+}
+// Makes "Pentajmikan <CAW>" for every cawangan that has none yet. Run once from the editor (safe to re-run).
+function pjSetupAll() {
+  var src = SpreadsheetApp.openById(PJ_SOURCE).getSheetByName(PJ_SOURCE_TAB);
+  var map = pjSheets_(), cols = pjCols_(), log = [], choices = {};
+  cols.forEach(function (c) { if (c[2] === "list" || c[2] === "multi") choices[c[0]] = pjChoices_(src, c[1]); });
+  CAWANGAN.forEach(function (caw) {
+    if (map[caw]) { log.push(caw + ": sudah ada"); return; }
+    var ss = SpreadsheetApp.create("Pentajmikan " + caw);
+    var data = ss.getSheets()[0].setName("DATA"), list = ss.insertSheet("SENARAI");
+    var n = cols.length;
+    if (data.getMaxColumns() < n) data.insertColumnsAfter(data.getMaxColumns(), n - data.getMaxColumns());
+    data.getRange(1, 1, 1, n).setValues([cols.map(function (c) { return c[0]; })])
+      .setFontWeight("bold").setBackground("#1f1f1f").setFontColor("#ffc300").setWrap(true).setVerticalAlignment("middle");
+    data.setFrozenRows(1);
+    var lc = 0;
+    cols.forEach(function (c, i) {
+      var body = data.getRange(2, i + 1, 999, 1);
+      if (c[2] === "phone") body.setNumberFormat("@");
+      if (c[2] === "date") body.setNumberFormat("d/m/yyyy");
+      if (c[2] === "datetime") body.setNumberFormat("d/m/yyyy h:mm");
+      if (!choices[c[0]]) return;
+      var ch = choices[c[0]];
+      lc++;
+      list.getRange(1, lc).setValue(c[0]).setFontWeight("bold");
+      if (ch.length) list.getRange(2, lc, ch.length, 1).setValues(ch.map(function (x) { return [x]; }));
+      if (c[2] === "list") {
+        body.setDataValidation(SpreadsheetApp.newDataValidation()
+          .requireValueInRange(list.getRange(2, lc, Math.max(ch.length, 1) + 50, 1), true).setAllowInvalid(true).build());
+      }
+    });
+    data.autoResizeColumns(1, n);
+    map[caw] = ss.getId();
+    log.push(caw + ": " + ss.getUrl());
+  });
+  PropertiesService.getScriptProperties().setProperty("PENTAJMIKAN_SHEETS", JSON.stringify(map));
+  Logger.log(log.join("\n"));
+  return log;
+}
+// Column info for the portal: titles from row 1 of DATA (so a column added in the sheet still shows), kinds
+// from PJ_COLS, choices from SENARAI.
+function pjColumns_(ss) {
+  var data = ss.getSheetByName("DATA"), list = ss.getSheetByName("SENARAI");
+  if (!data) throw new Error("Tab DATA tiada dalam sheet Pentajmikan.");
+  var heads = data.getRange(1, 1, 1, Math.max(data.getLastColumn(), 1)).getDisplayValues()[0].map(text);
+  var opts = {};
+  if (list && list.getLastRow() > 1) {
+    var lv = list.getRange(1, 1, list.getLastRow(), Math.max(list.getLastColumn(), 1)).getDisplayValues();
+    lv[0].forEach(function (h, j) {
+      if (!text(h)) return;
+      opts[crmNorm_(h)] = lv.slice(1).map(function (r) { return text(r[j]); }).filter(Boolean);
+    });
+  }
+  var kinds = {};
+  PJ_COLS.forEach(function (c) { kinds[crmNorm_(c[0])] = c[2]; });
+  return heads.map(function (h, j) {
+    if (!h) return null;
+    var k = kinds[crmNorm_(h)] || "";
+    var kind = PJ_KIND[k] || (PJ_LONG.indexOf(h) > -1 ? "long" : "text");
+    return { c: j + 1, label: h, kind: kind, options: opts[crmNorm_(h)] || [] };
+  }).filter(Boolean);
+}
+function pjCell_(col, raw, shown) {
+  if (col.kind === "date") return raw instanceof Date ? iso(raw) : text(shown);
+  if (col.kind === "stamp" && raw instanceof Date) return raw.toISOString();
+  return text(shown);
+}
+function pjRows_(sh, cols) {
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var w = cols[cols.length - 1].c;
+  var raw = sh.getRange(2, 1, last - 1, w).getValues(), shown = sh.getRange(2, 1, last - 1, w).getDisplayValues();
+  var out = [];
+  for (var i = 0; i < raw.length; i++) {
+    var v = cols.map(function (col) { return pjCell_(col, raw[i][col.c - 1], shown[i][col.c - 1]); });
+    if (v.some(function (x) { return x !== ""; })) out.push({ r: i + 2, v: v });
+  }
+  return out;
+}
+function readPentajmikan(cawangan) {
+  var ss = pjBook_(cawangan), cols = pjColumns_(ss);
+  return { cawangan: text(cawangan).toUpperCase(), columns: cols, rows: pjRows_(ss.getSheetByName("DATA"), cols),
+           sheetUrl: ss.getUrl() };
+}
+function pjToCell_(col, v) {
+  if (col.kind === "date") {
+    var m = text(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : safe(v);
+  }
+  return v == null ? "" : safe(v);
+}
+// body: { cawangan, edits: [{ r, c, old, val }], adds: [[values in column order]], del: [{ r, id }] }
+// ID, DIKEMAS KINI OLEH and DIKEMAS KINI are filled in here; who = the Google email (or "kod admin").
+function savePentajmikan(body, who) {
+  var ss = pjBook_(body.cawangan), sh = ss.getSheetByName("DATA"), cols = pjColumns_(ss);
+  var rows = pjRows_(sh, cols), byRow = {};
+  rows.forEach(function (row) { byRow[row.r] = row; });
+  var col = function (kind) { return cols.filter(function (c) { return c.kind === kind; }); };
+  var idCol = col("id")[0], stamps = col("stamp");
+  var whoCol = stamps.filter(function (c) { return /oleh/i.test(c.label); })[0], whenCol = stamps.filter(function (c) { return !/oleh/i.test(c.label); })[0];
+  var now = new Date(), touched = {};
+  (body.edits || []).forEach(function (ed) {
+    var row = byRow[ed.r], j = -1;
+    cols.forEach(function (c, k) { if (c.c === ed.c) j = k; });
+    if (!row || j < 0) throw new Error("Data sudah berubah. Muat semula halaman.");
+    if (cols[j].kind === "id" || cols[j].kind === "stamp") return;
+    if (same(row.v[j], ed.val)) return;
+    if (!same(row.v[j], ed.old)) throw new Error("Ada orang lain telah mengemas kini mutarobbi ini. Muat semula halaman dan cuba lagi.");
+    sh.getRange(ed.r, ed.c).setValue(pjToCell_(cols[j], ed.val));
+    touched[ed.r] = true;
+  });
+  Object.keys(touched).forEach(function (r) {
+    if (whoCol) sh.getRange(+r, whoCol.c).setValue(who);
+    if (whenCol) sh.getRange(+r, whenCol.c).setValue(now);
+  });
+  var adds = (body.adds || []).filter(function (vals) { return vals.some(function (v) { return text(v) !== ""; }); });
+  if (adds.length) {
+    var w = cols[cols.length - 1].c;
+    var lines = adds.map(function (vals) {
+      var line = [];
+      for (var c = 1; c <= w; c++) line.push("");
+      cols.forEach(function (cc, j) { line[cc.c - 1] = pjToCell_(cc, vals[j]); });
+      if (idCol) line[idCol.c - 1] = Utilities.getUuid().slice(0, 8);
+      if (whoCol) line[whoCol.c - 1] = who;
+      if (whenCol) line[whenCol.c - 1] = now;
+      return line;
+    });
+    sh.getRange(Math.max(sh.getLastRow(), 1) + 1, 1, lines.length, w).setValues(lines);
+  }
+  // Delete: only the rows whose ID still matches (rows can move), bottom first
+  (body.del || []).map(function (d) { return d; }).sort(function (a, b) { return b.r - a.r; }).forEach(function (d) {
+    var row = byRow[d.r];
+    if (!row || !idCol) throw new Error("Data sudah berubah. Muat semula halaman.");
+    var idNow = row.v[cols.indexOf(idCol)];
+    if (text(idNow) !== text(d.id)) throw new Error("Data sudah berubah. Muat semula halaman.");
+    sh.deleteRow(d.r);
+  });
+  SpreadsheetApp.flush();
+  return { ok: true, rows: pjRows_(sh, cols) };
 }

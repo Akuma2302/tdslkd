@@ -44,12 +44,12 @@
     {
       id: "pentajmikan", label: "Pentajmikan", status: "Aktif",
       title: "Pentajmikan", href: "/pentajmikan",
-      short: "Database mutarobbi setiap cawangan (app AppSheet).",
+      short: "Database mutarobbi setiap cawangan.",
       desc: "Senarai mutarobbi setiap cawangan: sekolah, jawatan, penglibatan, jenis pentajmikan, maklumat ibu bapa " +
-            "dan End Up. Dibuka dalam app AppSheet dengan akaun @yoshleader.com.",
-      source: "Sheet Pentajmikan (AppSheet)",
+            "dan End Up. Setiap cawangan ada sheet sendiri.",
+      source: "Sheet Pentajmikan setiap cawangan",
       menu: [
-        { id: "pentajmikan", label: "Database Pentajmikan", href: "/pentajmikan", hint: "Mutarobbi setiap cawangan (app AppSheet)" },
+        { id: "pentajmikan", label: "Database Pentajmikan", href: "/pentajmikan", hint: "Mutarobbi setiap cawangan" },
         { label: "Panduan Pentajmikan", soon: true, hint: "Sedang disediakan" }
       ]
     },

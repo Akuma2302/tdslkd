@@ -2365,20 +2365,21 @@ select.yc-hidden { display: none !important; }
 .lg-crmhow ol { margin: 0.3rem 0 0.4rem; padding-left: 1.3rem; display: grid; gap: 0.3rem; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
 .lg-crmhow-item { margin: 0.55rem 0 0; color: var(--text); font-size: 0.86rem; font-weight: 700; }
 
-/* Pentajmikan: link to the AppSheet app (pentajmikan.html, src/pages/pentajmikan/pentajmikan.js) */
-.pj-card { display: grid; gap: 0.8rem; }
-.pj-tag { margin: 0; color: var(--accent); font-family: var(--display); font-weight: 800; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; }
-.pj-title { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(1.25rem, 4.5vw, 1.6rem); line-height: 1.2; }
-.pj-lead { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
-.pj-open {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 52px; margin-top: 0.3rem;
-  padding: 0 1.4rem; border-radius: 999px; background: var(--accent); color: var(--on-accent);
-  font-family: var(--display); font-weight: 800; font-size: 0.95rem; text-decoration: none; -webkit-tap-highlight-color: transparent;
+/* Pentajmikan (pentajmikan.html, src/pages/pentajmikan/pentajmikan.js): list + popup like Alumni */
+.pj-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.pj-sheet { color: var(--accent); font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+.pj-sheet:hover { text-decoration: underline; }
+.pj-filter { margin-top: 0.6rem; }
+.pj-filter[hidden] { display: none; }
+.pj-endup {
+  flex: none; max-width: 9rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(255, 195, 0, 0.12); color: var(--accent);
+  font-size: 0.72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.pj-open:hover { background: var(--accent-deep); }
-.pj-open:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-.pj-open.is-off { opacity: 0.5; pointer-events: none; }
-.pj-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
-.pj-points { margin: 0.4rem 0 0; padding: 0.9rem 1rem 0.9rem 2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); display: grid; gap: 0.45rem; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
-.pj-points b { color: var(--text); }
-@media (max-width: 520px) { .pj-open { width: 100%; } }
+.pj-multi { gap: 0.35rem; }
+.pj-multi .yc-chip { min-height: 36px; font-size: 0.84rem; }
+.pj-private { margin-top: 1rem; border: 1px solid rgba(255, 140, 140, 0.25); border-radius: 14px; background: rgba(255, 140, 140, 0.04); padding: 0.2rem 0.9rem 0.6rem; }
+.pj-private > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 0.9rem; color: #ff9b9b; list-style: none; }
+.pj-private > summary::-webkit-details-marker { display: none; }
+.pj-private > summary::before { content: "▸"; margin-right: 0.45rem; transition: transform 0.15s; }
+.pj-private[open] > summary::before { transform: rotate(90deg); }
+.pj-stamp { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }

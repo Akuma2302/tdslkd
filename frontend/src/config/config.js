@@ -9,8 +9,6 @@
 window.YOSH_CONFIG = {
   googleClientId: "956333143111-une2j6f71jc6qf1fmf71te8jcnmiotdl.apps.googleusercontent.com",
   googleDomain: "yoshleader.com",
-  // Database Pentajmikan: the AppSheet app (pentajmikan.html opens it)
-  pentajmikanApp: "https://www.appsheet.com/start/38d6f2c6-bb15-4551-ac53-7afc376bfff0",
   murabbiApi: "",
   legalityApi: "https://script.google.com/macros/s/AKfycbw2jxiYTQ0bu0C1c9-EvOQh7BW8SgD5fP3tjFjxu-UcWeBCuykc3pZeu4e3F1S86UH3iw/exec"
 };
