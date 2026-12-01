@@ -311,6 +311,7 @@
     var parts = hashParts();
     if (sameSchoolShown()) { state.part = parts[2] || null; return showView(); }
     state.cawangan = parts[0] || null;
+    if ((parts[1] || null) !== state.sekolah) state.todoOpen = false;   // a new school starts with Perlu tindakan closed
     state.sekolah = parts[1] || null;
     state.part = parts[2] || null;
     renderCrumbs();
@@ -595,9 +596,6 @@
       var head = el("header", "sc-head");
       head.id = "sc-head";
       root.appendChild(head);
-      var acts = el("div", "pj-acts sc-acts");
-      acts.id = "sc-acts";
-      root.appendChild(acts);
       var prog = button("sc-progress", null, function () { goTo("progress"); });
       prog.id = "sc-progress";
       root.appendChild(prog);
@@ -677,7 +675,6 @@
       grid.appendChild(t);
     });
     box.appendChild(grid);
-    box.appendChild(el("p", "sc-tiles-key", "Bingkai merah: perlu tindakan · kuning: belum lengkap / belum disimpan"));
     paintTiles();
   }
   function paintTiles() {
@@ -697,7 +694,7 @@
       if (was) was.dispatchEvent(new Event("yc-leave"));
     }
     shownPart = part;
-    ["sc-head", "sc-acts", "sc-progress", "sec-ringkasan", "sc-tiles", "sc-schoolnav"].forEach(function (id) {
+    ["sc-head", "sc-progress", "sec-ringkasan", "sc-tiles", "sc-schoolnav"].forEach(function (id) {
       var n = document.getElementById(id); if (n) n.hidden = !!part;
     });
     var secs = root.querySelector(".sc-secs");
@@ -945,21 +942,6 @@
       ht.appendChild(tags);
     }
 
-    // Action buttons under the header: Progress semasa · PIC · Telegram (the first PIC), as on Profil Mutarobbi
-    var acts = document.getElementById("sc-acts");
-    if (acts) {
-      acts.textContent = "";
-      var act = function (node, ic) { var i = el("span", "pj-ic"); i.appendChild(icon(ic)); node.insertBefore(i, node.firstChild); acts.appendChild(node); };
-      act(button("pj-act is-main", "Progress semasa", function () { goTo("semasa"); }), "panduan");
-      act(button("pj-act", "PIC", function () { goTo("pic"); }), "profil");
-      var first = (d.pic || []).filter(function (p) { return p.username; })[0];
-      if (first) {
-        var tg = el("a", "pj-act", "Telegram");
-        tg.href = "https://t.me/" + encodeURIComponent(first.username); tg.target = "_blank"; tg.rel = "noopener";
-        tg.title = "@" + first.username;
-        act(tg, "hantar");
-      }
-    }
 
     // Progress keseluruhan: fasa reached, as a bar of one block per fasa
     var prog = document.getElementById("sc-progress");
@@ -985,17 +967,30 @@
       box.appendChild(el("p", "sc-todo-title", "✓ Semua tugasan minggu ini selesai"));
       return;
     }
-    var th = el("p", "sc-todo-title");
+    // A dropdown: the title and how many, tap to see the list (stays as it was left while on this school)
+    box.classList.toggle("is-open", !!state.todoOpen);
+    var th = button("sc-todo-title sc-todo-toggle", null, function () {
+      state.todoOpen = !state.todoOpen;
+      box.classList.toggle("is-open", state.todoOpen);
+      th.setAttribute("aria-expanded", state.todoOpen ? "true" : "false");
+    });
+    th.setAttribute("aria-expanded", state.todoOpen ? "true" : "false");
     th.appendChild(el("span", "sc-todo-bang", "!"));
-    th.appendChild(document.createTextNode("Perlu tindakan"));
+    th.appendChild(el("span", "sc-todo-label", "Perlu tindakan"));
     th.appendChild(el("span", "sc-todo-n", String(todo.length)));
+    th.appendChild(el("span", "sc-todo-chev"));
     box.appendChild(th);
     var list = el("div", "sc-todo-list");
     todo.forEach(function (t) {
       var row = button("sc-todo-row", null, function () { goTo(t.key); });
-      row.appendChild(el("span", "sc-todo-dot"));
-      row.appendChild(el("span", "sc-todo-text", t.text));
-      row.appendChild(el("span", "sc-todo-go", t.label));
+      var ic = el("span", "sc-todo-ic");
+      ic.appendChild(icon(SEC_ICON[t.key] || "panduan"));
+      row.appendChild(ic);
+      var txt = el("span", "sc-todo-text");
+      txt.appendChild(el("span", "sc-todo-main", t.text));
+      txt.appendChild(el("span", "sc-todo-go", t.label));
+      row.appendChild(txt);
+      var go = el("span", "sc-todo-arrow"); go.appendChild(icon("chevron")); row.appendChild(go);
       list.appendChild(row);
     });
     box.appendChild(list);
