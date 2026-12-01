@@ -2423,3 +2423,72 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .pf-logout:hover { background: rgba(160, 30, 30, 0.5); }
 .pf-foot { margin: 1rem 0 0; color: var(--muted); font-size: 0.75rem; text-align: center; }
 .pf-page { max-width: 640px; }
+/* Utama, new design (pages/home/home.js): greeting + avatar, banner, two actions, Ringkasan aktiviti, units */
+.hm-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
+.hm-head-text { flex: 1; min-width: 0; }
+.hm-hello { font-size: clamp(1.45rem, 6.2vw, 2rem); line-height: 1.15; }
+.hm-sub { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.hm-avatar {
+  flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; overflow: hidden;
+  background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 900; font-size: 1rem; text-decoration: none;
+}
+.hm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.hm-avatar .ab-icon { width: 22px; height: 22px; }
+.hm-hero {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
+  min-height: 132px; margin-bottom: 0.9rem; padding: 1.1rem 1.2rem; border-radius: 22px; border: 1px solid rgba(255, 195, 0, 0.35);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 195, 0, 0.45), transparent 42%),
+    radial-gradient(circle at 105% 110%, rgba(255, 195, 0, 0.35), transparent 45%),
+    linear-gradient(135deg, #1d1a10, #0f0f0f 60%);
+}
+.hm-hero::after {
+  content: ""; position: absolute; right: -40px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%;
+  border: 26px solid rgba(255, 195, 0, 0.14);
+}
+.hm-hero-tag { position: relative; padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 0.78rem; }
+.hm-hero-title { position: relative; margin: 0.35rem 0 0; max-width: 14rem; font-family: var(--display); font-weight: 900; font-size: 1.3rem; line-height: 1.2; }
+.hm-hero-date { position: relative; margin: auto 0 0; color: var(--muted); font-size: 0.8rem; }
+.hm-action { flex-direction: row; align-items: center; gap: 0.75rem; min-height: 76px; padding: 0.9rem 1rem; }
+.hm-action-icon { margin-bottom: 0; flex: none; }
+.hm-action-text { display: flex; flex-direction: column; min-width: 0; }
+.hm-action-label { margin-top: 0; font-size: 1.05rem; }
+.hm-stats { margin-top: 1.1rem; padding: 0.9rem 0.9rem 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.hm-stats .hm-board-head { margin-bottom: 0.7rem; }
+.hm-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hm-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.3rem 0.2rem; color: var(--text); text-decoration: none;
+  border-left: 1px solid var(--line);
+}
+.hm-stat:first-child { border-left: 0; }
+.hm-stat-icon { color: var(--accent); }
+.hm-stat-n { font-family: var(--display); font-weight: 900; font-size: 1.35rem; line-height: 1.1; }
+.hm-stat-label { color: var(--muted); font-size: 0.72rem; text-align: center; }
+.hm-units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.hm-unit {
+  display: flex; flex-direction: column; gap: 0.15rem; padding: 0.85rem 0.9rem; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card); color: var(--text); text-decoration: none;
+}
+.hm-unit-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 0.35rem; border-radius: 12px; background: rgba(255, 195, 0, 0.12); color: var(--accent); }
+.hm-unit-title { font-weight: 800; font-size: 0.95rem; }
+.hm-unit-sub { color: var(--muted); font-size: 0.75rem; }
+.hm-unit.is-soon { opacity: 0.55; }
+@media (min-width: 861px) { .hm-units { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hm-hero { min-height: 160px; } }
+/* Sekolah (first screen of pages/portal/legality.js): stat cards and cawangan rows with a pin and a count */
+.sk-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0.2rem; }
+.sk-stat { display: flex; align-items: center; gap: 0.7rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.sk-stat-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: rgba(255, 195, 0, 0.12); color: var(--accent); }
+.sk-stat.is-alt .sk-stat-icon { background: rgba(127, 178, 255, 0.12); color: #7fb2ff; }
+.sk-stat-text { display: flex; flex-direction: column; min-width: 0; }
+.sk-stat-n { font-family: var(--display); font-weight: 900; font-size: 1.5rem; line-height: 1.1; }
+.sk-stat-label { color: var(--muted); font-size: 0.78rem; }
+.sk-pin { color: var(--accent); background: rgba(255, 195, 0, 0.12); }
+.sk-count { flex: none; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: var(--muted); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+/* Alumni first screen: "Daftar alumni baru" (pages/alumni/alumni.js) */
+.al-cta {
+  display: flex; align-items: center; justify-content: center; gap: 0.55rem; width: 100%; min-height: 54px; margin: 1rem 0 0.4rem;
+  border: 0; border-radius: 16px; background: var(--accent); color: var(--on-accent);
+  font: inherit; font-family: var(--display); font-weight: 800; font-size: 1rem; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.al-cta:hover { background: var(--accent-deep); }
+.al-cta-icon { display: grid; place-items: center; }

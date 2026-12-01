@@ -404,7 +404,7 @@
     load({ action: "cawangan" }, "Memuatkan…", function (d) {
       root.textContent = "";
       root.appendChild(el("h1", "app-h1", "Sekolah"));
-      root.appendChild(el("p", "app-lead", "Cari sekolah, atau pilih cawangan."));
+      root.appendChild(el("p", "app-lead", "Urus dan pantau sekolah dengan lebih mudah."));
 
       // Search across all cawangan
       var box = searchBox("Cari sekolah, contoh: SAS");
@@ -417,6 +417,7 @@
         results.hidden = !q;
         list.hidden = !!q;
         label.hidden = !!q;
+        stats.hidden = !!q;
         if (!q) return;
         results.textContent = "";
         results.appendChild(el("p", "app-empty", "Mencari…"));
@@ -431,16 +432,49 @@
       box.input.addEventListener("input", find);
       box.input.addEventListener("focus", function () { loadAllSchools(d.cawangan); }, { once: true });
 
-      var label = el("p", "app-label", "Cawangan");
+      // Stat cards: schools in all cawangan, and cawangan ready (numbers fill in once the school lists are in)
+      var stats = el("div", "sk-stats");
+      function statCard(cls, ic, label) {
+        var c = el("div", "sk-stat " + cls);
+        var i = el("span", "sk-stat-icon"); i.appendChild(icon(ic)); c.appendChild(i);
+        var t = el("span", "sk-stat-text");
+        var n = el("span", "sk-stat-n", "…");
+        t.appendChild(n);
+        t.appendChild(el("span", "sk-stat-label", label));
+        c.appendChild(t);
+        stats.appendChild(c);
+        return n;
+      }
+      var nAll = statCard("", "sekolah", "Jumlah sekolah");
+      var nCaw = statCard("is-alt", "rancangan", "Cawangan aktif");
+      nCaw.textContent = String(d.cawangan.filter(function (c) { return c.ready; }).length);
+      root.appendChild(stats);
+
+      var label = el("p", "app-label", "Senarai cawangan");
       root.appendChild(label);
-      var list = el("div", "app-list");
+      var list = el("div", "app-list sk-cawangan");
+      var pills = {};
       d.cawangan.forEach(function (c) {
-        list.appendChild(appRow(c.id, c.ready ? null : "Belum disediakan", function () {
+        var r = appRow(c.id, c.ready ? null : "Belum disediakan", function () {
           try { localStorage.setItem("legality:cawangan", c.id); } catch (e) {}
           go("#/" + encodeURIComponent(c.id));
-        }, { disabled: !c.ready }));
+        }, { disabled: !c.ready });
+        var pin = el("span", "app-row-icon sk-pin"); pin.appendChild(icon("pin"));
+        r.insertBefore(pin, r.firstChild);
+        if (c.ready) {
+          var pill = el("span", "sk-count", "…");
+          r.insertBefore(pill, r.querySelector(".app-row-go"));
+          pills[c.id] = pill;
+        }
+        list.appendChild(r);
       });
       root.appendChild(list);
+      loadAllSchools(d.cawangan).then(function (all) {
+        var per = {};
+        all.forEach(function (s) { per[s.cawangan] = (per[s.cawangan] || 0) + 1; });
+        nAll.textContent = String(all.length);
+        Object.keys(pills).forEach(function (k) { pills[k].textContent = (per[k] || 0) + " sekolah"; });
+      });
       if (location.hash === "#/cari") setTimeout(function () { box.input.focus(); }, 50);
     });
   }

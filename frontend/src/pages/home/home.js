@@ -102,37 +102,108 @@
     }).catch(function () { loadFailed = true; draw(); });
   }
 
+  // Number of schools in every cawangan (light "schoolList" calls, kept in this browser), for Ringkasan aktiviti
+  var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
+  var STATS = "hm:schools";
+  var schools = null;
+  try { schools = JSON.parse(localStorage.getItem(STATS) || "null"); } catch (e) {}
+  function loadSchools() {
+    var Api = window.LegalityApi;
+    if (!Api || !Api.configured) return;
+    Promise.all(CAWANGAN.map(function (c) {
+      return Api.get({ action: "schoolList", cawangan: c }).then(function (d) { return (d.schools || []).length; }).catch(function () { return null; });
+    })).then(function (n) {
+      if (n.every(function (x) { return x == null; })) return;
+      schools = {};
+      CAWANGAN.forEach(function (c, i) { if (n[i] != null) schools[c] = n[i]; });
+      try { localStorage.setItem(STATS, JSON.stringify(schools)); } catch (e) {}
+      if (location.hash !== "#program") draw();
+    });
+  }
+  function me() { try { return JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) { return {}; } }
+
   // ---------- View 1: Utama ----------
   function drawHome() {
     if (window.YoshShell) window.YoshShell.setTitle(null);
     root.textContent = "";
-    var today = new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long" });
+    var u = me();
+    var first = String(u.name || "").trim().split(/\s+/)[0] || "";
     var head = el("header", "hm-head");
-    head.appendChild(el("p", "hm-date", today));
-    head.appendChild(el("h1", "hm-hello", "Assalamualaikum"));
+    var htxt = el("div", "hm-head-text");
+    htxt.appendChild(el("h1", "hm-hello", "Assalamualaikum" + (first ? ", " + first : "") + " 👋"));
+    htxt.appendChild(el("p", "hm-sub", "Teruskan usaha, dakwah kita bersama."));
+    head.appendChild(htxt);
+    var av = link("hm-avatar", "/profil");
+    av.setAttribute("aria-label", "Profil saya");
+    var nm = String(u.name || u.email || "").replace(/@.*/, "").replace(/[._-]+/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (u.picture) { var im = el("img"); im.src = u.picture; im.alt = ""; im.referrerPolicy = "no-referrer"; av.appendChild(im); }
+    else av.textContent = nm.length ? (nm[0].charAt(0) + (nm.length > 1 ? nm[nm.length - 1].charAt(0) : "")).toUpperCase() : "";
+    if (!av.textContent && !u.picture) av.appendChild(icon("profil"));
+    head.appendChild(av);
     root.appendChild(head);
+
+    // Banner
+    var hero = el("section", "hm-hero");
+    hero.appendChild(el("span", "hm-hero-tag", "Yosh Junior"));
+    hero.appendChild(el("p", "hm-hero-title", "Bersama Membina Generasi"));
+    hero.appendChild(el("p", "hm-hero-date", new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })));
+    root.appendChild(hero);
 
     var actions = el("div", "hm-actions");
     [
-      { label: "Hantar program", hint: "Ke group Telegram cawangan", href: "/legality/program", icon: "hantar", main: true },
-      { label: "Cari sekolah", hint: "Database Legality", href: "/legality/database#/cari", icon: "sekolah" }
+      { label: "Hantar", hint: "Program", href: "/legality/program", icon: "hantar", main: true },
+      { label: "Cari", hint: "Sekolah", href: "/legality/database#/cari", icon: "cari" }
     ].forEach(function (q) {
       var a = link("hm-action" + (q.main ? " is-main" : ""), q.href);
       var ic = el("span", "hm-action-icon");
       ic.appendChild(icon(q.icon));
       a.appendChild(ic);
-      a.appendChild(el("span", "hm-action-label", q.label));
-      a.appendChild(el("span", "hm-action-hint", q.hint));
+      var t = el("span", "hm-action-text");
+      t.appendChild(el("span", "hm-action-label", q.label));
+      var hint = el("span", "hm-action-hint", q.hint + " ");
+      hint.appendChild(document.createTextNode("→"));
+      t.appendChild(hint);
+      a.appendChild(t);
       actions.appendChild(a);
     });
     root.appendChild(actions);
+
+    // Ringkasan aktiviti
+    var all = programs();
+    var week = all.filter(function (p) { return inPeriod(p, "minggu"); }).length;
+    var nSchools = schools ? Object.keys(schools).reduce(function (t, c) { return t + schools[c]; }, 0) : null;
+    var sum = el("section", "hm-stats");
+    var sh = el("div", "hm-board-head");
+    sh.appendChild(el("h2", "hm-board-title", "Ringkasan aktiviti"));
+    var more = link("hm-board-more", "/legality/database");
+    more.textContent = "Lihat semua →";
+    sh.appendChild(more);
+    sum.appendChild(sh);
+    var grid = el("div", "hm-stats-grid");
+    [
+      { n: nSchools == null ? "…" : String(nSchools), label: "Sekolah", icon: "sekolah", href: "/legality/database" },
+      { n: data ? String(all.length) : "…", label: "Program", icon: "minggu", href: "#program" },
+      { n: data ? String(week) : "…", label: "Minggu ini", icon: "rancangan", href: "#program" },
+      { n: String(CAWANGAN.length), label: "Cawangan", icon: "cikgu", href: "/legality/database" }
+    ].forEach(function (s) {
+      var a = link("hm-stat", s.href);
+      var ic = el("span", "hm-stat-icon"); ic.appendChild(icon(s.icon)); a.appendChild(ic);
+      a.appendChild(el("span", "hm-stat-n", s.n));
+      a.appendChild(el("span", "hm-stat-label", s.label));
+      grid.appendChild(a);
+    });
+    sum.appendChild(grid);
+    root.appendChild(sum);
 
     // Program akan datang: the next 3, then "Lihat semua"
     var board = el("section", "hm-board");
     var bh = el("div", "hm-board-head");
     bh.appendChild(el("h2", "hm-board-title", "Program akan datang"));
-    var all = programs();
-    if (all.length) bh.appendChild(el("span", "hm-board-count", all.length + " program"));
+    if (all.length > SHOW_ON_HOME) {
+      var lm = link("hm-board-more", "#program");
+      lm.textContent = "Lihat semua →";
+      bh.appendChild(lm);
+    } else if (all.length) bh.appendChild(el("span", "hm-board-count", all.length + " program"));
     board.appendChild(bh);
     var list = el("div", "hm-board-list");
     if (!data) list.appendChild(el("p", "hm-board-empty", loadFailed ? "Tidak dapat memuatkan program. Cuba muat semula halaman." : "Memuatkan…"));
@@ -147,21 +218,17 @@
     }
     root.appendChild(board);
 
+    // Units (Legality, Alumni, Pentajmikan, Pembinaan) as compact tiles
     root.appendChild(el("p", "app-label", "Unit"));
-    var units = el("div", "app-list");
-    var ICONS = { legality: "sekolah", alumni: "alumni", pentajmikan: "panduan", pembinaan: "panduan" };
+    var units = el("div", "hm-units");
+    var ICONS = { legality: "sekolah", alumni: "alumni", pentajmikan: "cikgu", pembinaan: "panduan" };
     (window.PORTAL_TABS || []).filter(function (t) { return !t.home; }).forEach(function (t) {
       var ready = t.status === "Aktif";
-      var row = link("app-row" + (ready ? "" : " is-soon"), t.href);
-      var ic = el("span", "app-row-icon");
-      ic.appendChild(icon(ICONS[t.id] || "panduan"));
-      row.appendChild(ic);
-      var txt = el("span", "app-row-text");
-      txt.appendChild(el("span", "app-row-title", t.title || t.label));
-      txt.appendChild(el("span", "app-row-sub", ready ? t.short : "Akan datang"));
-      row.appendChild(txt);
-      if (ready) { var ch = el("span", "app-row-go"); ch.appendChild(icon("chevron")); row.appendChild(ch); }
-      units.appendChild(row);
+      var a = link("hm-unit" + (ready ? "" : " is-soon"), t.href);
+      var ic = el("span", "hm-unit-icon"); ic.appendChild(icon(ICONS[t.id] || "panduan")); a.appendChild(ic);
+      a.appendChild(el("span", "hm-unit-title", t.label));
+      a.appendChild(el("span", "hm-unit-sub", ready ? "Aktif" : "Akan datang"));
+      units.appendChild(a);
     });
     root.appendChild(units);
   }
@@ -243,5 +310,6 @@
   }
   window.addEventListener("hashchange", function () { draw(); window.scrollTo(0, 0); });
   draw();
-  if (window.YoshGate) window.YoshGate.ready(loadData); else loadData();
+  function loadAll() { loadData(); loadSchools(); }
+  if (window.YoshGate) window.YoshGate.ready(loadAll); else loadAll();
 })();

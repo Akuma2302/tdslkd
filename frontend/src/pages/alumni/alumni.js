@@ -48,8 +48,10 @@
   // ---------- Routing: #/ · #/CAWANGAN ----------
 
   function route() {
-    var c = decodeURIComponent(location.hash.replace(/^#\/?/, "").split("/")[0] || "");
+    var parts = location.hash.replace(/^#\/?/, "").split("/");
+    var c = decodeURIComponent(parts[0] || "");
     state.cawangan = CAWANGAN.indexOf(c) > -1 ? c : null;
+    state.addNow = parts[1] === "tambah";   // #/CAW/tambah: open the add popup once the list is in
     state.dirty = false;
     renderCrumbs();
     if (!Api || !Api.configured) return message("Belum disambungkan", "Pautan Apps Script belum dimasukkan dalam src/config/config.js.", "warn");
@@ -87,7 +89,17 @@
     shell(null);
     root.textContent = "";
     root.appendChild(el("h1", "app-h1", "Alumni"));
-    root.appendChild(el("p", "app-lead", "Alumni Back to School: alumni yang turun ke sekolah, mengikut cawangan."));
+    root.appendChild(el("p", "app-lead", "Alumni Back to School, terus melangkah."));
+    // Main action: register a new alumni in the cawangan used last (or pick one first)
+    var last = "";
+    try { last = localStorage.getItem("alumni:cawangan") || ""; } catch (e) {}
+    var cta = button("al-cta", null, function () {
+      if (CAWANGAN.indexOf(last) > -1) go("#/" + encodeURIComponent(last) + "/tambah");
+      else { toast("Pilih cawangan dahulu, kemudian tekan + Tambah alumni."); list.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    });
+    var plus = el("span", "al-cta-icon"); plus.appendChild(icon("tambah")); cta.appendChild(plus);
+    cta.appendChild(el("span", null, "Daftar alumni baru" + (CAWANGAN.indexOf(last) > -1 ? " · " + last : "")));
+    root.appendChild(cta);
     root.appendChild(el("p", "app-label", "Cawangan"));
     var list = el("div", "app-list");
     CAWANGAN.forEach(function (c) {
@@ -95,6 +107,7 @@
         try { localStorage.setItem("alumni:cawangan", c); } catch (e) {}
         go("#/" + encodeURIComponent(c));
       });
+      var pin = el("span", "app-row-icon"); pin.appendChild(icon("pin")); r.appendChild(pin);
       var txt = el("span", "app-row-text");
       txt.appendChild(el("span", "app-row-title", c));
       r.appendChild(txt);
@@ -264,6 +277,11 @@
     }
     search.addEventListener("input", drawList);
     drawList();
+    if (state.addNow) {
+      state.addNow = false;
+      history.replaceState(null, "", "#/" + encodeURIComponent(state.cawangan));
+      setTimeout(function () { addBtn.click(); });
+    }
 
     addBtn.addEventListener("click", function () {
       var blank = cols.map(function (c) { return c.kind === "check" ? false : ""; });
