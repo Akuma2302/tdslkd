@@ -440,7 +440,7 @@
     hero.appendChild(ht);
     root.appendChild(hero);
 
-    // Edit · WhatsApp · Catatan
+    // Edit · WhatsApp
     var acts = el("div", "pj-acts");
     acts.appendChild(withIcon(button("pj-act is-main", "Edit", function () { openEditor(row, false); }), "panduan"));
     var wa = phoneLink(val(row, "NO TELEFON"));
@@ -449,7 +449,6 @@
       a.href = wa; a.target = "_blank"; a.rel = "noopener";
       acts.appendChild(withIcon(a, "chat"));
     }
-    acts.appendChild(withIcon(button("pj-act", "Catatan", function () { openEditor(row, false, "catatan"); }), "minggu"));
     root.appendChild(acts);
 
     // Sections
