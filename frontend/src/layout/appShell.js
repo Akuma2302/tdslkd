@@ -42,11 +42,14 @@
       ]
     },
     {
-      id: "pentajmikan", label: "Pentajmikan", status: "Akan datang",
+      id: "pentajmikan", label: "Pentajmikan", status: "Aktif",
       title: "Pentajmikan", href: "/pentajmikan",
-      short: "Sedang disediakan.", desc: "Modul pentajmikan sedang disediakan.", source: "",
+      short: "Database mutarobbi setiap cawangan (app AppSheet).",
+      desc: "Senarai mutarobbi setiap cawangan: sekolah, jawatan, penglibatan, jenis pentajmikan, maklumat ibu bapa " +
+            "dan End Up. Dibuka dalam app AppSheet dengan akaun @yoshleader.com.",
+      source: "Sheet Pentajmikan (AppSheet)",
       menu: [
-        { id: "pentajmikan", label: "Database Pentajmikan", href: "/pentajmikan", soon: true, hint: "Sedang disediakan" },
+        { id: "pentajmikan", label: "Database Pentajmikan", href: "/pentajmikan", hint: "Mutarobbi setiap cawangan (app AppSheet)" },
         { label: "Panduan Pentajmikan", soon: true, hint: "Sedang disediakan" }
       ]
     },
@@ -159,7 +162,7 @@
   ];
   var MORE = [
     { label: "Panduan Legality", href: "/legality/panduan", icon: "panduan" },
-    { label: "Pentajmikan", href: "/pentajmikan", soon: true, icon: "panduan" },
+    { label: "Pentajmikan", href: "/pentajmikan", icon: "panduan" },
     { label: "Pembinaan", href: "/pembinaan", soon: true, icon: "panduan" }
   ];
   function appActive() {
