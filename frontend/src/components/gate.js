@@ -116,8 +116,9 @@
         gwait.remove();
         window.google.accounts.id.initialize({
           client_id: GOOGLE_ID,
-          hd: GOOGLE_DOMAIN,
+          hd: GOOGLE_DOMAIN,          // the account chooser shows @yoshleader.com accounts
           ux_mode: "popup",
+          auto_select: false,
           callback: function (resp) {
             error.textContent = "";
             gbox.classList.add("is-busy");
@@ -125,10 +126,19 @@
               .then(function (d) { Api.setKod(d.kod); unlock(); })
               .catch(function (err) {
                 gbox.classList.remove("is-busy");
-                error.textContent = String(err.message || err);
+                var msg = String(err.message || err);
+                // A personal Gmail (or another domain) was picked: say how to pick the yoshleader one instead
+                if (/hanya akaun @/i.test(msg)) {
+                  msg += " Tekan butang Google sekali lagi dan pilih akaun @" + GOOGLE_DOMAIN +
+                         " (atau \"Gunakan akaun lain\" untuk menambahnya).";
+                  try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
+                }
+                error.textContent = msg;
               });
           }
         });
+        // Never sign in silently with the last account used: always let the person choose
+        try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
         window.google.accounts.id.renderButton(gbox, {
           theme: "filled_black", size: "large", shape: "pill", text: "signin_with", logo_alignment: "left", locale: "ms",
           // as wide as the card allows (Google draws it at a fixed width): 200–300 px
