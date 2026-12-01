@@ -571,15 +571,22 @@
       state.school = d;
       state.dirty = {};
       root.textContent = "";
-      shell(d.sekolah, "#/" + encodeURIComponent(d.cawangan));
+      shell(d.cawangan, "#/" + encodeURIComponent(d.cawangan));
 
-      // Compact header, then the three tabs (bottom tab bar on phones, a switch on wide screens):
-      //   Minggu ini — what to do (strip), Mingguan, Progress semasa, Fasa, Planning
+      // Hero header (name, cawangan, Fasa and Status badges, PIC), Progress keseluruhan, Perlu tindakan,
+      // then the three tabs as a switch in the page (the app's own bottom bar stays):
+      //   Overview   — Progress semasa, Mingguan, Fasa
       //   Cikgu      — PIC Legality, CRM, Alumni
-      //   Rancangan  — Analisa, Program lepas, Modul, Peluang
+      //   Rancangan  — Planning, Analisa, Program lepas, Modul, Peluang
       var head = el("header", "sc-head");
       head.id = "sc-head";
       root.appendChild(head);
+      var prog = button("sc-progress", null, function () { goTo("progress"); });
+      prog.id = "sc-progress";
+      root.appendChild(prog);
+      var summary = el("section", "sc-todo");
+      summary.id = "sec-ringkasan";
+      root.appendChild(summary);
       var seg = el("div", "sc-seg");
       seg.setAttribute("role", "tablist");
       root.appendChild(seg);
@@ -598,9 +605,6 @@
         seg.appendChild(b);
       });
 
-      var summary = el("section", "sc-todo");
-      summary.id = "sec-ringkasan";
-      PANES.minggu.appendChild(summary);
       if (d.progress) PANES.minggu.appendChild(noteCard(d.progress.note || { text: "", updated: "" }));
       if (d.weekly) PANES.minggu.appendChild(weeklyCard(d.weekly));
       if (d.fasa) PANES.minggu.appendChild(fasaCard(d.fasa));
@@ -622,9 +626,6 @@
       });
       root.appendChild(schoolNav());
 
-      if (window.YoshShell) window.YoshShell.setTabs(SC_TABS.map(function (t) {
-        return { id: t.id, label: t.label, icon: t.icon, onClick: function () { setTab(t.id); } };
-      }), state.tab);
       setTab(SC_TABS.some(function (t) { return t.id === state.tab; }) ? state.tab : "minggu", true);
       buildNav();
       buildSaveBar();
@@ -634,7 +635,7 @@
 
   // ---------- School page tabs ----------
   var SC_TABS = [
-    { id: "minggu", label: "Minggu ini", icon: "minggu", keys: ["ringkasan", "semasa", "mingguan", "progress"] },
+    { id: "minggu", label: "Overview", icon: "minggu", keys: ["ringkasan", "semasa", "mingguan", "progress"] },
     { id: "cikgu", label: "Cikgu", icon: "cikgu", keys: ["pic", "crm", "alumni"] },
     { id: "rancangan", label: "Rancangan", icon: "rancangan", keys: ["planning", "analisa", "program", "modul", "peluang"] }
   ];
@@ -655,8 +656,9 @@
       b.classList.toggle("is-on", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
-    if (window.YoshShell) window.YoshShell.setActive(id);
-    if (!quiet) window.scrollTo({ top: 0 });
+    // keep the tabs in view when switching (they sit under the header cards)
+    var sw = root.querySelector(".sc-seg");
+    if (!quiet && sw) { var y = sw.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > y) window.scrollTo({ top: y }); }
   }
   // Worst status among a tab's parts: "bad" (needs action) > "warn" (unsaved / to do) > ""
   function tabTone(t) {
@@ -837,13 +839,14 @@
   function renderSummary() {
     var d = state.school;
     var head = document.getElementById("sc-head");
+    var fz = d.fasa || { phases: [], values: [] };
+    var level = fasaLevel(fz.phases, fz.values);
     if (head) {
       head.textContent = "";
+      head.appendChild(el("span", "sc-hero-mark", (d.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
       head.appendChild(el("h1", "sc-name", d.sekolah));
       head.appendChild(el("p", "sc-sub", "Cawangan " + d.cawangan));
       var tags = el("div", "sc-tags");
-      var fz = d.fasa || { phases: [], values: [] };
-      var level = fasaLevel(fz.phases, fz.values);
       var ft = button("sc-tag is-fasa", "Fasa " + level + "/" + fz.phases.length, function () { goTo("progress"); });
       ft.title = fz.phases[level] ? "Seterusnya: " + fz.phases[level].name : "Semua fasa selesai";
       tags.appendChild(ft);
@@ -865,6 +868,21 @@
       head.appendChild(tags);
     }
 
+    // Progress keseluruhan: fasa reached, as a bar of one block per fasa
+    var prog = document.getElementById("sc-progress");
+    if (prog && fz.phases.length) {
+      prog.textContent = "";
+      prog.appendChild(el("span", "sc-progress-label", "Progress keseluruhan"));
+      var line = el("span", "sc-progress-line");
+      line.appendChild(el("span", "sc-progress-n", level + " / " + fz.phases.length));
+      line.appendChild(el("span", "sc-progress-of", level ? "Fasa " + level + " · " + fz.phases[level - 1].name : "Belum bermula"));
+      prog.appendChild(line);
+      var bar = el("span", "sc-progress-bar");
+      fz.phases.forEach(function (f, i) { bar.appendChild(el("i", i < level ? "is-done" : "")); });
+      prog.appendChild(bar);
+      prog.title = fz.phases[level] ? "Seterusnya: Fasa " + fz.phases[level].n + " · " + fz.phases[level].name : "Semua fasa dicapai";
+    } else if (prog) prog.hidden = true;
+
     var box = document.getElementById("sec-ringkasan");
     if (!box) return;
     box.textContent = "";
@@ -874,7 +892,11 @@
       box.appendChild(el("p", "sc-todo-title", "✓ Semua tugasan minggu ini selesai"));
       return;
     }
-    box.appendChild(el("p", "sc-todo-title", todo.length + " perkara perlu dibuat"));
+    var th = el("p", "sc-todo-title");
+    th.appendChild(el("span", "sc-todo-bang", "!"));
+    th.appendChild(document.createTextNode("Perlu tindakan"));
+    th.appendChild(el("span", "sc-todo-n", String(todo.length)));
+    box.appendChild(th);
     var list = el("div", "sc-todo-list");
     todo.forEach(function (t) {
       var row = button("sc-todo-row", null, function () { goTo(t.key); });
@@ -896,7 +918,6 @@
     if (!state.school || !document.getElementById("sc-head")) return;
     SC_TABS.forEach(function (t) {
       var tone = tabTone(t);
-      if (window.YoshShell) window.YoshShell.setDot(t.id, tone);
       var b = root.querySelector('.sc-seg-btn[data-tab="' + t.id + '"] .sc-seg-dot');
       if (b) b.className = "sc-seg-dot " + tone;
     });

@@ -2492,3 +2492,49 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 }
 .al-cta:hover { background: var(--accent-deep); }
 .al-cta-icon { display: grid; place-items: center; }
+/* School page, new design (pages/portal/legality.js renderSummary): hero header, Progress keseluruhan,
+   Perlu tindakan, and the Overview / Cikgu / Rancangan switch in the page on every screen size */
+.sc-head {
+  position: relative; overflow: hidden; margin: 0 0 0.8rem; padding: 3.4rem 1.1rem 1.1rem; border-radius: 22px;
+  border: 1px solid rgba(255, 195, 0, 0.3);
+  background:
+    linear-gradient(180deg, rgba(11, 11, 11, 0) 20%, rgba(11, 11, 11, 0.85) 100%),
+    radial-gradient(circle at 80% 10%, rgba(255, 195, 0, 0.5), transparent 45%),
+    linear-gradient(135deg, #2a2412, #121212 65%);
+}
+.sc-hero-mark {
+  position: absolute; right: 1rem; top: 0.8rem; font-family: var(--display); font-weight: 900; font-size: 3rem; line-height: 1;
+  color: rgba(255, 195, 0, 0.16); letter-spacing: -0.04em; pointer-events: none;
+}
+.sc-head .sc-name { position: relative; font-size: clamp(1.6rem, 7vw, 2.2rem); }
+.sc-head .sc-sub { position: relative; margin-bottom: 0.8rem; color: rgba(245, 245, 245, 0.75); }
+.sc-head .sc-tags { position: relative; }
+.sc-head .sc-tag.is-fasa { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
+.sc-progress {
+  display: flex; flex-direction: column; gap: 0.35rem; width: 100%; margin: 0 0 0.8rem; padding: 0.95rem 1rem; text-align: left;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--text); font: inherit; cursor: pointer;
+}
+.sc-progress[hidden] { display: none; }
+.sc-progress-label { font-weight: 800; font-size: 0.95rem; }
+.sc-progress-line { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.sc-progress-n { color: var(--accent); font-family: var(--display); font-weight: 900; font-size: 1.9rem; line-height: 1.1; }
+.sc-progress-of { color: var(--muted); font-size: 0.85rem; }
+.sc-progress-bar { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin-top: 0.2rem; }
+.sc-progress-bar i { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+.sc-progress-bar i.is-done { background: var(--accent); }
+.sc-todo { margin: 0 0 0.9rem; border-color: rgba(255, 195, 0, 0.55); background: rgba(255, 195, 0, 0.07); }
+.sc-todo-title { display: flex; align-items: center; gap: 0.55rem; color: var(--accent); }
+.sc-todo-bang { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 900; font-size: 0.85rem; }
+.sc-todo-n { margin-left: auto; padding: 0.05rem 0.55rem; border-radius: 999px; background: rgba(255, 195, 0, 0.18); font-size: 0.78rem; }
+.sc-seg {
+  position: sticky; top: calc(var(--ab-top, 56px) + 6px); z-index: 20; display: flex; gap: 6px; margin: 0 0 1rem; padding: 0;
+  border: 0; background: transparent; backdrop-filter: none;
+}
+.sc-seg-btn {
+  position: relative; flex: 1; height: 44px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(23, 23, 23, 0.96);
+  color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sc-seg-btn.is-on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.sc-seg-dot { position: absolute; top: 6px; right: 14px; width: 8px; height: 8px; border-radius: 50%; }
+.sc-seg-dot.bad { background: #ff6b6b; }
+.sc-seg-dot.warn { background: #f0b429; }
