@@ -8,6 +8,7 @@
 
   var API = ((window.YOSH_CONFIG || {}).murabbiApi || "").trim();
   var ALL = "*";
+  var SHOW_REPORTS = false;   // monthly report dashboard hidden for now (only Murabbi Sekolah is shown)
 
   // How each question's "Paparan" setting is shown:
   //   tindakan  – Ya/Tidak, counted in the Tindakan bars
@@ -737,6 +738,16 @@
 
     function build() {
       host.textContent = "";
+      // For now the tab shows only Murabbi Sekolah (from members' Profil); the monthly report dashboard below is
+      // kept in the code, hidden. Set SHOW_REPORTS to true to bring it back.
+      if (!SHOW_REPORTS) {
+        if (window.YoshRoles) {
+          var only = el("div", "dash-grid role-grid");
+          only.appendChild(window.YoshRoles.widget("murabbi", "Murabbi Sekolah"));
+          host.appendChild(only);
+        }
+        return;
+      }
       var bar = el("div", "report-bar");
       var meta = el("p", "report-meta");
       bar.appendChild(meta);
