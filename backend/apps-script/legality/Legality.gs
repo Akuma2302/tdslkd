@@ -202,7 +202,8 @@ function range_(a, b) { var r = []; for (var i = a; i <= b; i++) r.push(i); retu
 // ---------- Web app entry points ----------
 
 // Every request must carry an access code kept in Script Properties:
-//   KOD_AKSES – user portal code (cawangan members)
+//   KOD_AKSES – user portal code (cawangan members); replaced by Log masuk Google once GOOGLE_CLIENT_ID is set
+//   g1.… session – what Log masuk Google (@yoshleader.com) gives the user portal, see googleLogin()
 //   KOD_ADMIN – admin code; works everywhere, and is the only code allowed to read the admin summary
 // Change them in Project Settings → Script properties (or setKodAkses() / setKodAdmin()).
 function checkKod(kod) {
@@ -212,7 +213,10 @@ function checkKod(kod) {
   if (!user && !admin) throw new Error("Kod akses belum ditetapkan oleh pentadbir.");
   var k = text(kod);
   if (admin && k === admin) return "admin";
-  if (user && k === user) return "user";
+  if (k.indexOf("g1.") === 0) { if (sessionEmail_(k)) return "user"; throw new Error("KOD_SALAH"); }   // Log masuk Google
+  // The shared user code stops working once Google sign-in is set up (unless ALLOW_KOD_AKSES = 1)
+  var googleOn = !!text(props.getProperty("GOOGLE_CLIENT_ID")) && props.getProperty("ALLOW_KOD_AKSES") !== "1";
+  if (user && k === user && !googleOn) return "user";
   if (tengah && k === tengah) return "tengah";
   throw new Error("KOD_SALAH");
 }
@@ -260,6 +264,7 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var body = JSON.parse(e.postData.contents);
+    if (body.action === "googleLogin") return json(googleLogin(body.idt));   // before the code check: this makes the code
     var role = checkKod(body.kod);
     if (body.action === "saveMomItem" || body.action === "deleteMomItem") {
       if (role !== "tengah" && role !== "admin") throw new Error("KOD_SALAH");
@@ -3152,4 +3157,51 @@ function crmBirthdayAdd() {
   markSummaryStale();
   Logger.log(log.join("\n"));
   return log;
+}
+
+// ---------- Log masuk Google (@yoshleader.com) for the user portal (2026-12-01) ----------
+// Script properties: GOOGLE_CLIENT_ID (the OAuth web client ID, same as googleClientId in frontend config.js),
+// GOOGLE_DOMAIN (default yoshleader.com). SESSION_SECRET is made on first use.
+// Once GOOGLE_CLIENT_ID is set, the shared user code (KOD_AKSES) is no longer accepted, unless
+// ALLOW_KOD_AKSES = 1. Admin and Tengah keep their own codes.
+var SESSION_HOURS = 12;
+function googleDomain_() { return (text(PropertiesService.getScriptProperties().getProperty("GOOGLE_DOMAIN")) || "yoshleader.com").toLowerCase(); }
+function sessionSecret_() {
+  var props = PropertiesService.getScriptProperties(), s = props.getProperty("SESSION_SECRET");
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty("SESSION_SECRET", s); }
+  return s;
+}
+function b64u_(bytesOrText) { return Utilities.base64EncodeWebSafe(bytesOrText).replace(/=+$/, ""); }
+function sessionSign_(payload) { return b64u_(Utilities.computeHmacSha256Signature(payload, sessionSecret_())); }
+// "g1.<payload>.<signature>", payload = base64url("email|expiry ms")
+function makeSession_(email) {
+  var payload = b64u_(email + "|" + (Date.now() + SESSION_HOURS * 3600000));
+  return "g1." + payload + "." + sessionSign_(payload);
+}
+// The email of a valid, unexpired session, or "".
+function sessionEmail_(k) {
+  var p = String(k || "").split(".");
+  if (p.length !== 3 || p[0] !== "g1" || sessionSign_(p[1]) !== p[2]) return "";
+  var raw;
+  try { raw = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[1] + "==".slice(0, (4 - p[1].length % 4) % 4))).getDataAsString(); } catch (e) { return ""; }
+  var parts = raw.split("|");
+  if (parts.length !== 2 || +parts[1] < Date.now()) return "";
+  return parts[0];
+}
+/** body: { idt } — the Google ID token from the "Log masuk dengan Google" button. */
+function googleLogin(idt) {
+  var props = PropertiesService.getScriptProperties();
+  var clientId = text(props.getProperty("GOOGLE_CLIENT_ID"));
+  if (!clientId) throw new Error("Log masuk Google belum disediakan oleh pentadbir.");
+  var r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(text(idt)), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error("Log masuk Google tidak sah. Cuba lagi.");
+  var t = JSON.parse(r.getContentText());
+  var email = text(t.email).toLowerCase(), dom = googleDomain_();
+  if (t.aud !== clientId) throw new Error("Log masuk Google tidak sah. Cuba lagi.");
+  if (String(t.email_verified) !== "true") throw new Error("Email Google belum disahkan.");
+  if (+t.exp * 1000 < Date.now()) throw new Error("Log masuk Google sudah tamat. Cuba lagi.");
+  if (email.slice(-(dom.length + 1)) !== "@" + dom || (t.hd && text(t.hd).toLowerCase() !== dom)) {
+    throw new Error("Hanya akaun @" + dom + " boleh log masuk. Anda log masuk sebagai " + email + ".");
+  }
+  return { ok: true, role: "user", kod: makeSession_(email), email: email, hours: SESSION_HOURS };
 }

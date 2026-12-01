@@ -40,6 +40,28 @@ Selepas intro, setiap halaman (portal user dan admin) memaparkan skrin **Log mas
 | Kod admin | `KOD_ADMIN` | Dashboard `/admin` | Semua, termasuk ringkasan semua cawangan (`summary`) |
 | Kod Tengah | `KOD_TENGAH` | Halaman `/tengah` | MOM Cawangan Tengah sahaja (`mom`, `saveMomItem`, `deleteMomItem`, `momClaim`, `momRelease`). Admin juga boleh. |
 
+### Log masuk dengan Google (@yoshleader.com)
+
+Bila `googleClientId` diisi dalam `frontend/src/config/config.js`, portal user menunjukkan butang **Log masuk dengan Google**.
+Hanya akaun `@yoshleader.com` diterima (`googleLogin()` dalam `Legality.gs` menyemak token dengan Google: client ID,
+email disahkan, domain). Server kemudian memberi sesi `g1.…` yang ditandatangani (HMAC, `SESSION_SECRET`) untuk
+12 jam, dan sesi itu dihantar sebagai `kod` dalam setiap permintaan, sama seperti kod lama. Kod admin dan Tengah
+kekal: pautan **Admin atau Tengah? Masukkan kod akses** di bawah butang Google.
+
+Setup sekali (akaun Google Workspace yoshleader.com):
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → pilih atau buat projek → **APIs & Services → OAuth consent screen**
+   → User type **Internal** (hanya ahli yoshleader.com) → isi nama app dan email sokongan → simpan.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID** → Application type **Web application**.
+   **Authorized JavaScript origins**: `https://tdslkd.netlify.app` dan `http://localhost:4321`. Tiada redirect URI. Create.
+3. Salin **Client ID** (berakhir `.apps.googleusercontent.com`; ia bukan rahsia, client secret tidak diperlukan).
+4. Apps Script → **Project Settings → Script properties** → tambah `GOOGLE_CLIENT_ID` = Client ID itu
+   (pilihan: `GOOGLE_DOMAIN`, lalai `yoshleader.com`). Deploy versi baru.
+5. Isi `googleClientId` dalam `config.js` dengan Client ID yang sama → push.
+
+Sebaik `GOOGLE_CLIENT_ID` diisi, kod user lama (`KOD_AKSES`) **tidak diterima lagi**. Untuk tempoh peralihan,
+tambah `ALLOW_KOD_AKSES` = `1` supaya kedua-duanya berfungsi. Fungsi Netlify (`pico`) menerima sesi Google seperti kod.
+
 ### MOM Tengah (`/tengah`)
 
 - Data dalam tab **MOM** sheet TENGAH: Bil, ID, Tarikh MOM, Tindakan, Tarikh Due, Masa Due, Unit, PIC, Reminder, Telegram, Dikemas kini. Lajur **Telegram** diisi oleh bot (`all`, `info`, dan id reminder seperti `15m`, `2h`, `1d` = apa yang sudah dihantar); jangan ubah dengan tangan.

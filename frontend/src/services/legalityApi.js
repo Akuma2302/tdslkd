@@ -65,6 +65,14 @@
       });
   }
 
+  // Log masuk Google: sends the ID token from the Google button; resolves to { role, kod (session), email }.
+  function googleLogin(idt) {
+    return fetch(URL_, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                         body: JSON.stringify({ action: "googleLogin", idt: idt }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.error) throw new Error(d.error); return d; });
+  }
+
   // Forget every code (log out of the portal, admin and the Tengah page).
   function clearAll() { setKodFor("admin", ""); setKodFor("user", ""); setKodFor("tengah", ""); }
 
@@ -76,6 +84,7 @@
     clearAll: clearAll,
     get: get,
     post: post,
-    ping: ping
+    ping: ping,
+    googleLogin: googleLogin
   };
 })();

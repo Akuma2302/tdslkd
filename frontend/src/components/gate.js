@@ -12,6 +12,20 @@
 
   var Api = window.LegalityApi;
   var role = document.body.getAttribute("data-gate") || "user";
+  // Log masuk Google for the user portal (config.js googleClientId; empty = the access code as before)
+  var CFG = window.YOSH_CONFIG || {};
+  var GOOGLE_ID = String(CFG.googleClientId || "").trim();
+  var GOOGLE_DOMAIN = String(CFG.googleDomain || "yoshleader.com").trim();
+  function loadGoogle(cb) {
+    // always async, so the card is on the page (and has its width) when the button is drawn
+    if (window.google && window.google.accounts && window.google.accounts.id) { setTimeout(function () { cb(true); }); return; }
+    var s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client?hl=ms";
+    s.async = true;
+    s.onload = function () { cb(!!(window.google && window.google.accounts)); };
+    s.onerror = function () { cb(false); };
+    document.head.appendChild(s);
+  }
   var unlocked = false;
   var waiting = [];
   var gate = null;
@@ -79,6 +93,50 @@
     go.type = "submit";
     card.appendChild(go);
 
+    // User portal with Google sign-in set up: "Log masuk dengan Google" (@yoshleader.com) first; the code box
+    // stays behind a link for admin and Tengah, whose codes also work here.
+    if (GOOGLE_ID && role === "user") {
+      card.querySelector(".gate-text").textContent = "Log masuk dengan akaun Google @" + GOOGLE_DOMAIN + ".";
+      var gbox = el("div", "gate-google");
+      var gwait = el("p", "gate-google-wait", "Memuatkan butang Google…");
+      gbox.appendChild(gwait);
+      card.insertBefore(gbox, row);
+      var codeBits = [row, go];
+      codeBits.forEach(function (n) { n.hidden = true; });
+      var other = el("button", "gate-other", "Admin atau Tengah? Masukkan kod akses");
+      other.type = "button";
+      other.addEventListener("click", function () {
+        codeBits.forEach(function (n) { n.hidden = false; });
+        other.hidden = true;
+        input.focus();
+      });
+      card.appendChild(other);
+      loadGoogle(function (ok) {
+        if (!ok) { gwait.textContent = "Butang Google tidak dapat dimuatkan. Semak sambungan internet dan muat semula."; return; }
+        gwait.remove();
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_ID,
+          hd: GOOGLE_DOMAIN,
+          ux_mode: "popup",
+          callback: function (resp) {
+            error.textContent = "";
+            gbox.classList.add("is-busy");
+            Api.googleLogin(resp.credential)
+              .then(function (d) { Api.setKod(d.kod); unlock(); })
+              .catch(function (err) {
+                gbox.classList.remove("is-busy");
+                error.textContent = String(err.message || err);
+              });
+          }
+        });
+        window.google.accounts.id.renderButton(gbox, {
+          theme: "filled_black", size: "large", shape: "pill", text: "signin_with", logo_alignment: "left", locale: "ms",
+          // as wide as the card allows (Google draws it at a fixed width): 200–300 px
+          width: Math.min(300, Math.max(200, Math.floor(gbox.clientWidth || 260)))
+        });
+      });
+    }
+
     card.addEventListener("submit", function (e) {
       e.preventDefault();
       var kod = input.value.trim();
@@ -136,7 +194,7 @@
     Api.ping(saved).then(function (r) {
       if (r !== role) show();
     }).catch(function (err) {
-      if (err.kod) show("Kod akses telah ditukar. Masukkan kod baru.");
+      if (err.kod) show(GOOGLE_ID && role === "user" ? "Sesi anda sudah tamat. Log masuk semula." : "Kod akses telah ditukar. Masukkan kod baru.");
     });
     return;
   }
