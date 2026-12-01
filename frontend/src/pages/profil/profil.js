@@ -156,6 +156,17 @@
       return box;
     }
 
+    // School list of a cawangan ({ schools: [singkatan…], penuh: { singkatan: nama penuh } }), fetched once per visit
+    var lists = {};
+    function schoolsOf(c) {
+      if (!lists[c]) {
+        lists[c] = Api.get({ action: "schoolList", cawangan: c })
+          .then(function (d) { return { schools: d.schools || [], penuh: d.penuh || {} }; });
+        lists[c].catch(function () { delete lists[c]; });   // try again next time
+      }
+      return lists[c];
+    }
+
     function openEditor() {
       if (!data || !window.YoshModal) return;
       var draft = JSON.parse(JSON.stringify(data));
@@ -193,9 +204,50 @@
           head.appendChild(del);
           card.appendChild(head);
           var g = el("div", "lg-fields");
-          g.appendChild(field("Cawangan", cawSelect(s), true));
-          g.appendChild(field("Nama penuh sekolah", textInput(s, "penuh", "Nama penuh sekolah"), true));
-          g.appendChild(field("Singkatan", textInput(s, "singkatan", "cth. SMKSB", 40), true));
+          // Cawangan, then a school from that cawangan's Senarai Sekolah (the list gives singkatan + nama penuh)
+          var cs = cawSelect(s);
+          var ss = el("select", "pf-select");
+          var fullLine = el("p", "pf-hint pf-school-full");
+          function fillSchools() {
+            ss.textContent = "";
+            fullLine.textContent = "";
+            if (!s.cawangan) { ss.appendChild(new Option("Pilih cawangan dahulu", "")); ss.disabled = true; return; }
+            ss.appendChild(new Option("Memuatkan sekolah…", "")); ss.disabled = true;
+            var want = s.cawangan;
+            schoolsOf(want).then(function (l) {
+              if (s.cawangan !== want) return;
+              ss.textContent = "";
+              ss.appendChild(new Option(l.schools.length ? "Pilih sekolah" : "Tiada sekolah dalam cawangan ini", ""));
+              var names = l.schools.slice();
+              if (s.singkatan && names.indexOf(s.singkatan) < 0) names.unshift(s.singkatan);   // saved before, since renamed/removed
+              names.forEach(function (n) {
+                var f = (l.penuh || {})[n];
+                ss.appendChild(new Option(f ? n + " · " + f : n, n));
+              });
+              ss.disabled = false;
+              ss.value = s.singkatan;
+              showFull(l);
+            }, function (e) {
+              if (s.cawangan !== want) return;
+              ss.textContent = "";
+              ss.appendChild(new Option("Tidak dapat memuatkan senarai sekolah", ""));
+              fullLine.textContent = (e && e.message) || String(e);
+            });
+          }
+          function showFull(l) {
+            s.penuh = (l.penuh || {})[s.singkatan] || "";
+            fullLine.textContent = s.singkatan ? (s.penuh ? "Nama penuh: " + s.penuh : "Nama penuh belum diisi oleh PIC sekolah ini.") : "";
+          }
+          cs.addEventListener("change", function () { s.singkatan = ""; s.penuh = ""; fillSchools(); });
+          ss.addEventListener("change", function () {
+            s.singkatan = ss.value;
+            schoolsOf(s.cawangan).then(showFull, function () {});
+          });
+          g.appendChild(field("Cawangan", cs, true));
+          var sbox = field("Sekolah", ss, true);
+          sbox.appendChild(fullLine);
+          g.appendChild(sbox);
+          fillSchools();
           var per = chips(s, "peranan", PERANAN, "Peranan");
           var showPer = function () {
             per.hidden = s.tugas !== "Murabbi Sekolah";

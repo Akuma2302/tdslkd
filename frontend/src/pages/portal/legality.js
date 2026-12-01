@@ -845,6 +845,10 @@
       head.textContent = "";
       head.appendChild(el("span", "sc-hero-mark", (d.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
       head.appendChild(el("h1", "sc-name", d.sekolah));
+      // Nama penuh (the tab name above is the nama singkatan); filled in by the PIC
+      var full = button("sc-fullname" + (d.namaPenuh ? "" : " is-empty"), d.namaPenuh || "+ Tambah nama penuh sekolah", editFullName);
+      full.title = d.namaPenuh ? "Nama penuh sekolah · tekan untuk ubah" : "Nama penuh sekolah belum diisi";
+      head.appendChild(full);
       head.appendChild(el("p", "sc-sub", "Cawangan " + d.cawangan));
       var tags = el("div", "sc-tags");
       var ft = button("sc-tag is-fasa", "Fasa " + level + "/" + fz.phases.length, function () { goTo("progress"); });
@@ -925,6 +929,37 @@
   }
   // Called after anything is saved on this page, so the summary, chips and folded lines stay current.
   function schoolChanged() { renderSummary(); paintNav(); }
+
+  // Pop-up to fill in / change the school's nama penuh (column "Nama penuh" of Senarai Sekolah)
+  function editFullName() {
+    if (!window.YoshModal || !state.school) return;
+    var d = state.school;
+    var form = el("div", "ym-form");
+    var box = el("div", "lg-field is-wide");
+    var lab = el("label", "lg-label", "Nama penuh sekolah");
+    lab.htmlFor = "sc-full-in";
+    var inp = el("input", "borang-input");
+    inp.id = "sc-full-in"; inp.type = "text"; inp.maxLength = 150;
+    inp.value = d.namaPenuh || "";
+    inp.placeholder = "cth. Sekolah Menengah Kebangsaan Seri Bintang";
+    box.appendChild(lab); box.appendChild(inp);
+    var grid = el("div", "lg-fields"); grid.appendChild(box);
+    form.appendChild(grid);
+    form.appendChild(el("p", "sc-full-hint", "Nama singkatan: " + d.sekolah + " (nama tab dalam Google Sheet, tidak berubah)."));
+    window.YoshModal.open({
+      title: "Nama penuh sekolah", subtitle: d.sekolah + " · " + d.cawangan, body: form, focusFirst: true,
+      actions: [{ label: "Simpan", primary: true, onClick: function (m) {
+        var before = d.namaPenuh || "", now = inp.value.replace(/\s+/g, " ").trim();
+        m.close();
+        if (now === before) return;
+        d.namaPenuh = now;
+        schoolChanged();
+        bgSave({ action: "saveNamaPenuh", cawangan: state.cawangan, sekolah: state.sekolah, namaPenuh: now }, function (r) {
+          d.namaPenuh = r.namaPenuh; schoolChanged(); toast("Nama penuh disimpan.", "ok");
+        }, function () { d.namaPenuh = before; schoolChanged(); });
+      } }]
+    });
+  }
 
   // Folds a section card to its head plus a one-line summary; tapping the head opens it.
   function foldable(card, key) {

@@ -2580,3 +2580,13 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .pf-edit .pf-msg { margin: 0.9rem 0 0; }
 .pf-edit .lg-fields { grid-template-columns: 1fr; }
 .pf-edit .lg-field select.pf-select { padding: 0 2.4rem 0 0.9rem; font-size: 16px; }
+/* School page: nama penuh under the name (filled in by the PIC) */
+.sc-head .sc-fullname {
+  position: relative; display: block; max-width: 100%; margin: 0.3rem 0 0; padding: 0; border: 0; background: none; text-align: left;
+  color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 600; line-height: 1.35; cursor: pointer; overflow-wrap: anywhere;
+}
+.sc-head .sc-fullname.is-empty { color: var(--accent); font-weight: 700; }
+.sc-head .sc-fullname:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sc-head .sc-fullname:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.sc-full-hint { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.82rem; }.pf-school-full { margin-top: 0.4rem; font-size: 0.82rem; }
+.pf-school-full:empty { display: none; }

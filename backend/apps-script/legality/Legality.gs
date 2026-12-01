@@ -313,6 +313,7 @@ function doPost(e) {
     if (body.action === "saveWeekly") return json(saveWeekly(body));
     if (body.action === "saveProgram") return json(saveProgram(body));
     if (body.action === "savePic") return json(savePic(body));
+    if (body.action === "saveNamaPenuh") return json(saveNamaPenuh(body));
     if (body.action === "sendReminder") {
       if (checkKod(body.kod) !== "admin") throw new Error("KOD_SALAH");
       return json(sendLegalityReminder(body));
@@ -344,7 +345,7 @@ function doPost(e) {
   }
 }
 var SCHOOL_WRITES = ["save", "addSchool", "saveProgress", "saveFasa", "saveProgressNote", "saveLegalityStatus", "saveAlumni",
-                     "uploadImage", "saveWeekly", "saveProgram", "savePic", "deleteImage", "deleteProgram", "saveKronologiMasa", "saveProgramVideo"];
+                     "uploadImage", "saveWeekly", "saveProgram", "savePic", "saveNamaPenuh", "deleteImage", "deleteProgram", "saveKronologiMasa", "saveProgramVideo"];
 
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -382,7 +383,7 @@ function text(v) { return String(v == null ? "" : v).trim(); }
 // seconds after a portal save is picked up on the next change, or by tomorrow's key.)
 var DATA_GEN = "dataGen", PORTAL_SLACK = 20000;
 var PER_SCHOOL = ["save", "saveProgress", "saveFasa", "saveProgressNote", "saveLegalityStatus", "saveAlumni",
-                  "uploadImage", "deleteImage", "saveWeekly", "savePic", "addSchool"];
+                  "uploadImage", "deleteImage", "saveWeekly", "savePic", "addSchool", "saveNamaPenuh"];
 function bumpData() { CacheService.getScriptCache().put(DATA_GEN, String(Date.now()), 21600); }
 function genKey(c, name) { return ("gen:" + c + ":" + text(name)).slice(0, 240); }
 function portalKey(c) { return "portalUntil:" + c; }
@@ -473,9 +474,50 @@ function schoolList(cawangan) {
   var cache = CacheService.getScriptCache();
   var hit = cache.get("schoolList:" + c);
   if (hit) return JSON.parse(hit);
-  var out = { cawangan: c, schools: schoolNames(book(c)) };
+  var ss = book(c);
+  var out = { cawangan: c, schools: schoolNames(ss), penuh: schoolFullNames(ss) };
   cache.put("schoolList:" + c, JSON.stringify(out), 600);
   return out;
+}
+
+// Nama penuh of each school (2026-12-01). Column A of "Senarai Sekolah" is the tab name, which is the school's
+// nama singkatan; the full name sits in the column headed "Nama penuh", which is added after the last used
+// column the first time a PIC saves one (nothing that is already there is moved or written over).
+var FULLNAME_HEAD = "Nama penuh";
+function fullNameCol_(list, create) {
+  var w = Math.max(list.getLastColumn(), 1);
+  var head = list.getRange(1, 1, 1, w).getDisplayValues()[0].map(function (h) { return text(h).toLowerCase(); });
+  var i = head.indexOf(FULLNAME_HEAD.toLowerCase());
+  if (i > 0) return i + 1;
+  if (!create) return 0;
+  list.getRange(1, w + 1).setValue(FULLNAME_HEAD).setFontWeight("bold");
+  return w + 1;
+}
+/** { "SMKSB": "Sekolah Menengah Kebangsaan Seri Bintang", ... } for the schools that have one */
+function schoolFullNames(ss) {
+  var out = {}, list = ss.getSheetByName(LIST_TAB);
+  if (!list || list.getLastRow() < 2) return out;
+  var col = fullNameCol_(list, false);
+  if (!col) return out;
+  list.getRange(2, 1, list.getLastRow() - 1, col).getDisplayValues().forEach(function (r) {
+    var n = text(r[0]), f = text(r[col - 1]);
+    if (n && f) out[n] = f;
+  });
+  return out;
+}
+/** body: { cawangan, sekolah, namaPenuh } from the school page (PIC) */
+function saveNamaPenuh(body) {
+  var c = text(body.cawangan).toUpperCase(), ss = book(c), school = text(body.sekolah);
+  var list = ss.getSheetByName(LIST_TAB);
+  if (!list || schoolNames(ss).indexOf(school) < 0) throw new Error("Sekolah tidak dijumpai: " + body.sekolah);
+  var full = text(body.namaPenuh).replace(/\s+/g, " ").slice(0, 150);
+  var names = list.getRange(2, 1, list.getLastRow() - 1, 1).getValues(), r = 0;
+  for (var i = 0; i < names.length; i++) if (text(names[i][0]) === school) { r = i + 2; break; }
+  if (!r) throw new Error("Sekolah tidak dijumpai dalam " + LIST_TAB + ": " + school);
+  list.getRange(r, fullNameCol_(list, true)).setValue(safe(full));
+  SpreadsheetApp.flush();
+  CacheService.getScriptCache().remove("schoolList:" + c);
+  return { ok: true, sekolah: school, namaPenuh: full };
 }
 
 // Teachers in a school's CRM (for "Guru Bertugas" on the Program form): name + Entiti as jawatan. Cached 5 minutes.
@@ -672,7 +714,7 @@ function readSchool(cawangan, sekolah) {
   if (!sh || schoolNames(ss).indexOf(text(sekolah)) < 0) throw new Error("Sekolah tidak dijumpai: " + sekolah);
   var snap = schoolSnap(sh);
   var m = markers(sh, snap);
-  var data = { cawangan: text(cawangan).toUpperCase(), sekolah: sh.getName(), sections: {} };
+  var data = { cawangan: text(cawangan).toUpperCase(), sekolah: sh.getName(), namaPenuh: schoolFullNames(ss)[sh.getName()] || "", sections: {} };
   Object.keys(SECTIONS).forEach(function (k) { data.sections[k] = readSection(sh, k, m, snap); });
   // Labels and dropdown choices for the KPI part (data validation read once per block, not per cell).
   var head = snap.shown[1].slice(COL.KPI - 1, COL.KPI - 1 + COL.KPI_N).map(text);
@@ -3506,6 +3548,13 @@ function saveProfile(email, body) {
   var sekolah = (Array.isArray(body.sekolah) ? body.sekolah : []).map(school)
     .filter(function (s) { return s.cawangan || s.penuh || s.singkatan; });
   if (sekolah.length > PROFILE_MAX_SEKOLAH) throw new Error("Maksimum " + PROFILE_MAX_SEKOLAH + " sekolah.");
+  var lists = {};
+  sekolah.forEach(function (s) {
+    if (!s.cawangan) throw new Error("Pilih cawangan untuk setiap sekolah yang diamanahkan.");
+    var l = lists[s.cawangan] || (lists[s.cawangan] = schoolList(s.cawangan));
+    if (l.schools.indexOf(s.singkatan) < 0) throw new Error("Sekolah " + s.singkatan + " tiada dalam senarai " + s.cawangan + ".");
+    s.penuh = clean(l.penuh && l.penuh[s.singkatan], 120);
+  });
   var cell = sekolah.map(function (s) { return [s.cawangan, s.penuh, s.singkatan, s.tugas, s.peranan].join(" | "); }).join("\n");
   // (doPost already holds the script lock here)
   var sh = profileSheet_(true), r = profileRow_(sh, email) || Math.max(sh.getLastRow(), 1) + 1;
