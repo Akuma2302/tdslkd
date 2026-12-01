@@ -50,7 +50,7 @@
   // ---------- Maklumat ahli ----------
   // Shown as plain rows like the Menu list below; tapping any of them opens a pop-up to update the profile.
   var TUGAS = ["Murabbi Sekolah", "PR Officer"];
-  var PERANAN = ["Ahli biasa", "Ketua / Bos"];
+  var PERANAN = ["Ahli biasa", "Mas'ul"];   // only asked when the Tugas is Murabbi Sekolah
   var MAX_SEKOLAH = 5;
   function cawName(c) { return CAW_NAME[c] || c || ""; }
   function join(parts) { return parts.filter(Boolean).join(" · "); }
@@ -132,7 +132,7 @@
       s.addEventListener("change", function () { obj.cawangan = s.value; });
       return s;
     }
-    function chips(obj, key, options, label) {
+    function chips(obj, key, options, label, onPick) {
       var box = el("div", "lg-field is-wide");
       box.appendChild(el("span", "lg-label", label));
       var g = el("div", "yc-chips pf-chips");
@@ -148,7 +148,7 @@
       options.forEach(function (o) {
         var b = el("button", "yc-chip", o);
         b.type = "button"; b.setAttribute("role", "radio"); b.dataset.value = o;
-        b.addEventListener("click", function () { obj[key] = obj[key] === o ? "" : o; paint(); });
+        b.addEventListener("click", function () { obj[key] = obj[key] === o ? "" : o; paint(); if (onPick) onPick(); });
         g.appendChild(b);
       });
       paint();
@@ -196,8 +196,21 @@
           g.appendChild(field("Cawangan", cawSelect(s), true));
           g.appendChild(field("Nama penuh sekolah", textInput(s, "penuh", "Nama penuh sekolah"), true));
           g.appendChild(field("Singkatan", textInput(s, "singkatan", "cth. SMKSB", 40), true));
-          g.appendChild(chips(s, "tugas", TUGAS, "Tugas"));
-          g.appendChild(chips(s, "peranan", PERANAN, "Peranan"));
+          var per = chips(s, "peranan", PERANAN, "Peranan");
+          var showPer = function () {
+            per.hidden = s.tugas !== "Murabbi Sekolah";
+            if (per.hidden) s.peranan = "";
+          };
+          g.appendChild(chips(s, "tugas", TUGAS, "Tugas", function () {
+            showPer();
+            Array.prototype.forEach.call(per.querySelectorAll(".yc-chip"), function (b) {
+              var on = b.dataset.value === s.peranan;
+              b.classList.toggle("is-on", on);
+              b.setAttribute("aria-checked", on ? "true" : "false");
+            });
+          }));
+          g.appendChild(per);
+          showPer();
           card.appendChild(g);
           schools.appendChild(card);
         });

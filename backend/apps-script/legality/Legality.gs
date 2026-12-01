@@ -3448,7 +3448,7 @@ var PROFILE_TAB = "Profil Pengguna";
 var PROFILE_HEAD = ["Email", "Nama Google", "Nama penuh", "Nama singkatan", "Cawangan alumni",
                     "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini"];
 var PROFILE_TUGAS = ["Murabbi Sekolah", "PR Officer"];
-var PROFILE_PERANAN = ["Ahli biasa", "Ketua / Bos"];
+var PROFILE_PERANAN = ["Ahli biasa", "Mas'ul"];   // only for Tugas "Murabbi Sekolah"
 var PROFILE_MAX_SEKOLAH = 5;
 function profileSheet_(create) {
   var ss = book("TENGAH"), sh = ss.getSheetByName(PROFILE_TAB);
@@ -3499,7 +3499,8 @@ function saveProfile(email, body) {
     s = s || {};
     return { cawangan: pick(text(s.cawangan).toUpperCase(), CAWANGAN, "Cawangan"),
              penuh: clean(s.penuh, 120), singkatan: clean(s.singkatan, 40),
-             tugas: pick(s.tugas, PROFILE_TUGAS, "Tugas"), peranan: pick(s.peranan, PROFILE_PERANAN, "Peranan") };
+             tugas: pick(s.tugas, PROFILE_TUGAS, "Tugas"),
+             peranan: text(s.tugas) === "Murabbi Sekolah" ? pick(s.peranan, PROFILE_PERANAN, "Peranan") : "" };
   };
   var alumni = school(body.alumni);
   var sekolah = (Array.isArray(body.sekolah) ? body.sekolah : []).map(school)

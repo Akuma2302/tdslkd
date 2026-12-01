@@ -2575,6 +2575,7 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .pf-add { width: 100%; min-height: 48px; margin-top: 0.75rem; border: 1px dashed var(--line-2); border-radius: 14px; background: transparent; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
 .pf-add:hover { border-color: var(--accent); }
 .pf-add[hidden] { display: none; }
+.pf-edit .lg-field[hidden] { display: none; }
 .pf-hint { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .pf-edit .pf-msg { margin: 0.9rem 0 0; }
 .pf-edit .lg-fields { grid-template-columns: 1fr; }
