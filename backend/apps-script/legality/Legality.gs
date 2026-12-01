@@ -3496,15 +3496,52 @@ var PROFILE_HEAD = ["Email", "Nama Google", "Nama penuh", "Nama singkatan", "Caw
 var PROFILE_TUGAS = ["Murabbi Sekolah", "PR Officer"];
 var PROFILE_PERANAN = ["Ahli biasa", "Mas'ul"];   // only for Tugas "Murabbi Sekolah"
 var PROFILE_MAX_SEKOLAH = 5;
-function profileSheet_(create) {
-  var ss = book("TENGAH"), sh = ss.getSheetByName(PROFILE_TAB);
-  if (sh || !create) return sh;
-  sh = ss.insertSheet(PROFILE_TAB);
-  sh.getRange(1, 1, 1, PROFILE_HEAD.length).setValues([PROFILE_HEAD]).setFontWeight("bold");
+// Since 2 Dec 2026 the profiles live in their own spreadsheet "Database Profil Pengguna" (script property
+// PROFILE_SHEET, made by profileSetup()). Until that has been run, the old tab in the TENGAH sheet is used.
+var PROFILE_TITLE = "Database Profil Pengguna";
+function profileBook_() {
+  var id = PropertiesService.getScriptProperties().getProperty("PROFILE_SHEET");
+  return id ? SpreadsheetApp.openById(id) : null;
+}
+function profileHead_(sh) {
+  sh.getRange(1, 1, 1, PROFILE_HEAD.length).setValues([PROFILE_HEAD])
+    .setFontWeight("bold").setBackground("#1f1f1f").setFontColor("#ffc300").setVerticalAlignment("middle");
   sh.setFrozenRows(1);
   sh.getRange("H:H").setWrap(true);
   sh.getRange("I:I").setNumberFormat("d/m/yyyy h:mm");
+}
+function profileSheet_(create) {
+  var ss = profileBook_() || book("TENGAH"), sh = ss.getSheetByName(PROFILE_TAB);
+  if (sh || !create) return sh;
+  sh = ss.insertSheet(PROFILE_TAB);
+  profileHead_(sh);
   return sh;
+}
+/**
+ * Run once from the editor: makes the spreadsheet "Database Profil Pengguna", copies every row of the old
+ * "Profil Pengguna" tab of the TENGAH sheet into it, and points the portal at it (script property PROFILE_SHEET).
+ * The old tab is left as it was (delete it by hand once the new sheet looks right). Safe to re-run: when
+ * PROFILE_SHEET is already set it only logs the link.
+ */
+function profileSetup() {
+  var props = PropertiesService.getScriptProperties();
+  var have = profileBook_();
+  if (have) { Logger.log("Sudah ada: " + have.getUrl()); return have.getUrl(); }
+  var ss = SpreadsheetApp.create(PROFILE_TITLE);
+  var sh = ss.getSheets()[0].setName(PROFILE_TAB);
+  profileHead_(sh);
+  var old = book("TENGAH").getSheetByName(PROFILE_TAB), n = 0;
+  if (old && old.getLastRow() > 1) {
+    var rows = old.getRange(2, 1, old.getLastRow() - 1, PROFILE_HEAD.length).getValues()
+      .filter(function (r) { return text(r[0]); });
+    if (rows.length) sh.getRange(2, 1, rows.length, PROFILE_HEAD.length).setValues(rows);
+    n = rows.length;
+  }
+  sh.autoResizeColumns(1, PROFILE_HEAD.length - 2);
+  props.setProperty("PROFILE_SHEET", ss.getId());
+  SpreadsheetApp.flush();
+  Logger.log(PROFILE_TITLE + ": " + ss.getUrl() + " (" + n + " profil disalin)");
+  return ss.getUrl();
 }
 function profileRow_(sh, email) {
   if (!sh || sh.getLastRow() < 2) return 0;
