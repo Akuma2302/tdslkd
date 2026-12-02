@@ -405,7 +405,32 @@ var PER_SCHOOL = ["save", "saveProgress", "saveFasa", "saveProgressNote", "saveL
 function bumpData() { CacheService.getScriptCache().put(DATA_GEN, String(Date.now()), 21600); }
 function genKey(c, name) { return ("gen:" + c + ":" + text(name)).slice(0, 240); }
 function portalKey(c) { return "portalUntil:" + c; }
+// Calls that change nothing a cached page shows: logins and the Telegram bots' claim / release locks (the bots run
+// every few minutes, so these used to empty every school cache all day long — fixed 2026-12-02).
+var NO_TOUCH = ["googleLogin", "reportClaim", "reportRelease", "reportUpdate", "reportTest", "reportTestClear",
+                "picoClaim", "picoRelease", "momClaim", "momRelease", "saveMomItem", "deleteMomItem"];
+// Saves of data in a spreadsheet of its own: only the cached reads of that file go (see fileCached_)
+function fileGenKey(fileId) { return ("fgen:" + fileId).slice(0, 240); }
+function bumpFile(fileId) { if (fileId) CacheService.getScriptCache().put(fileGenKey(fileId), String(Date.now()), 21600); }
+function touchFiles_(body) {
+  switch (body.action) {
+    case "saveProfile": bumpFile(profileFileId_()); return true;   // (PIC rows it rewrites bump their schools in syncPr_)
+    case "savePentajmikan": bumpFile(pjSheets_()[text(body.cawangan).toUpperCase()]); return true;
+    case "saveAlumni": bumpFile(ALUMNI_SHEET_ID); return true;
+  }
+  return false;
+}
+// A school's page and its cawangan's school list are read again after a save to it
+function touchSchool_(c, s) {
+  var now = Date.now(), o = {};
+  o[genKey(c, s)] = String(now);
+  o[genKey(c, "")] = String(now);
+  o[portalKey(c)] = String(now + PORTAL_SLACK);
+  CacheService.getScriptCache().putAll(o, 21600);
+}
 function touchData(body) {
+  if (body && NO_TOUCH.indexOf(body.action) > -1) return;
+  if (body && touchFiles_(body)) return;
   var c = text(body && body.cawangan).toUpperCase(), s = text(body && body.sekolah);
   if (!body || !c || !s || PER_SCHOOL.indexOf(body.action) < 0) { bumpData(); return; }   // anything else: all pages
   var now = Date.now(), o = {};
@@ -423,7 +448,8 @@ function fileCached_(kind, key, fileId, build) {
   var ck = ("fc:" + kind + ":" + key).slice(0, 240);
   var drive = 0;
   try { drive = DriveApp.getFileById(fileId).getLastUpdated().getTime(); } catch (e) { return build(); }
-  var stamp = (cache.get(DATA_GEN) || "0") + "|" + drive;
+  var g = cache.getAll([DATA_GEN, fileGenKey(fileId)]);
+  var stamp = (g[DATA_GEN] || "0") + "|" + (g[fileGenKey(fileId)] || "0") + "|" + drive;
   var hit = cache.get(ck);
   if (hit) {
     try { var o = JSON.parse(unzipText(hit)); if (o.s === stamp) return o.d; } catch (e) {}
@@ -3701,6 +3727,7 @@ function syncPr_(schools) {
       writePics_(ss, school, pr.filter(function (p) {
         return p.sekolah.some(function (x) { return x.cawangan === c && x.singkatan === school; });
       }).map(function (p) { return { nama: p.nama, username: p.telegram }; }));
+      touchSchool_(c, school);   // its page shows PR Officer: read it again
     } catch (e) { console.warn("syncPr_ " + k + ": " + e); }
   });
 }
