@@ -2901,3 +2901,14 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
   background: var(--bg-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='19' height='19'%3E%3Cpath d='M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4' fill='none' stroke='%23ffc300' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 0.85rem center;
 }.hm-mt-empty { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
 .hm-mt-empty + .hm-mt-add { margin-top: 0.8rem; }
+
+/* Design critique 2026-12-02: yellow = brand + main action only; warnings are amber */
+.sc-head.pj-hero { border-color: var(--line-2); background: radial-gradient(circle at 90% 0%, rgba(255, 195, 0, 0.1), transparent 55%), var(--card); }
+.sc-head .sc-tag.is-fasa { background: transparent; border-color: rgba(255, 195, 0, 0.55); color: var(--accent); font-weight: 700; }
+.sc-head .sc-fullname.is-empty { color: var(--muted); font-weight: 500; font-size: 0.88rem; }
+.sc-todo:not(.is-clear) { border-color: rgba(255, 145, 77, 0.55); background: rgba(255, 145, 77, 0.08); }
+.sc-todo:not(.is-clear) .sc-todo-title { color: #ffa66b; }
+.sc-todo:not(.is-clear) .sc-todo-bang { background: #ff914d; color: #1a1a1a; }
+.sc-todo:not(.is-clear) .sc-todo-n { background: rgba(255, 145, 77, 0.18); }
+.sc-tile.warn { border-color: rgba(255, 145, 77, 0.6); }
+.sc-tile.warn .sc-tile-sub { color: #ffa66b; }

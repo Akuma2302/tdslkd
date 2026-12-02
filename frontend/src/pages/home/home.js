@@ -171,7 +171,7 @@
         href: stale ? schoolHref(stale, "semasa") : "/legality/database" },
       { label: "CRM", n: String(crmP), sub: crmA + " aktif", tone: "", icon: "cikgu",
         href: sch.length === 1 ? schoolHref(sch[0], "crm") : "#hm-schools" },
-      { label: "Mutarobbi", n: mt ? String(mt.total) : "–", sub: mt ? "Aktif " + (mt.endUp.Aktif || 0) : "bukan murabbi", tone: "", icon: "alumni",
+      { label: "Mutarobbi", n: mt ? String(mt.total) : "–", sub: mt ? "Aktif " + (mt.endUp.Aktif || 0) : "bukan murabbi", tone: "", icon: "mutarobbi",
         href: firstM ? "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.sekolah) : "/pentajmikan" }
     ];
     var grid = el("section", "hm-dash");
@@ -279,7 +279,7 @@
     // 2. Sekolah saya: cards that scroll sideways
     var sec = el("section", "hm-mine");
     sec.id = "hm-schools";
-    sec.appendChild(sectionHead("Sekolah saya", "Profil →", "/profil"));
+    sec.appendChild(sectionHead("Sekolah saya", "Semua →", "/legality/database"));
     var row = el("div", "hm-school-row");
     mine.schools.forEach(function (s) {
       var a = link("hm-scard", schoolHref(s));
@@ -397,7 +397,7 @@
     quick.setAttribute("aria-label", "Tindakan pantas");
     [
       { label: "Hantar program", icon: "hantar", href: "/legality/program" },
-      { label: "Tambah mutarobbi", icon: "cikgu",
+      { label: "Tambah mutarobbi", icon: "mutarobbi",
         href: mS ? "/pentajmikan#/" + encodeURIComponent(mS.cawangan) + "/s/" + encodeURIComponent(mS.sekolah) : "/pentajmikan" },
       // (Progress semasa is already the Hari progress card and the first task: CRM instead)
       { label: "Tambah CRM", icon: "cikgu",

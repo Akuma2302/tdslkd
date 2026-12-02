@@ -346,12 +346,7 @@
     card.appendChild(el("span", "pf-status", u.email ? "Akaun @yoshleader aktif" : "Sesi aktif"));
     root.appendChild(card);
 
-    // Banner
-    var banner = el("section", "pf-banner");
-    banner.appendChild(el("p", "pf-banner-tag", "Yosh Junior"));
-    banner.appendChild(el("p", "pf-banner-title", "Bersama Membina Generasi"));
-    root.appendChild(banner);
-
+    // (the "Yosh Junior · Bersama Membina Generasi" banner was removed 2026-12-02 so Maklumat ahli sits right under the card)
     // Maklumat ahli: names, alumni school and the schools they are given (saved per Google email on the server)
     root.appendChild(memberCard(u, role));
 
