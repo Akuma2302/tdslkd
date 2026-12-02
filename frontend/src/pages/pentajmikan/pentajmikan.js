@@ -94,7 +94,29 @@
   function hashOf(c, school, id) {
     return "#/" + encodeURIComponent(c) + (school ? "/s/" + encodeURIComponent(school) + (id ? "/" + encodeURIComponent(id) : "") : "");
   }
+  // Opening the Mutarobbi tab (no #… yet) goes straight to the member's own work: the school they are Murabbi of
+  // (from their Profil, as kept in this browser session), else the cawangan they used last. Only on page open,
+  // so "Cawangan" in the crumbs still lists every cawangan.
+  var firstRoute = true;
+  function ownStart() {
+    var me = {};
+    try { me = JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) {}
+    var prof = me.email && Api.memoGet ? (Api.memoGet({ action: "profile", email: me.email }) || Api.memoGet({ action: "home", email: me.email })) : null;
+    var list = (prof && (prof.sekolah || prof.schools)) || [];
+    var m = list.filter(function (s) { return s.tugas === "Murabbi Sekolah" && CAWANGAN.indexOf(s.cawangan) > -1; })[0];
+    if (m) return hashOf(m.cawangan, m.singkatan || m.sekolah);
+    var last = "";
+    try { last = localStorage.getItem("pentajmikan:cawangan") || ""; } catch (e) {}
+    return CAWANGAN.indexOf(last) > -1 ? hashOf(last) : "";
+  }
   function route() {
+    if (firstRoute) {
+      firstRoute = false;
+      if (!location.hash.replace(/^#\/?/, "")) {
+        var to = ownStart();
+        if (to) { location.replace(to); return; }   // the hashchange that follows draws it
+      }
+    }
     var r = parse();
     var cawChanged = r.cawangan !== state.cawangan;
     state.cawangan = r.cawangan; state.school = r.school; state.id = r.id;

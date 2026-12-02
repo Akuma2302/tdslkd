@@ -672,6 +672,7 @@
       t.appendChild(ic);
       t.appendChild(el("span", "sc-tile-label", p[1]));
       t.appendChild(el("span", "sc-tile-sub"));
+      t.appendChild(el("span", "sc-tile-flag", "!"));   // needs action: not shown by colour alone
       grid.appendChild(t);
     });
     box.appendChild(grid);
@@ -680,8 +681,12 @@
   function paintTiles() {
     root.querySelectorAll(".sc-tile").forEach(function (t) {
       var k = t.dataset.key;
-      t.className = "sc-tile " + sectionStatus(k);
+      var st = sectionStatus(k);
+      // Fasa is "to do" until 10/10: not a warning on the menu (only when edited and not yet saved)
+      if (k === "progress" && st === "warn" && !state.dirty.progress) st = "";
+      t.className = "sc-tile " + st;
       t.querySelector(".sc-tile-sub").textContent = tileSub(k);
+      t.setAttribute("aria-label", partLabel(k) + ": " + tileSub(k) + (st === "bad" ? " (perlu tindakan)" : st === "warn" ? " (belum lengkap)" : ""));
     });
   }
   var shownPart = null;
