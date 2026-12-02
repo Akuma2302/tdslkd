@@ -1339,7 +1339,7 @@
 
     var status = el("p", "borang-error-summary");
     status.hidden = true;
-    var save = button("borang-submit lg-btn-sm", "Simpan Progress Semasa", function () {
+    var save = button("borang-submit lg-btn-sm", "Simpan progress", function () {
       clearTimeout(autoTimer);
       if (!state.dirty.semasa) { auto = false; toast("Tiada perubahan untuk disimpan."); return; }
       var wasAuto = auto;

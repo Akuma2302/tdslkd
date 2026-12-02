@@ -307,6 +307,15 @@
       var ms = el("section", "hm-mine");
       ms.appendChild(sectionHead("Mutarobbi saya", "Pentajmikan →", "/pentajmikan#/" + encodeURIComponent(firstM.cawangan)));
       var box = el("div", "hm-mt" + (mtOpen ? " is-open" : ""));
+      if (!mt.total) {   // nothing to open: an invitation instead of an empty card that unfolds
+        box.appendChild(el("p", "hm-mt-empty", "Belum ada mutarobbi dengan nama anda sebagai murabbi."));
+        var add0 = link("hm-mt-add", "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.sekolah));
+        add0.textContent = "+ Tambah mutarobbi pertama · " + firstM.sekolah;
+        box.appendChild(add0);
+        ms.appendChild(box);
+        root.appendChild(ms);
+        return;
+      }
       var top2 = el("button", "hm-mt-top");
       top2.type = "button";
       top2.setAttribute("aria-expanded", mtOpen ? "true" : "false");
@@ -390,8 +399,9 @@
       { label: "Hantar program", icon: "hantar", href: "/legality/program" },
       { label: "Tambah mutarobbi", icon: "cikgu",
         href: mS ? "/pentajmikan#/" + encodeURIComponent(mS.cawangan) + "/s/" + encodeURIComponent(mS.sekolah) : "/pentajmikan" },
-      { label: "Progress semasa", icon: "panduan",
-        href: prS && sch.filter(function (s) { return s.tugas === "PR Officer"; }).length === 1 ? schoolHref(prS, "semasa") : "/legality/database" },
+      // (Progress semasa is already the Hari progress card and the first task: CRM instead)
+      { label: "Tambah CRM", icon: "cikgu",
+        href: prS && sch.filter(function (s) { return s.tugas === "PR Officer"; }).length === 1 ? schoolHref(prS, "crm") : "/legality/database" },
       { label: "Tambah alumni", icon: "alumni",
         href: (prS || mS) ? "/alumni#/" + encodeURIComponent((prS || mS).cawangan) + "/tambah" : lastCaw ? "/alumni#/" + encodeURIComponent(lastCaw) + "/tambah" : "/alumni" }
     ].forEach(function (q) {
@@ -406,7 +416,9 @@
     drawMine();
     var all = programs();
 
-    // Program akan datang: the next 3, then "Lihat semua"
+    // Program akan datang: the next 2, then "Lihat semua". With none to come, the box is left out (the Program
+    // tab says so); while loading or on an error it stays.
+    if (data && !all.length) return;
     var board = el("section", "hm-board");
     var bh = el("div", "hm-board-head");
     bh.appendChild(el("h2", "hm-board-title", "Program akan datang"));

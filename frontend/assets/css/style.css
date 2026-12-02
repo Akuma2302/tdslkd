@@ -2890,4 +2890,14 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 }/* 5. A tile that needs action also shows "!" (not by colour alone) */
 .sc-tile { position: relative; }
 .sc-tile-flag { display: none; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: #ff6b6b; color: #111; font-size: 0.7rem; font-weight: 900; line-height: 18px; text-align: center; }
-.sc-tile.bad .sc-tile-flag { display: block; }
+.sc-tile.bad .sc-tile-flag { display: block; }/* Design review P3 (2026-12-02) */
+/* 7. Buttons in the app in sentence case (not ALL CAPS), like every other button */
+.app-shell .borang-submit { text-transform: none; letter-spacing: 0; font-size: 1rem; }
+/* 8. Crumbs line up with the left-aligned title under them */
+.app-page .lg-crumbs { justify-content: flex-start; margin-top: 0; }
+/* 9. Every search box has the magnifier, like the one on Utama */
+.app-shell input.lg-search {
+  padding-left: 2.6rem;
+  background: var(--bg-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='19' height='19'%3E%3Cpath d='M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4' fill='none' stroke='%23ffc300' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 0.85rem center;
+}.hm-mt-empty { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.hm-mt-empty + .hm-mt-add { margin-top: 0.8rem; }
