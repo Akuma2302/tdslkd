@@ -2863,4 +2863,5 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .hm-bday-row.is-today .hm-bday-day { color: #ff8c8c; }
 .hm-bday-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hm-bday-name { font-weight: 700; font-size: 0.9rem; }
-.hm-bday-sub { color: var(--muted); font-size: 0.76rem; }
+.hm-bday-sub { color: var(--muted); font-size: 0.76rem; }.hm-kpi-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-kpi-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

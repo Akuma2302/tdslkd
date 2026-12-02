@@ -153,7 +153,8 @@
     var prs = sch.filter(function (s) { return s.tugas === "PR Officer"; });
     var tasks = prs.reduce(function (t, s) { return t + (s.todo || []).length; }, 0);
     // the PR school that went longest without a Progress semasa (never written counts as the longest)
-    var stale = prs.slice().sort(function (a, b) {
+    // (a reply from an older server has no progressDays: the card then shows "–")
+    var stale = prs.filter(function (s) { return typeof s.progressDays === "number"; }).sort(function (a, b) {
       var x = a.progressDays < 0 ? 1e9 : a.progressDays, y = b.progressDays < 0 ? 1e9 : b.progressDays;
       return y - x;
     })[0];
@@ -162,7 +163,7 @@
     var mt = mine.mutarobbi;
     var firstM = sch.filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
     var cards = [
-      { label: "Tugas minggu ini", n: prs.length ? String(tasks) : "–", sub: prs.length ? (tasks ? "perlu dibuat" : "semua selesai") : "tiada sekolah PR",
+      { label: "Tugas", n: prs.length ? String(tasks) : "–", sub: prs.length ? (tasks ? "minggu ini" : "semua selesai") : "tiada sekolah PR",
         tone: prs.length ? (tasks ? "bad" : "ok") : "", icon: "simpan", href: "#hm-tasks" },
       { label: "Hari progress", n: !stale ? "–" : stale.progressDays < 0 ? "Belum" : String(stale.progressDays),
         sub: stale ? (stale.progressDays < 0 ? "ditulis · " : "hari · ") + stale.sekolah : "tiada sekolah PR",
