@@ -2381,7 +2381,7 @@ select.yc-hidden { display: none !important; }
 .pj-private > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform 0.15s; }
 .pj-private[open] > summary::after { transform: rotate(180deg); }
 .pj-lock { padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(255, 140, 140, 0.12); color: #ff9b9b; font-size: 0.66rem; letter-spacing: 0.06em; }
-.pj-count { color: var(--muted); font-family: var(--sans); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }.pj-stamp { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.pj-count { color: var(--muted); font-family: var(--sans); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
 /* Profil saya (profil.html, src/pages/profil/profil.js) */
 .pf-h1 { margin-bottom: 1rem; }
 .pf-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.35rem; padding: 1.4rem 1rem 1.2rem; border: 1px solid var(--line); border-radius: 22px; background: radial-gradient(circle at 50% 0%, rgba(255, 195, 0, 0.12), transparent 60%), var(--card); }

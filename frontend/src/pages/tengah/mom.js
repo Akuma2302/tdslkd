@@ -34,9 +34,6 @@
   }
   function pad(n) { return ("0" + n).slice(-2); }
   function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function fmtWhen(iso) {
-    return iso ? new Date(iso).toLocaleString("ms-MY", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
-  }
   function dueAt(it) {
     if (!it.due) return null;
     var p = it.due.split("-"), t = (it.masa || "23:59").split(":");
@@ -248,8 +245,7 @@
       var lateN = state.items.filter(function (it) { return it._orig && isLate(it); }).length;
       var unsaved = state.items.filter(isDirty).length;
       count.textContent = n + " item" + (lateN ? " · " + lateN + " lewat due" : "") +
-        (unsaved ? " · " + unsaved + " belum disimpan" : "") +
-        (state.updated ? " · Dikemas kini " + fmtWhen(state.updated) : "");
+        (unsaved ? " · " + unsaved + " belum disimpan" : "");
     }
 
     function rowEl(item, i) {

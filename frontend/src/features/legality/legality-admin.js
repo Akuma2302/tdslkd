@@ -1745,9 +1745,7 @@
       }
       if (!state.data) return;
 
-      var gen = new Date(state.data.generated);
-      meta.textContent = state.loading ? "Mengemas kini…" :
-        "Data dikemas kini " + gen.toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      meta.textContent = state.loading ? "Mengemas kini…" : "";
 
       var label = el("label", "month-pick lgd-branch-pick");   // phones; wide screens use the sidebar picker
       label.appendChild(el("span", null, "Cawangan"));

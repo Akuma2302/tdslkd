@@ -509,8 +509,6 @@
     cols().forEach(function (c, j) { if (!used[j] && c.kind !== "id" && c.kind !== "stamp" && String(row.w[j] || "").trim()) rest.push(j); });
     if (rest.length) section({ title: "Lain-lain", icon: "lagi" }).body.appendChild(pairs(row, rest));
 
-    var stamp = stampText(row);
-    if (stamp) root.appendChild(el("p", "pj-stamp", stamp));
     root.appendChild(withIcon(button("pj-edit-big", "Edit Maklumat", function () { openEditor(row, false); }), "panduan"));
   }
   function section(p) {
@@ -534,14 +532,6 @@
       dl.appendChild(el("dd", v ? null : "is-empty", v || "–"));
     });
     return dl;
-  }
-  function stampText(row) {
-    var whoJ = -1, whenJ = -1;
-    cols().forEach(function (c, j) { if (c.kind === "stamp") { if (/oleh/i.test(c.label)) whoJ = j; else whenJ = j; } });
-    if (row.r == null || !(row.v[whoJ] || row.v[whenJ])) return "";
-    var when = row.v[whenJ] ? new Date(row.v[whenJ]) : null;
-    return "Dikemas kini" + (row.v[whoJ] ? " oleh " + row.v[whoJ] : "") +
-      (when && !isNaN(when) ? " · " + when.toLocaleString("ms-MY", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
   }
 
   // ---------- Edit pop-up ----------
@@ -762,8 +752,6 @@
     });
     if (restIdx.length) part("Lain-lain", "lagi", restIdx, rest, {});
 
-    var stamp = stampText(row);
-    if (stamp) form.appendChild(el("p", "pj-stamp", stamp));
     if (row.r == null) {
       form.appendChild(button("link-btn lg-remove", "Buang mutarobbi baru ini", function () {
         state.rows.splice(state.rows.indexOf(row), 1);
