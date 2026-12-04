@@ -2378,7 +2378,9 @@ select.yc-hidden { display: none !important; }
 .pj-multi-groups { display: grid; gap: 0.75rem; }
 .pj-multi-group { display: grid; gap: 0.35rem; }
 .pj-multi-title { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.pj-multi-groups .yc-chip { min-height: 36px; padding: 0 0.75rem; font-size: 0.82rem; font-weight: 500; }
+/* equal columns, centred text, so the rows line up */
+.pj-multi-groups .yc-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+.pj-multi-groups .yc-chip { min-height: 40px; padding: 0 0.3rem; font-size: 0.8rem; font-weight: 500; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .pj-multi-groups .yc-chip.is-on { font-weight: 700; }
 .pj-private { margin-top: 0.2rem; }
 .pj-private > summary.ym-sec { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
