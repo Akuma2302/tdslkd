@@ -513,7 +513,23 @@
     lead.textContent = shown.length + " program" + (r ? " · " + (r[0] === r[1] ? dayText(r[0]) : dayText(r[0], r[1])) : "");
 
     if (!data) { root.appendChild(el("p", "hm-board-empty", loadFailed ? "Tidak dapat memuatkan program. Cuba muat semula halaman." : "Memuatkan…")); return; }
-    if (!shown.length) { root.appendChild(el("p", "hm-board-empty", "Tiada program untuk tempoh ini.")); return; }
+    if (!shown.length) {
+      // say why it is empty; when a period filter hides everything, offer to show all (Hantar program is the card above)
+      var empty = el("div", "hm-board-empty");
+      empty.appendChild(el("p", null, all.length ? "Tiada program untuk tempoh ini." : "Belum ada program akan datang."));
+      if (all.length) {
+        var seeAll = el("button", "lg-add-btn", "Lihat semua program");
+        seeAll.type = "button";
+        seeAll.addEventListener("click", function () {
+          filter = "semua";
+          try { sessionStorage.setItem("hm:filter", filter); } catch (e) {}
+          drawAll();
+        });
+        empty.appendChild(seeAll);
+      }
+      root.appendChild(empty);
+      return;
+    }
     // Grouped by the month the programme starts in
     var lastKey = "";
     var list = null;

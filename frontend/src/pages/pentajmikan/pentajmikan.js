@@ -149,9 +149,15 @@
     if (cawChanged || !state.data) return load();
     draw();
   }
+  function leaveAsk() {
+    return window.YoshModal.confirm({ title: "Tinggalkan tanpa simpan?", text: "Ada perubahan yang belum disimpan. Ia akan hilang jika anda keluar.",
+                                      ok: "Tinggalkan", cancel: "Teruskan edit", danger: true });
+  }
   function go(hash) {
-    if (state.dirty && !confirm("Ada perubahan yang belum disimpan. Tinggalkan halaman ini?")) return;
-    state.dirty = false;
+    if (state.dirty) {
+      leaveAsk().then(function (yes) { if (yes) { state.dirty = false; location.hash = hash; } });
+      return;
+    }
     location.hash = hash;
   }
   window.addEventListener("hashchange", route);
@@ -321,7 +327,15 @@
         list.appendChild(r); shown++;
       });
       if (other && !q) list.appendChild(row(OTHER, "Sekolah lain", "Nama sekolah tiada dalam senarai " + cawName(caw), other));
-      if (!names.length) list.appendChild(el("p", "lg-empty", "Belum ada sekolah dalam Senarai Sekolah " + cawName(caw) + "."));
+      if (!names.length) {
+        // no school yet: point to where schools are added
+        var none = el("div", "lg-empty pj-empty-cta");
+        none.appendChild(el("p", null, "Belum ada sekolah untuk " + cawName(caw) + ". Tambah sekolah di tab Sekolah dahulu."));
+        var toSch = el("a", "lg-add-btn", "+ Tambah sekolah");
+        toSch.href = "/legality/database#/" + encodeURIComponent(caw);
+        none.appendChild(toSch);
+        list.appendChild(none);
+      }
       else if (q && !shown) list.appendChild(el("p", "lg-empty", "Tiada sekolah sepadan."));
     }
     search.addEventListener("input", fill);
@@ -807,11 +821,15 @@
       }));
     } else {
       form.appendChild(button("link-btn lg-remove", "Padam mutarobbi ini", function () {
-        if (!confirm("Padam " + (val(row, "NAMA MT") || "mutarobbi ini") + " dari sheet " + state.cawangan + "? Ini tidak boleh dibatalkan.")) return;
-        var idJ = -1;
-        cols().forEach(function (c, j) { if (c.kind === "id") idJ = j; });
-        modal.close();
-        send({ del: [{ r: row.r, id: idJ > -1 ? row.v[idJ] : "" }] }, "Mutarobbi dipadam.", true);
+        var who = val(row, "NAMA MT") || "mutarobbi ini";
+        window.YoshModal.confirm({ title: "Padam " + who + "?", text: "Rekod ini dibuang terus dan tidak boleh dipulihkan.",
+                                   ok: "Padam", cancel: "Batal", danger: true }).then(function (yes) {
+          if (!yes) return;
+          var idJ = -1;
+          cols().forEach(function (c, j) { if (c.kind === "id") idJ = j; });
+          modal.close();
+          send({ del: [{ r: row.r, id: idJ > -1 ? row.v[idJ] : "" }] }, "Mutarobbi dipadam.", true);
+        });
       }));
     }
     var nm = val(row, "NAMA MT");

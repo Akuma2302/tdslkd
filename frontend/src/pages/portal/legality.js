@@ -325,12 +325,18 @@
     return showSchool();
   }
 
+  function leaveAsk() {
+    return window.YoshModal.confirm({ title: "Tinggalkan tanpa simpan?", text: "Ada perubahan yang belum disimpan. Ia akan hilang jika anda keluar.",
+                                      ok: "Tinggalkan", cancel: "Teruskan edit", danger: true });
+  }
   function go(hash) {
     // within the same school (menu ↔ a part) nothing is left behind: just move
     var t = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent).filter(String);
     if (state.school && t[0] === state.cawangan && t[1] === state.sekolah && document.getElementById("sc-head")) { location.hash = hash; return; }
-    if (anyDirty() && !confirm("Ada perubahan yang belum disimpan. Tinggalkan halaman ini?")) return;
-    state.dirty = {};
+    if (anyDirty()) {
+      leaveAsk().then(function (yes) { if (yes) { state.dirty = {}; location.hash = hash; } });
+      return;
+    }
     location.hash = hash;
   }
 
@@ -749,9 +755,13 @@
     var undo = button("lg-savebar-undo", "Buang", function () {
       var keys = dirtyKeys();
       if (!keys.length) return;
-      if (!window.confirm("Buang perubahan yang belum disimpan (" + keys.map(function (k) { return SAVE_LABELS[k] || k; }).join(", ") + ")?")) return;
-      state.dirty = {};
-      showSchool();
+      window.YoshModal.confirm({ title: "Buang perubahan?",
+        text: "Perubahan yang belum disimpan dalam " + keys.map(function (k) { return SAVE_LABELS[k] || k; }).join(", ") + " akan hilang.",
+        ok: "Buang perubahan", cancel: "Teruskan edit", danger: true }).then(function (yes) {
+        if (!yes) return;
+        state.dirty = {};
+        showSchool();
+      });
     });
     var all = button("lg-savebar-save", "Simpan semua", function () {
       dirtyKeys().forEach(function (k) {

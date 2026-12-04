@@ -58,9 +58,15 @@
     if (!state.cawangan) return showCawangan();
     showList();
   }
+  function leaveAsk() {
+    return window.YoshModal.confirm({ title: "Tinggalkan tanpa simpan?", text: "Ada perubahan yang belum disimpan. Ia akan hilang jika anda keluar.",
+                                      ok: "Tinggalkan", cancel: "Teruskan edit", danger: true });
+  }
   function go(hash) {
-    if (state.dirty && !confirm("Ada perubahan yang belum disimpan. Tinggalkan halaman ini?")) return;
-    state.dirty = false;
+    if (state.dirty) {
+      leaveAsk().then(function (yes) { if (yes) { state.dirty = false; location.hash = hash; } });
+      return;
+    }
     location.hash = hash;
   }
   window.addEventListener("hashchange", route);

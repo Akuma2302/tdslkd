@@ -44,11 +44,11 @@
     panel.appendChild(body);
 
     var foot = el("div", "ym-foot");
-    var close = el("button", "ym-btn", "Tutup");
+    var close = el("button", "ym-btn", opts.closeLabel || "Tutup");
     close.type = "button";
     foot.appendChild(close);
     (opts.actions || []).forEach(function (a) {
-      var b = el("button", "ym-btn" + (a.primary ? " is-primary" : ""), a.label);
+      var b = el("button", "ym-btn" + (a.primary ? " is-primary" : "") + (a.danger ? " is-danger" : ""), a.label);
       b.type = "button";
       b.addEventListener("click", function () { a.onClick(api, b); });
       foot.appendChild(b);
@@ -70,7 +70,9 @@
     // Clicking the dimmed area outside the panel closes it.
     dlg.addEventListener("click", function (e) { if (e.target === dlg) api.close(); });
     dlg.addEventListener("close", function () {
-      document.documentElement.classList.remove("ym-lock");
+      // a confirm can sit on top of an editor: keep the page locked while another pop-up is still open
+      var others = Array.prototype.some.call(document.querySelectorAll("dialog.ym"), function (d) { return d !== dlg && d.open; });
+      if (!others) document.documentElement.classList.remove("ym-lock");
       dlg.remove();
       if (opts.onClose) opts.onClose();
     });
@@ -87,5 +89,24 @@
     return api;
   }
 
-  window.YoshModal = { open: open };
+  // A yes/no question with Malay buttons, in place of the browser's confirm() (which shows "OK / Cancel").
+  //   YoshModal.confirm({ title: "Padam Zafran?", text: "…", ok: "Padam", cancel: "Batal", danger: true })
+  //     .then(function (yes) { if (yes) … });
+  // Esc, the ✕, the dimmed area and the cancel button all answer no.
+  function confirm(o) {
+    o = o || {};
+    return new Promise(function (resolve) {
+      var yes = false;
+      var body = el("p", "ym-confirm-text", o.text || "");
+      var m = open({
+        title: o.title || "", body: body, closeLabel: o.cancel || "Batal",
+        actions: [{ label: o.ok || "Ya", primary: true, danger: !!o.danger, onClick: function (api) { yes = true; api.close(); } }],
+        onClose: function () { resolve(yes); }
+      });
+      m.el.classList.add("ym-confirm");
+      if (!o.text) body.hidden = true;
+    });
+  }
+
+  window.YoshModal = { open: open, confirm: confirm };
 })();

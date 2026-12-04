@@ -371,7 +371,11 @@
         drawList();
         return;
       }
-      if (!window.confirm("Padam item " + (i + 1) + " (" + (item._orig.tindakan || "tanpa tindakan") + ") daripada MOM? Ini tidak boleh dibatalkan.")) return;
+      window.YoshModal.confirm({ title: "Padam item " + (i + 1) + "?",
+        text: (item._orig.tindakan ? "“" + item._orig.tindakan + "” akan" : "Item ini akan") + " dibuang daripada MOM dan tidak boleh dipulihkan.",
+        ok: "Padam", cancel: "Batal", danger: true }).then(function (yes) { if (yes) deleteNow(item); });
+    }
+    function deleteNow(item) {
       Api.post({ action: "deleteMomItem", id: item.id, old: clean(item._orig) })
         .then(function () {
           state.items.splice(state.items.indexOf(item), 1);
