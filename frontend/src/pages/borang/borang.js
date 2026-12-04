@@ -114,6 +114,7 @@
     bSelect.addEventListener("change", function () { fillNames(); changed(); });
     nSelect.addEventListener("change", changed);
     form.appendChild(who);
+    autoWho(who, bSelect, nSelect, fillNames, bField.box, nField.box);
 
     // ---- Questions ----
     var qCard = el("section", "borang-card");
@@ -215,6 +216,51 @@
           submit.textContent = "Hantar laporan";
         });
     });
+  }
+
+  // Signed in to the portal: take the cawangan and name from the member's Profil (Murabbi Sekolah school,
+  // Nama singkatan / first word of Nama penuh) and show them as one line instead of the two dropdowns.
+  // No match in this cawangan's murabbi list: the dropdowns stay, with a note why.
+  function autoWho(card, bSelect, nSelect, fillNames, bBox, nBox) {
+    var Api = window.LegalityApi, me = {};
+    try { me = JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) {}
+    if (!Api || !Api.getKod || !Api.getKod() || !Api.fresh || !me.email) return;
+    var applied = false;
+    function key(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+    Api.fresh({ action: "profile", email: me.email }, function (d) {
+      if (applied || !d) return;
+      var schools = (d.schools || []).filter(function (s) { return s.tugas === "Murabbi Sekolah"; });
+      var want = (new URLSearchParams(location.search).get("cawangan") || "").toUpperCase();
+      var caws = schools.map(function (s) { return String(s.cawangan || "").toUpperCase(); });
+      var caw = caws.indexOf(want) > -1 ? want : caws[0] || want;
+      var people = cfg.murabbi.filter(function (p) { return p.cawangan === caw; });
+      var tries = [d.namaSingkatan, String(d.namaPenuh || "").split(/\s+/)[0], d.namaPenuh].map(key).filter(String);
+      var hit = null;
+      tries.some(function (t) {
+        var m = people.filter(function (p) { return key(p.nama) === t; });
+        if (m.length === 1) hit = m[0];
+        return !!hit;
+      });
+      if (!caw || !people.length) return;
+      applied = true;
+      if (!hit) {
+        var hint = nBox.querySelector(".borang-hint");
+        if (hint) hint.textContent = "Nama dalam Profil anda" + (d.namaSingkatan ? " (" + d.namaSingkatan + ")" : "") +
+          " tiada dalam senarai murabbi " + caw + ". Pilih nama anda, atau hubungi pentadbir Unit Murabbi.";
+        return;
+      }
+      bSelect.value = caw; fillNames(); nSelect.value = hit.nama;
+      bSelect.dispatchEvent(new Event("change")); nSelect.value = hit.nama; nSelect.dispatchEvent(new Event("change"));
+      bBox.hidden = true; nBox.hidden = true;
+      var line = el("div", "borang-field borang-me");
+      line.appendChild(el("p", "borang-me-name", hit.nama + " · " + caw));
+      line.appendChild(el("p", "borang-hint", "Daripada akaun Yosh Junior anda (" + me.email + ")."));
+      var other = el("button", "link-btn", "Bukan anda? Pilih nama lain");
+      other.type = "button";
+      other.addEventListener("click", function () { line.remove(); bBox.hidden = false; nBox.hidden = false; nSelect.focus(); });
+      line.appendChild(other);
+      card.insertBefore(line, bBox);
+    }).catch(function () {});
   }
 
   function done(d) {
