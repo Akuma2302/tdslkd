@@ -2068,6 +2068,7 @@ th.lgd-view-th { padding-bottom: 0.5rem; }
    App-style user portal (Utama, Sekolah, school page with tabs, Alumni). Shell: chrome.css · portalNav.js
    =================================================================================================== */
 .app-page { padding-top: 1.25rem; }
+.in-portal .borang-head .borang-logo { display: none; }   /* Borang inside the portal: the top bar has the logo/title */
 .app-page > .borang-head:has(.lg-crumbs) { display: none; }   /* the top bar shows the title and ← */
 .app-h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(1.6rem, 6vw, 2rem); letter-spacing: -0.02em; line-height: 1.1; }
 .app-lead { margin: 0.3rem 0 1.1rem; color: var(--muted); font-size: 0.92rem; }

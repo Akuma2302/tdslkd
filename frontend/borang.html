@@ -34,6 +34,35 @@
   </main>
 
   <script src="/src/config/config.js"></script>
+  <script>
+    // Opened by a member signed in to the portal (from the Utama card): show the portal's top bar with ← and
+    // the bottom tabs, so the form feels like part of the app. Without a portal login (a link shared on
+    // WhatsApp) the page stays a plain standalone form.
+    (function () {
+      var on = false;
+      try { on = !!sessionStorage.getItem("legality:kod"); } catch (e) {}
+      if (!on) return;
+      var b = document.body;
+      b.setAttribute("data-gate", "user");
+      b.setAttribute("data-tab", "utama");
+      b.classList.add("in-portal");
+      var nav = document.createElement("header");
+      nav.className = "site-nav";
+      nav.id = "siteNav";
+      b.insertBefore(nav, document.querySelector("main.borang"));
+      document.querySelector("main.borang").classList.add("app-page");
+      ["/src/services/legalityApi.js", "/src/components/gate.js", "/src/layout/appShell.js"].forEach(function (src) {
+        document.write('<script src="' + src + '"><\/script>');
+      });
+    })();
+  </script>
+  <script>
+    if (window.YoshShell) window.YoshShell.setTitle("Laporan murabbi", function () {
+      var fromHere = false;
+      try { fromHere = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+      if (fromHere && history.length > 1) history.back(); else location.href = "/";
+    });
+  </script>
   <script src="/src/pages/borang/borang.js"></script>
 </body>
 </html>
