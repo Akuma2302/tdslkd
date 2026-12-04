@@ -28,6 +28,27 @@
   ];
   var WIDE = ["NAMA MT", "NAMA M", "NAMA SEKOLAH", "END UP"];
   var HALF = ["FORM", "GENDER"];   // side by side as one row of chips
+  // multi-choice columns shown in labelled rows (values as norm() gives them; anything else goes under "Lain-lain")
+  var MULTI_GROUPS = {
+    "PENGLIBATAN DALAM SEKOLAH": [
+      { title: "Sukan", items: ["RAGBI", "BASKETNETBALL", "BOLASEPAK", "FUTSAL", "HOKI"] },
+      { title: "Aktiviti", items: ["KAWAD", "DEBAT", "PIDATO", "OLYMPIAD", "PKBM", "POLIS", "KRS", "ROKET"] },
+      { title: "Peringkat", items: ["SEKOLAH", "ZON", "KEBANGSAAN", "ANTARABANGSA"] },
+      { title: "Status", items: ["TIADA", "BELUMTANYA"] }
+    ]
+  };
+  var ALONE = ["TIADA", "BELUMTANYA"];   // picking one of these clears the others
+  var ACRONYM = /^(KRS|PKBM|SBP|SBPI|SBT|MRSM|SMK|SMKA|SAM|SMA|IKH|AKH)$/;
+  // "BOLA SEPAK" → "Bola sepak", keeping acronyms such as PKBM (the sheet still gets the value as it is)
+  function chipText(v) {
+    var s = String(v);
+    if (s !== s.toUpperCase()) return s;
+    return s.split(/(\s+|\/)/).map(function (w, i) {
+      if (ACRONYM.test(w)) return w;
+      var lw = w.toLowerCase();
+      return i === 0 ? lw.charAt(0).toUpperCase() + lw.slice(1) : lw;
+    }).join("");
+  }
   var NICE = { "NAMA MT": "Nama", "NAMA M": "Nama murabbi", "NO TELEFON": "No. telefon", "TIMEFRAME": "Tarikh mula dibina",
                "PENGLIBATAN DALAM SEKOLAH": "Penglibatan", "PERSONAL TOUCH ('JAMAIE)": "Personal touch (jama'ie)",
                "PERSONAL TOUCH (PERSONAL)": "Personal touch (personal)", "NO IBU": "No. ibu", "NO BAPA": "No. bapa" };
@@ -626,7 +647,7 @@
     var id = "pj-f" + j;
     var label = el("label", "lg-label", nice(col.label));
     label.htmlFor = id;
-    box.appendChild(label);
+    if (!MULTI_GROUPS[col.label]) box.appendChild(label);   // grouped chips: the part's title already names it
     var input;
     if (col.label === "NAMA M") {
       input = murabbiField(row, j, ch);
@@ -646,24 +667,50 @@
       input.addEventListener("change", function () { row.w[j] = input.value; ch(); });
     } else if (col.kind === "multi") {
       // several choices, kept in the sheet as "A, B"
-      input = el("div", "yc-chips pj-multi");
+      // Penglibatan is split into small labelled rows; "Tiada" / "Belum tanya" stand alone and clear the rest
+      input = el("div", "pj-multi-groups");
       input.setAttribute("role", "group");
       input.setAttribute("aria-label", nice(col.label));
       var picked = String(row.w[j] || "").split(/\s*,\s*/).filter(Boolean);
       var all = col.options.slice();
       picked.forEach(function (p) { if (all.indexOf(p) < 0) all.push(p); });
-      all.forEach(function (o) {
-        var c = button("yc-chip" + (picked.indexOf(o) > -1 ? " is-on" : ""), o, function () {
+      var groups = MULTI_GROUPS[col.label] || [];
+      var chipOf = {};
+      function paint() {
+        all.forEach(function (o) {
+          var on = picked.indexOf(o) > -1;
+          chipOf[o].classList.toggle("is-on", on);
+          chipOf[o].setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      }
+      function chip(o) {
+        var c = button("yc-chip", chipText(o), function () {
           var at = picked.indexOf(o);
-          if (at > -1) picked.splice(at, 1); else picked.push(o);
-          c.classList.toggle("is-on", at < 0);
-          c.setAttribute("aria-pressed", at < 0 ? "true" : "false");
+          if (at > -1) picked.splice(at, 1);
+          else if (ALONE.indexOf(norm(o)) > -1) picked = [o];
+          else { picked = picked.filter(function (p) { return ALONE.indexOf(norm(p)) < 0; }); picked.push(o); }
+          paint();
           row.w[j] = all.filter(function (x) { return picked.indexOf(x) > -1; }).join(", ");
           ch();
         });
-        c.setAttribute("aria-pressed", picked.indexOf(o) > -1 ? "true" : "false");
-        input.appendChild(c);
+        chipOf[o] = c;
+        return c;
+      }
+      var placed = {};
+      groups.concat([{ title: groups.length ? "Lain-lain" : "", items: null }]).forEach(function (g) {
+        var items = all.filter(function (o) {
+          if (placed[o]) return false;
+          return !g.items || g.items.indexOf(norm(o)) > -1;
+        });
+        if (!items.length) return;
+        var row1 = el("div", "pj-multi-group");
+        if (g.title) row1.appendChild(el("span", "pj-multi-title", g.title));
+        var box1 = el("div", "yc-chips pj-multi");
+        items.forEach(function (o) { placed[o] = true; box1.appendChild(chip(o)); });
+        row1.appendChild(box1);
+        input.appendChild(row1);
       });
+      paint();
     } else if (col.kind === "long") {
       input = el("textarea", "borang-input");
       input.rows = 3;
