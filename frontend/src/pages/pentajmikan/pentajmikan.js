@@ -18,17 +18,17 @@
 
   // Parts of the profile and the Edit pop-up, by column title (anything not listed goes to "Lain-lain").
   var PARTS = [
-    { key: "asas", title: "Maklumat Asas", icon: "cikgu", cols: ["NAMA MT", "NAMA M", "FORM", "GENDER", "NO TELEFON", "TIMEFRAME"] },
+    { key: "asas", title: "Maklumat Asas", icon: "mutarobbi", open: true, cols: ["NAMA MT", "NAMA M", "FORM", "GENDER", "NO TELEFON", "TIMEFRAME"] },
     { key: "sekolah", title: "Sekolah", icon: "sekolah", cols: ["NAMA SEKOLAH", "JENIS SEKOLAH", "JENIS PENTAJMIKAN"] },
     { key: "pelajar", title: "Maklumat Pelajar", icon: "pin", cols: ["NEGERI", "DAERAH", "JAWATAN"] },
     { key: "libat", title: "Penglibatan", icon: "alumni", cols: ["PENGLIBATAN DALAM SEKOLAH"] },
     { key: "keluarga", title: "Keluarga (ibu bapa)", icon: "profil", cols: ["NAMA IBU", "NAMA BAPA", "NO IBU", "NO BAPA", "PEKERJAAN IBU", "PEKERJAAN BAPA"], secret: true },
     { key: "catatan", title: "Personal touch", icon: "panduan", cols: ["PERSONAL TOUCH ('JAMAIE)", "PERSONAL TOUCH (PERSONAL)"] },
-    { key: "endup", title: "End Up", icon: "simpan", cols: ["END UP"] }
+    { key: "endup", title: "End Up", icon: "simpan", open: true, cols: ["END UP"] }
   ];
   var WIDE = ["NAMA MT", "NAMA M", "NAMA SEKOLAH", "END UP"];
   var HALF = ["FORM", "GENDER"];   // side by side as one row of chips
-  var NICE = { "NAMA MT": "Nama", "NAMA M": "Nama murabbi", "NO TELEFON": "No. telefon", "TIMEFRAME": "Timeframe",
+  var NICE = { "NAMA MT": "Nama", "NAMA M": "Nama murabbi", "NO TELEFON": "No. telefon", "TIMEFRAME": "Tarikh mula dibina",
                "PENGLIBATAN DALAM SEKOLAH": "Penglibatan", "PERSONAL TOUCH ('JAMAIE)": "Personal touch (jama'ie)",
                "PERSONAL TOUCH (PERSONAL)": "Personal touch (personal)", "NO IBU": "No. ibu", "NO BAPA": "No. bapa" };
   function nice(label) {
@@ -687,48 +687,80 @@
       input.addEventListener("input", function () { row.w[j] = input.value; ch(); });
     }
     input.id = id;
+    if (col.kind === "phone") {
+      // a format hint, and a WhatsApp button at the end once there is a number
+      input.placeholder = "01X-XXX XXXX";
+      var ph = el("div", "pj-phone");
+      var wa = el("a", "pj-phone-wa");
+      wa.target = "_blank"; wa.rel = "noopener";
+      wa.setAttribute("aria-label", "WhatsApp " + nice(col.label));
+      wa.appendChild(icon("chat"));
+      var upd = function () { var h = phoneLink(input.value); wa.hidden = !h; ph.classList.toggle("has-wa", !!h); if (h) wa.href = h; };
+      input.addEventListener("input", upd);
+      upd();
+      ph.appendChild(input);
+      ph.appendChild(wa);
+      box.appendChild(ph);
+      return box;
+    }
     box.appendChild(input);
     if (input.tagName === "SELECT" && !input.classList.contains("pf-select") && window.YoshChips) window.YoshChips(input);
     return box;
   }
 
   function openEditor(row, isNew, focusPart) {
-    var modal, focusEl = null;
+    var modal, saveBtn = null, focusEl = null, counts = [];
+    function countText(idx) {
+      var n = idx.filter(function (j) { return String(row.w[j] || "").trim(); }).length;
+      return n ? n + "/" + idx.length + " diisi" : "Belum diisi";
+    }
     function ch() {
       var nm = val(row, "NAMA MT");
       modal.setTitle(nm || (isNew ? "Mutarobbi baru" : "Edit Mutarobbi"), !nm && isNew);
       markDirty();
+      if (saveBtn) saveBtn.disabled = !state.dirty;
+      counts.forEach(function (c) { c.span.textContent = countText(c.idx); });
     }
     var form = el("div", "ym-form pj-edit");
     var used = {};
+    // Asas and End Up open; the other parts folded with how much is filled in, so the form fits on a phone
+    function part(title, iconName, idx, grid, opts) {
+      if (opts.open) {
+        var head = withIcon(el("h3", "ym-sec pj-edit-sec", title), iconName);
+        form.appendChild(head);
+        form.appendChild(grid);
+        return head;
+      }
+      var det = el("details", "pj-private");
+      var sum = el("summary", "ym-sec pj-edit-sec");
+      withIcon(sum, iconName);
+      sum.appendChild(el("span", null, title));
+      if (opts.secret) sum.appendChild(el("span", "pj-lock", "Sulit"));
+      var cnt = el("span", "pj-count", countText(idx));
+      counts.push({ span: cnt, idx: idx });
+      sum.appendChild(cnt);
+      det.appendChild(sum);
+      det.appendChild(grid);
+      if (opts.unfold) det.open = true;
+      form.appendChild(det);
+      return det;
+    }
     PARTS.forEach(function (p) {
       var idx = p.cols.map(colIndex).filter(function (j) { return j > -1; });
       if (!idx.length) return;
       idx.forEach(function (j) { used[j] = true; });
       var grid = el("div", "lg-fields");
       idx.forEach(function (j) { grid.appendChild(field(row, j, ch)); });
-      var head = withIcon(el("h3", "ym-sec pj-edit-sec", p.title), p.icon);
-      if (p.secret) {
-        // parents' details: private, folded away until needed
-        var det = el("details", "pj-private");
-        var sum = el("summary", "ym-sec pj-edit-sec");
-        withIcon(sum, p.icon);
-        sum.appendChild(el("span", null, p.title));
-        sum.appendChild(el("span", "pj-lock", "Sulit"));
-        var filledN = idx.filter(function (j) { return String(row.w[j] || "").trim(); }).length;
-        sum.appendChild(el("span", "pj-count", filledN ? filledN + "/" + idx.length + " diisi" : "Tekan untuk isi"));
-        det.appendChild(sum);
-        det.appendChild(grid);
-        form.appendChild(det);
-      } else {
-        form.appendChild(head);
-        form.appendChild(grid);
-      }
-      if (p.key === focusPart) focusEl = head;
+      var node = part(p.title, p.icon, idx, grid, { open: p.open, secret: p.secret, unfold: p.key === focusPart });
+      if (p.key === focusPart) focusEl = node;
     });
-    var rest = el("div", "lg-fields");
-    cols().forEach(function (c, j) { if (!used[j] && c.kind !== "id" && c.kind !== "stamp") rest.appendChild(field(row, j, ch)); });
-    if (rest.children.length) { form.appendChild(withIcon(el("h3", "ym-sec pj-edit-sec", "Lain-lain"), "lagi")); form.appendChild(rest); }
+    var rest = el("div", "lg-fields"), restIdx = [];
+    cols().forEach(function (c, j) {
+      if (used[j] || c.kind === "id" || c.kind === "stamp") return;
+      restIdx.push(j);
+      rest.appendChild(field(row, j, ch));
+    });
+    if (restIdx.length) part("Lain-lain", "lagi", restIdx, rest, {});
 
     var stamp = stampText(row);
     if (stamp) form.appendChild(el("p", "pj-stamp", stamp));
@@ -750,7 +782,7 @@
     var nm = val(row, "NAMA MT");
     modal = window.YoshModal.open({
       title: nm || (isNew ? "Mutarobbi baru" : "Edit Mutarobbi"), titleEmpty: !nm && isNew,
-      subtitle: [schoolTitle(state.school), cawName(state.cawangan)].join(" · "),
+      subtitle: [isNew ? "Mutarobbi baru" : "Edit mutarobbi", schoolTitle(state.school)].join(" · "),
       body: form, focusFirst: isNew,
       actions: [{ label: "Simpan", primary: true, onClick: function (m) { m.close(); } }],
       onClose: function () {
@@ -759,6 +791,10 @@
       }   // saved automatically when closed
     });
     modal.el.classList.add("pj-modal");
+    // Simpan stays grey until something changes (closing still saves, as before)
+    saveBtn = modal.el.querySelector(".ym-btn.is-primary");
+    markDirty();
+    if (saveBtn) saveBtn.disabled = !state.dirty;
     if (focusEl) setTimeout(function () { focusEl.scrollIntoView({ block: "start" }); }, 60);
   }
 
