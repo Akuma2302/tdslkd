@@ -18,7 +18,7 @@
 
   // Parts of the profile and the Edit pop-up, by column title (anything not listed goes to "Lain-lain").
   var PARTS = [
-    { key: "asas", title: "Maklumat Asas", icon: "cikgu", cols: ["NAMA MT", "NAMA M", "NO TELEFON", "FORM", "GENDER", "TIMEFRAME"] },
+    { key: "asas", title: "Maklumat Asas", icon: "cikgu", cols: ["NAMA MT", "NAMA M", "FORM", "GENDER", "NO TELEFON", "TIMEFRAME"] },
     { key: "sekolah", title: "Sekolah", icon: "sekolah", cols: ["NAMA SEKOLAH", "JENIS SEKOLAH", "JENIS PENTAJMIKAN"] },
     { key: "pelajar", title: "Maklumat Pelajar", icon: "pin", cols: ["NEGERI", "DAERAH", "JAWATAN"] },
     { key: "libat", title: "Penglibatan", icon: "alumni", cols: ["PENGLIBATAN DALAM SEKOLAH"] },
@@ -26,7 +26,8 @@
     { key: "catatan", title: "Personal touch", icon: "panduan", cols: ["PERSONAL TOUCH ('JAMAIE)", "PERSONAL TOUCH (PERSONAL)"] },
     { key: "endup", title: "End Up", icon: "simpan", cols: ["END UP"] }
   ];
-  var WIDE = ["NAMA MT", "NAMA M", "NAMA SEKOLAH", "END UP", "TIMEFRAME"];
+  var WIDE = ["NAMA MT", "NAMA M", "NAMA SEKOLAH", "END UP"];
+  var HALF = ["FORM", "GENDER"];   // side by side as one row of chips
   var NICE = { "NAMA MT": "Nama", "NAMA M": "Nama murabbi", "NO TELEFON": "No. telefon", "TIMEFRAME": "Timeframe",
                "PENGLIBATAN DALAM SEKOLAH": "Penglibatan", "PERSONAL TOUCH ('JAMAIE)": "Personal touch (jama'ie)",
                "PERSONAL TOUCH (PERSONAL)": "Personal touch (personal)", "NO IBU": "No. ibu", "NO BAPA": "No. bapa" };
@@ -569,7 +570,10 @@
       var g = document.createElement("optgroup");
       g.label = label;
       items.forEach(function (m) {
-        g.appendChild(new Option(m.nama + (m.singkatan && m.singkatan !== m.nama ? " (" + m.singkatan + ")" : ""), m.nama));
+        // the short name keeps the closed box readable on a phone; the full name stays in the tooltip
+        var o = new Option(m.singkatan || m.nama, m.nama);
+        o.title = m.nama;
+        g.appendChild(o);
       });
       sel.appendChild(g);
     }
@@ -579,6 +583,9 @@
     // a saved value may be the nama penuh or the nama singkatan of someone in the list
     var hit = list.filter(function (m) { return norm(m.nama) === norm(cur) || (m.singkatan && norm(m.singkatan) === norm(cur)); })[0];
     var typed = cur && !hit;
+    // a new mutarobbi where only one murabbi fits: pick them already
+    var only = mine.length === 1 ? mine[0] : list.length === 1 ? list[0] : null;
+    if (!cur && row.r == null && only) { hit = only; row.w[j] = only.nama; }
     sel.value = typed ? "__typed" : hit ? hit.nama : "";
     txt.value = typed ? cur : "";
     txt.hidden = !typed;
@@ -606,15 +613,26 @@
     });
     sel.value = match || cur;
     sel.addEventListener("change", function () { row.w[j] = sel.value; ch(); });
-    return sel;
+    // opened from inside this school: the pop-up header already names it, so show it as text with "Tukar"
+    var here = state.school && state.school !== ALL && state.school !== OTHER ? state.school : "";
+    if (!here || (match || cur) !== here) return sel;
+    var ro = el("div", "pj-school-ro");
+    var f = state.schools.penuh[here];
+    ro.appendChild(el("span", "pj-school-ro-name", f ? here + " · " + f : here));
+    ro.appendChild(button("link-btn pj-school-ro-btn", "Tukar", function () {
+      sel.id = ro.id;
+      ro.replaceWith(sel);
+      sel.focus();
+    }));
+    return ro;
   }
 
   function field(row, j, ch) {
     var col = cols()[j];
-    var wide = col.kind === "long" || col.kind === "multi" || WIDE.indexOf(col.label) > -1 ||
-               (col.kind === "list" && col.options.length > 2 && col.options.length <= 6);
+    var wide = HALF.indexOf(col.label) < 0 && (col.kind === "long" || col.kind === "multi" || WIDE.indexOf(col.label) > -1 ||
+               (col.kind === "list" && col.options.length > 2 && col.options.length <= 6));
     var box = el("div", "lg-field" + (wide ? " is-wide" : "") + (col.kind === "list" ? " borang-field" : "") +
-                   (col.label === "GENDER" ? " pj-gender" : ""));
+                   (HALF.indexOf(col.label) > -1 ? " pj-half-chips" : ""));
     var id = "pj-f" + j;
     var label = el("label", "lg-label", nice(col.label));
     label.htmlFor = id;
