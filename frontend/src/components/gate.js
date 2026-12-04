@@ -181,7 +181,7 @@
           unlock();
         })
         .catch(function (err) {
-          error.textContent = err.kod ? "Kod tidak sah. Cuba lagi."
+          error.textContent = err.kod ? "Kod tidak sah. Semak semula kod, atau minta kod baru daripada pentadbir."
             : "Tidak dapat menyemak kod. " + (Api.friendly ? Api.friendly(err) : (err.message || err));
           go.disabled = false; go.textContent = "Masuk";
           input.select();

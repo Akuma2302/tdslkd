@@ -30,8 +30,20 @@
   function saveDraft(d) { try { localStorage.setItem(draftKey(), JSON.stringify(d)); } catch (e) {} }
   function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
 
+  // Turn a failed request into plain Malay: no English or technical text reaches the murabbi.
+  // Malay messages from the backend (e.g. "Nama tidak dijumpai") pass through.
+  var TECH = /fetch|network|load failed|unexpected token|json|exception|undefined|null|cannot|typeerror|timed? ?out|service|lock|exceeded|script|internal|http|\b5\d\d\b/i;
+  function friendly(e) {
+    var m = String(e && typeof e === "object" ? (e.message || "") : (e || "")).trim();
+    if (window.console && console.warn) console.warn("[Borang]", e);
+    if (navigator.onLine === false || /fetch|network|load failed/i.test(m)) return "Sambungan internet terputus.";
+    if (!m || TECH.test(m)) return "Pelayan sibuk sebentar.";
+    return /[.!?]$/.test(m) ? m : m + ".";
+  }
+
   if (!API) {
-    message("Borang belum disambungkan", "Pentadbir perlu memasukkan pautan Apps Script dalam config.js. Lihat backend/apps-script/murabbi/README.md.", "warn");
+    // setup note for whoever deploys: set murabbiApi in config.js (see backend/apps-script/murabbi/README.md)
+    message("Borang belum sedia", "Hubungi pentadbir Unit Murabbi.", "warn");
     return;
   }
 
@@ -52,7 +64,7 @@
       build();
     })
     .catch(function (e) {
-      message("Borang tidak dapat dimuatkan", "Semak sambungan internet dan muat semula halaman. (" + (e.message || e) + ")", "warn");
+      message("Borang tidak dapat dimuatkan", friendly(e) + " Semak internet, kemudian muat semula halaman.", "warn");
     });
 
   function build() {
@@ -196,7 +208,7 @@
         })
         .catch(function (err) {
           status.hidden = false;
-          status.textContent = "Laporan belum dihantar: " + (err.message || err) + " Jawapan anda masih ada, cuba hantar semula.";
+          status.textContent = "Laporan belum dihantar. " + friendly(err) + " Jawapan anda masih ada, cuba hantar semula.";
           submit.disabled = false;
           submit.textContent = "Hantar laporan";
         });
