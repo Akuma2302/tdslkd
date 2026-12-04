@@ -134,7 +134,7 @@
     }).catch(function () { mineFailed = true; if (!mine && location.hash !== "#program") draw(); });
   }
   var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
-  var TODO_ICON = { semasa: "panduan", mingguan: "minggu", planning: "rancangan", peluang: "pin", pic: "profil" };
+  var TODO_ICON = { semasa: "panduan", mingguan: "minggu", planning: "rancangan", peluang: "pin", pic: "pr" };
   function schoolHref(s, part) {
     return "/legality/database#/" + encodeURIComponent(s.cawangan) + "/" + encodeURIComponent(s.sekolah) + (part ? "/" + encodeURIComponent(part) : "");
   }
@@ -171,7 +171,8 @@
         href: stale ? schoolHref(stale, "semasa") : "/legality/database" },
       { label: "CRM", n: String(crmP), sub: crmA + " aktif", tone: "", icon: "cikgu",
         href: sch.length === 1 ? schoolHref(sch[0], "crm") : "#hm-schools" },
-      { label: "Mutarobbi", n: mt ? String(mt.total) : "–", sub: mt ? "Aktif " + (mt.endUp.Aktif || 0) : "bukan murabbi", tone: "", icon: "mutarobbi",
+      { label: "Mutarobbi", n: !mt ? "–" : mt.total ? String(mt.total) : "Belum ada",
+        sub: !mt ? "bukan murabbi" : mt.total ? "Aktif " + (mt.endUp.Aktif || 0) : "Tambah →", tone: "", icon: "mutarobbi",
         href: firstM ? "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.sekolah) : "/pentajmikan" }
     ];
     var grid = el("section", "hm-dash");

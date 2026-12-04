@@ -425,7 +425,7 @@
 }
 .pg .level-grid-2 { grid-template-columns: 1fr 1fr; }
 .pg .level-grid-2 .level-box strong { font-size: 1.35rem; text-transform: uppercase; letter-spacing: .02em; }
-.pg .legend-hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: #666; margin-left: .3rem; }
+.pg .legend-hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: #9a9a9a; margin-left: .3rem; }
 .pg .schedule .field-error { margin: -.5rem 0 1rem; }
 .pg .duration {
   display: inline-flex; align-items: center; gap: .5rem; margin: -.2rem 0 1.1rem;
@@ -462,7 +462,7 @@
   color: var(--text); font: inherit; color-scheme: dark;
   transition: border-color .2s, box-shadow .2s;
 }
-.pg input::placeholder { color: #5f5f5f; }
+.pg input::placeholder { color: #8a8a8a; }
 .pg input:focus,
 .pg select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 195, 0, .18); }
 .pg .error,

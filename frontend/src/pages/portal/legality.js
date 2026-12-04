@@ -732,7 +732,7 @@
   }
 
   // ---------- School page parts (folding cards, one icon each) ----------
-  var SEC_ICON = { semasa: "panduan", mingguan: "minggu", progress: "simpan", pic: "profil", crm: "cikgu", alumni: "alumni",
+  var SEC_ICON = { semasa: "panduan", mingguan: "minggu", progress: "simpan", pic: "pr", crm: "cikgu", alumni: "alumni",
                    planning: "rancangan", analisa: "cari", program: "hantar", modul: "panduan", peluang: "pin" };
 
   // ---------- Floating save bar: shown while any part has unsaved changes ----------
