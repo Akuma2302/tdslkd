@@ -23,7 +23,9 @@ function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || "data";
   try {
     if (action === "config") return json(formConfig());
-    if (action === "data") return json(allData());
+    // All answers and names: only for the admin dashboard, which sends the admin code as kod.
+    // Set it once in Project Settings -> Script properties: DATA_KEY = the admin access code.
+    if (action === "data") return json(dataKeyOk(e) ? allData() : { error: "KOD_SALAH" });
     return json({ error: "Tindakan tidak dikenali: " + action });
   } catch (err) {
     return json({ error: String(err && err.message || err) });
@@ -41,6 +43,12 @@ function doPost(e) {
   } finally {
     try { lock.releaseLock(); } catch (x) {}
   }
+}
+
+function dataKeyOk(e) {
+  var want = text(PropertiesService.getScriptProperties().getProperty("DATA_KEY"));
+  var got = text(e && e.parameter && e.parameter.kod);
+  return want !== "" && got === want;
 }
 
 function json(o) {

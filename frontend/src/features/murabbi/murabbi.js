@@ -90,15 +90,21 @@
     window.dispatchEvent(new Event("yosh:unitdata"));
   }
 
-  if (API) {
-    fetch(API + (API.indexOf("?") < 0 ? "?" : "&") + "action=data")
+  // The answers are locked with the admin code (DATA_KEY in the Murabbi script), so wait for the login.
+  function load() {
+    var kod = (window.LegalityApi && window.LegalityApi.getKod()) || "";
+    fetch(API + (API.indexOf("?") < 0 ? "?" : "&") + "action=data&kod=" + encodeURIComponent(kod))
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d.error === "KOD_SALAH") throw new Error("Data Borang Murabbi dikunci: kod admin tidak sama dengan DATA_KEY dalam skrip Murabbi. Minta pentadbir kemas kini.");
         if (d.error) throw new Error(d.error);
         setMonths(d.months);
       })
       .catch(function (e) { state.error = YoshErr(e); })
       .then(function () { state.loading = false; changed(); });
+  }
+  if (API) {
+    if (window.YoshGate) window.YoshGate.ready(load); else load();
   }
 
   // ---------- Helpers ----------

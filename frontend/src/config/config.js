@@ -1,6 +1,6 @@
 // Site settings.
-// murabbiApi: the Google Apps Script web app URL (ends in /exec). Leave empty until it is deployed;
-// the form then shows "belum disambungkan" and the dashboard shows only the imported months.
+// murabbiApi: the Borang Murabbi Apps Script web app URL (ends in /exec), project "Borang Murabbi API (NGO)". Empty =
+// the form shows "belum sedia" and the dashboard shows only the imported months.
 // Setup steps: backend/apps-script/murabbi/README.md
 // legalityApi: the Unit Legality Apps Script web app URL (ends in /exec), used by the user portal (index.html).
 // Setup steps: backend/apps-script/legality/README.md
@@ -9,6 +9,6 @@
 window.YOSH_CONFIG = {
   googleClientId: "956333143111-une2j6f71jc6qf1fmf71te8jcnmiotdl.apps.googleusercontent.com",
   googleDomain: "yoshleader.com",
-  murabbiApi: "",
+  murabbiApi: "https://script.google.com/macros/s/AKfycbxM5AXYS9NbQJj2sywAtG8ujptlbnven9oON3n1WymslLRpdU_5k73Z0JzekkXUeSEtRg/exec",
   legalityApi: "https://script.google.com/macros/s/AKfycbw2jxiYTQ0bu0C1c9-EvOQh7BW8SgD5fP3tjFjxu-UcWeBCuykc3pZeu4e3F1S86UH3iw/exec"
 };

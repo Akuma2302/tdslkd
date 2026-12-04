@@ -31,6 +31,8 @@ Add new murabbi as new rows at any time.
    window.YOSH_CONFIG = { murabbiApi: "https://script.google.com/macros/s/…/exec" };
    ```
 
+5. **Lock the answers:** in Apps Script open **Project Settings → Script properties → Add script property**: name `DATA_KEY`, value = the **admin access code** (the one used for `/admin`). The form itself stays open to everyone, but the full answers (`action=data`) are only returned to the admin dashboard, which sends that code. If the admin code changes, change `DATA_KEY` too.
+
 Whenever you change `Code.gs` later, use **Deploy → Manage deployments → Edit → New version** so the same URL keeps working.
 
 ## 4. Each month
@@ -71,4 +73,4 @@ The dashboard follows whatever questions each month has. Old months keep their o
 
 - Each murabbi's **latest** submission for a month is used; earlier ones stay in the Jawapan tab but are not counted.
 - Answers are saved in the **Jawapan** tab, one column per question code. Don't rename the codes in that header row.
-- The published web app and the dashboard can be opened by anyone with the link, so all names and answers are visible to them.
+- The form (`action=config` and sending answers) is open to anyone with the link, so the murabbi list (cawangan + nama) is visible to them. The answers themselves are only returned with `DATA_KEY`.
