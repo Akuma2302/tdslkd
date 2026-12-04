@@ -133,6 +133,40 @@
       if (location.hash !== "#program") draw();
     }).catch(function () { mineFailed = true; if (!mine && location.hash !== "#program") draw(); });
   }
+  // Borang Laporan Usaha Murabbi: which month is open (public action=config of the Murabbi script),
+  // kept for this session so Utama does not ask every time.
+  var borang = null;
+  function loadBorang() {
+    var api = String((window.YOSH_CONFIG || {}).murabbiApi || "").trim();
+    if (!api) return;
+    try { borang = JSON.parse(sessionStorage.getItem("hm:borang") || "null"); } catch (e) {}
+    if (borang) return;
+    fetch(api + (api.indexOf("?") < 0 ? "?" : "&") + "action=config")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) return;
+        borang = { open: !!d.open, month: d.month || "", monthLabel: d.monthLabel || "" };
+        try { sessionStorage.setItem("hm:borang", JSON.stringify(borang)); } catch (e) {}
+        if (location.hash !== "#program") draw();
+      })
+      .catch(function () {});
+  }
+  // A card for members who are Murabbi Sekolah while the form is open; quieter once this browser has sent it.
+  function drawBorang() {
+    if (!me().email || !mine || !borang || !borang.open) return;
+    var mS = (mine.schools || []).filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
+    if (!mS) return;
+    var sent = false;
+    try { sent = !!localStorage.getItem("borangMurabbi:sent:" + borang.month); } catch (e) {}
+    var a = link("hm-send hm-borang" + (sent ? " is-done" : ""), "/borang?cawangan=" + encodeURIComponent(mS.cawangan));
+    var ic = el("span", "hm-send-ic"); ic.appendChild(icon(sent ? "simpan" : "panduan")); a.appendChild(ic);
+    var t = el("span", "hm-send-text");
+    t.appendChild(el("span", "hm-send-title", "Laporan Usaha Murabbi · " + borang.monthLabel));
+    t.appendChild(el("span", "hm-send-sub", sent ? "Dah dihantar. Tekan untuk hantar semula jika perlu." : "Belum dihantar. Isi laporan bulan ini."));
+    a.appendChild(t);
+    a.appendChild(icon("chevron"));
+    root.appendChild(a);
+  }
   var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
   var TODO_ICON = { semasa: "panduan", mingguan: "minggu", planning: "rancangan", peluang: "pin", pic: "pr" };
   // the server's task text, in the portal's current wording (the sheet's own section names stay as they are)
@@ -391,6 +425,7 @@
 
     // Ringkasan saya: four numbers (Tugas · Hari progress · CRM · Mutarobbi)
     drawDash();
+    drawBorang();
 
     // Tindakan pantas (what the old yellow + did, and more): each goes straight to the member's own school when
     // their Profil says which one; otherwise to the list to choose from.
@@ -578,6 +613,6 @@
       job().catch(function () {}).then(function () { setTimeout(next, 300); });
     })();
   }
-  function loadAll() { loadData(); loadMine(); setTimeout(prefetch, 2500); }
+  function loadAll() { loadData(); loadMine(); loadBorang(); setTimeout(prefetch, 2500); }
   if (window.YoshGate) window.YoshGate.ready(loadAll); else loadAll();
 })();

@@ -106,7 +106,9 @@
         .forEach(function (n) { nSelect.appendChild(option(n, n)); });
       nSelect.disabled = !bSelect.value;
     }
-    bSelect.value = branches.indexOf(draft.cawangan) > -1 ? draft.cawangan : "";
+    // From the portal's Utama card: /borang?cawangan=TENGAH picks the member's cawangan (a saved draft wins)
+    var fromLink = (new URLSearchParams(location.search).get("cawangan") || "").toUpperCase();
+    bSelect.value = branches.indexOf(draft.cawangan) > -1 ? draft.cawangan : branches.indexOf(fromLink) > -1 ? fromLink : "";
     fillNames();
     if (draft.nama) nSelect.value = draft.nama;
     bSelect.addEventListener("change", function () { fillNames(); changed(); });
@@ -216,6 +218,8 @@
   }
 
   function done(d) {
+    // lets the portal's Utama card show "Dah dihantar" for this month on this browser
+    try { localStorage.setItem("borangMurabbi:sent:" + cfg.month, "1"); } catch (e) {}
     var box = message("Terima kasih, " + d.nama, "Laporan " + d.monthLabel + " telah diterima.", "ok");
     var again = el("button", "link-btn", "Hantar laporan lain");
     again.type = "button";

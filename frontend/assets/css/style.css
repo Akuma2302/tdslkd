@@ -2876,7 +2876,10 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .hm-send-ic svg { width: 22px; height: 22px; }
 .hm-send-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hm-send-title { font-weight: 800; font-size: 1rem; }
-.hm-send-sub { font-size: 0.8rem; opacity: 0.8; }.hm-send { margin-top: 0.8rem; }
+.hm-send-sub { font-size: 0.8rem; opacity: 0.8; }
+.hm-borang { margin: 0 0 1rem; }
+.hm-borang.is-done { background: var(--card, rgba(255,255,255,0.04)); color: var(--text); border: 1px solid var(--line-2); }
+.hm-borang.is-done .hm-send-ic { background: rgba(255,255,255,0.08); color: var(--accent); }.hm-send { margin-top: 0.8rem; }
 
 /* Utama dashboard: four numbers and this week's cikgu birthdays (2026-12-02) */
 .hm-dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0; }
