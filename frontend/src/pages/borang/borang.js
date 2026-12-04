@@ -61,60 +61,84 @@
         message("Belum ada soalan", "Soalan untuk " + d.monthLabel + " belum dimasukkan. Hubungi pentadbir Unit Murabbi.");
         return;
       }
-      build();
+      return whoAmI().then(function (me) { if (me) build(me); });
     })
     .catch(function (e) {
       message("Borang tidak dapat dimuatkan", friendly(e) + " Semak internet, kemudian muat semula halaman.", "warn");
     });
 
-  function build() {
+  // Who is filling: the member signed in to the portal (no list of names here). Cawangan = the school they
+  // are Murabbi Sekolah of in Profil; name = Nama singkatan, else Nama penuh. Resolves to null after showing
+  // a message when there is no login, no Murabbi Sekolah school or no name yet.
+  function whoAmI() {
+    var Api = window.LegalityApi, me = {};
+    try { me = JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) {}
+    if (!Api || !Api.getKod || !Api.getKod() || !Api.fresh || !me.email) {
+      var box = message("Log masuk dahulu", "Borang ini diisi melalui portal ahli Yosh Junior. Log masuk dengan akaun @" +
+        ((window.YOSH_CONFIG || {}).googleDomain || "yoshleader.com") + ", kemudian tekan kad Laporan Usaha Murabbi di Utama.");
+      box.appendChild(linkBtn("Log masuk ke portal", "/"));
+      return Promise.resolve(null);
+    }
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      Api.fresh({ action: "profile", email: me.email }, function (d) {
+        if (done || !d) return;
+        done = true;
+        var caws = (d.sekolah || d.schools || []).filter(function (s) { return s.tugas === "Murabbi Sekolah"; })
+          .map(function (s) { return String(s.cawangan || "").toUpperCase(); })
+          .filter(function (c, i, a) { return c && a.indexOf(c) === i; });
+        var nama = String(d.namaSingkatan || d.namaPenuh || "").trim();
+        if (!caws.length) {
+          var b1 = message("Anda belum ditanda sebagai murabbi", "Tandakan Murabbi Sekolah di Profil → Sekolah yang diamanahkan, kemudian buka borang ini semula.");
+          b1.appendChild(linkBtn("Buka Profil", "/profil"));
+          return resolve(null);
+        }
+        if (!nama) {
+          var b2 = message("Nama anda belum diisi", "Isi Nama di Profil dahulu, supaya laporan direkod dengan nama anda.");
+          b2.appendChild(linkBtn("Buka Profil", "/profil"));
+          return resolve(null);
+        }
+        var want = (new URLSearchParams(location.search).get("cawangan") || "").toUpperCase();
+        resolve({ nama: nama, cawangan: caws.indexOf(want) > -1 ? want : caws[0], caws: caws, email: me.email });
+      }).catch(function (e) { if (!done) { done = true; reject(e); } });
+    });
+  }
+  function linkBtn(text, href) {
+    var a = el("a", "link-btn", text);
+    a.href = href;
+    return a;
+  }
+
+  function build(me) {
     var draft = loadDraft();
     root.textContent = "";
     var form = el("form", "borang-form");
     form.noValidate = true;
 
-    // ---- Who is filling ----
+    // ---- Who is filling (from the portal login) ----
     var who = el("section", "borang-card");
     who.appendChild(el("h2", "borang-section", "Maklumat murabbi"));
-    var branches = cfg.murabbi.map(function (p) { return p.cawangan; })
-      .filter(function (b, i, a) { return a.indexOf(b) === i; }).sort();
-
-    var bField = field("Cawangan", true);
-    var bSelect = el("select");
-    bSelect.id = "f-cawangan";
-    bField.label.htmlFor = bSelect.id;
-    bSelect.appendChild(option("", "Pilih cawangan"));
-    branches.forEach(function (b) { bSelect.appendChild(option(b, b)); });
-    bField.box.appendChild(bSelect);
-    bField.box.appendChild(bField.error);
-    who.appendChild(bField.box);
-
-    var nField = field("Nama", true);
-    var nSelect = el("select");
-    nSelect.id = "f-nama";
-    nField.label.htmlFor = nSelect.id;
-    nField.box.appendChild(nSelect);
-    nField.box.appendChild(nField.error);
-    nField.box.appendChild(el("p", "borang-hint", "Tiada nama anda? Hubungi pentadbir Unit Murabbi."));
-    who.appendChild(nField.box);
-
-    function fillNames() {
-      nSelect.textContent = "";
-      nSelect.appendChild(option("", bSelect.value ? "Pilih nama" : "Pilih cawangan dahulu"));
-      cfg.murabbi.filter(function (p) { return p.cawangan === bSelect.value; })
-        .map(function (p) { return p.nama; }).sort()
-        .forEach(function (n) { nSelect.appendChild(option(n, n)); });
-      nSelect.disabled = !bSelect.value;
+    var line = el("div", "borang-field borang-me");
+    var nameP = el("p", "borang-me-name", me.nama + " · " + me.cawangan);
+    line.appendChild(nameP);
+    if (me.caws.length > 1) {   // murabbi in more than one cawangan: choose which this report is for
+      if (me.caws.indexOf(draft.cawangan) > -1) me.cawangan = draft.cawangan;
+      var pick = el("select");
+      pick.id = "f-cawangan";
+      pick.setAttribute("aria-label", "Cawangan");
+      me.caws.forEach(function (c) { pick.appendChild(option(c, c)); });
+      pick.value = me.cawangan;
+      pick.addEventListener("change", function () { me.cawangan = pick.value; nameP.textContent = me.nama + " · " + me.cawangan; });
+      nameP.textContent = me.nama + " · " + me.cawangan;
+      line.appendChild(pick);
     }
-    // From the portal's Utama card: /borang?cawangan=TENGAH picks the member's cawangan (a saved draft wins)
-    var fromLink = (new URLSearchParams(location.search).get("cawangan") || "").toUpperCase();
-    bSelect.value = branches.indexOf(draft.cawangan) > -1 ? draft.cawangan : branches.indexOf(fromLink) > -1 ? fromLink : "";
-    fillNames();
-    if (draft.nama) nSelect.value = draft.nama;
-    bSelect.addEventListener("change", function () { fillNames(); changed(); });
-    nSelect.addEventListener("change", changed);
+    var note = el("p", "borang-hint", "Daripada akaun Yosh Junior anda (" + me.email + "). Nama atau cawangan salah? ");
+    var fix = el("a", null, "Betulkan di Profil");
+    fix.href = "/profil";
+    note.appendChild(fix);
+    line.appendChild(note);
+    who.appendChild(line);
     form.appendChild(who);
-    autoWho(who, bSelect, nSelect, fillNames, bField.box, nField.box);
 
     // ---- Questions ----
     var qCard = el("section", "borang-card");
@@ -148,7 +172,7 @@
     function collect() {
       var answers = {};
       Object.keys(inputs).forEach(function (code) { answers[code] = inputs[code].control.get(); });
-      return { cawangan: bSelect.value, nama: nSelect.value, answers: answers };
+      return { cawangan: me.cawangan, nama: me.nama, email: me.email, answers: answers };
     }
 
     function changed(e) {
@@ -170,11 +194,6 @@
         f.error.textContent = msg;
         bad.push(f.box);
       }
-      [[bField, bSelect, "Pilih cawangan anda."], [nField, nSelect, "Pilih nama anda."]].forEach(function (x) {
-        x[0].box.classList.remove("has-error");
-        x[0].error.textContent = "";
-        if (!x[1].value) fail(x[0], x[2]);
-      });
       Object.keys(inputs).forEach(function (code) {
         var it = inputs[code], v = it.control.get(), box = it.error.parentNode;
         box.classList.remove("has-error");
@@ -218,59 +237,11 @@
     });
   }
 
-  // Signed in to the portal: take the cawangan and name from the member's Profil (Murabbi Sekolah school,
-  // Nama singkatan / first word of Nama penuh) and show them as one line instead of the two dropdowns.
-  // No match in this cawangan's murabbi list: the dropdowns stay, with a note why.
-  function autoWho(card, bSelect, nSelect, fillNames, bBox, nBox) {
-    var Api = window.LegalityApi, me = {};
-    try { me = JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) {}
-    if (!Api || !Api.getKod || !Api.getKod() || !Api.fresh || !me.email) return;
-    var applied = false;
-    function key(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
-    Api.fresh({ action: "profile", email: me.email }, function (d) {
-      if (applied || !d) return;
-      var schools = (d.schools || []).filter(function (s) { return s.tugas === "Murabbi Sekolah"; });
-      var want = (new URLSearchParams(location.search).get("cawangan") || "").toUpperCase();
-      var caws = schools.map(function (s) { return String(s.cawangan || "").toUpperCase(); });
-      var caw = caws.indexOf(want) > -1 ? want : caws[0] || want;
-      var people = cfg.murabbi.filter(function (p) { return p.cawangan === caw; });
-      var tries = [d.namaSingkatan, String(d.namaPenuh || "").split(/\s+/)[0], d.namaPenuh].map(key).filter(String);
-      var hit = null;
-      tries.some(function (t) {
-        var m = people.filter(function (p) { return key(p.nama) === t; });
-        if (m.length === 1) hit = m[0];
-        return !!hit;
-      });
-      if (!caw || !people.length) return;
-      applied = true;
-      if (!hit) {
-        var hint = nBox.querySelector(".borang-hint");
-        if (hint) hint.textContent = "Nama dalam Profil anda" + (d.namaSingkatan ? " (" + d.namaSingkatan + ")" : "") +
-          " tiada dalam senarai murabbi " + caw + ". Pilih nama anda, atau hubungi pentadbir Unit Murabbi.";
-        return;
-      }
-      bSelect.value = caw; fillNames(); nSelect.value = hit.nama;
-      bSelect.dispatchEvent(new Event("change")); nSelect.value = hit.nama; nSelect.dispatchEvent(new Event("change"));
-      bBox.hidden = true; nBox.hidden = true;
-      var line = el("div", "borang-field borang-me");
-      line.appendChild(el("p", "borang-me-name", hit.nama + " · " + caw));
-      line.appendChild(el("p", "borang-hint", "Daripada akaun Yosh Junior anda (" + me.email + ")."));
-      var other = el("button", "link-btn", "Bukan anda? Pilih nama lain");
-      other.type = "button";
-      other.addEventListener("click", function () { line.remove(); bBox.hidden = false; nBox.hidden = false; nSelect.focus(); });
-      line.appendChild(other);
-      card.insertBefore(line, bBox);
-    }).catch(function () {});
-  }
-
   function done(d) {
     // lets the portal's Utama card show "Dah dihantar" for this month on this browser
     try { localStorage.setItem("borangMurabbi:sent:" + cfg.month, "1"); } catch (e) {}
     var box = message("Terima kasih, " + d.nama, "Laporan " + d.monthLabel + " telah diterima.", "ok");
-    var again = el("button", "link-btn", "Hantar laporan lain");
-    again.type = "button";
-    again.addEventListener("click", function () { build(); window.scrollTo(0, 0); });
-    box.appendChild(again);
+    box.appendChild(linkBtn("Kembali ke Utama", "/"));
     window.scrollTo(0, 0);
   }
 

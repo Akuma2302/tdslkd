@@ -9,17 +9,11 @@ The form page (`frontend/borang.html`) and the Unit Murabbi dashboard read and w
 3. Delete everything in `Code.gs` there and paste the whole of `backend/apps-script/murabbi/Code.gs` from this project. Save.
 4. In the function list at the top choose **`setup`** and press **Run**. Allow the permissions it asks for (it only uses this Sheet).
 
-The Sheet now has four tabs: **Tetapan**, **Soalan**, **Murabbi**, **Jawapan**.
+The Sheet now has three tabs: **Tetapan**, **Soalan**, **Jawapan**.
 
-## 2. Fill in the murabbi list
+## 2. Who fills the form
 
-Open `database/seeds/senarai-murabbi.csv` (the murabbi list by cawangan), copy all the rows **except the header** and paste them into the **Murabbi** tab starting at cell A2.
-
-- **Cawangan**: as you want it shown (TENGAH, UTARA, PT, INDONESIA, BORNEO…)
-- **Nama**: exactly as it should appear in the form
-- **Aktif**: `Ya`, or `Tidak` to hide someone without deleting them
-
-Add new murabbi as new rows at any time.
+There is no list of murabbi in this Sheet. The form only opens for members signed in to the portal: the name is their **Nama singkatan** (else Nama penuh) and the cawangan is the school they marked **Murabbi Sekolah** in **Profil → Sekolah yang diamanahkan**. Someone missing from the form fixes their own Profil.
 
 ## 3. Publish the script as a web app
 
@@ -73,4 +67,4 @@ The dashboard follows whatever questions each month has. Old months keep their o
 
 - Each murabbi's **latest** submission for a month is used; earlier ones stay in the Jawapan tab but are not counted.
 - Answers are saved in the **Jawapan** tab, one column per question code. Don't rename the codes in that header row.
-- The form (`action=config` and sending answers) is open to anyone with the link, so the murabbi list (cawangan + nama) is visible to them. The answers themselves are only returned with `DATA_KEY`.
+- The web app itself accepts a report from anyone with its URL (it cannot check the portal login); the form page only shows it to members signed in to the portal. The answers are only returned with `DATA_KEY`.

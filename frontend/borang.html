@@ -37,7 +37,7 @@
   <script>
     // Opened by a member signed in to the portal (from the Utama card): show the portal's top bar with ← and
     // the bottom tabs, so the form feels like part of the app. Without a portal login (a link shared on
-    // WhatsApp) the page stays a plain standalone form.
+    // WhatsApp) the form asks to log in to the portal first: the name comes from the login, not a list.
     (function () {
       var on = false;
       try { on = !!sessionStorage.getItem("legality:kod"); } catch (e) {}

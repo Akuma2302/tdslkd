@@ -34,8 +34,3 @@ Apps Script menyimpan salinan bacaan dalam CacheService supaya halaman laju:
 
 Bila susun atur data berubah (lajur atau tab baru), naikkan `SUMMARY_KEY` dalam `Legality.gs` supaya cache lama tidak dipakai.
 
-## seeds/
-
-Data permulaan untuk diimport sekali sahaja:
-
-- `seeds/senarai-murabbi.csv` — senarai murabbi mengikut cawangan (cara import: `backend/apps-script/murabbi/README.md`).

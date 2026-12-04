@@ -158,5 +158,4 @@ mengubah kod.
 |---|---|
 | `Tetapan` | Bulan borang dibuka, dan sama ada ia dibuka |
 | `Soalan` | Soalan, satu baris bagi setiap soalan bagi setiap bulan |
-| `Murabbi` | Senarai murabbi (cawangan + nama). Data awal: `seeds/senarai-murabbi.csv` |
 | `Jawapan` | Setiap jawapan: `Masa` · `Bulan` · `Cawangan` · `Nama` + satu lajur bagi setiap kod soalan (ditambah sendiri) |

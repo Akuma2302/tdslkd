@@ -1,16 +1,16 @@
 /**
  * Yosh Junior · Unit Murabbi — Google Apps Script behind borang.html and the dashboard.
  *
- * The Google Sheet this script is attached to holds four tabs:
+ * The Google Sheet this script is attached to holds three tabs:
  *   Tetapan  – which month the form is open for, and whether it is open
  *   Soalan   – the questions, one row per question per month (edit freely each month)
- *   Murabbi  – the list of murabbi (cawangan + nama) shown in the form
  *   Jawapan  – every submission; one column per question code (added automatically)
  *
  * Setup steps are in backend/apps-script/murabbi/README.md.
  */
 
-var TAB = { settings: "Tetapan", questions: "Soalan", people: "Murabbi", answers: "Jawapan" };
+// No list of murabbi here: the form takes the name and cawangan from the member's portal login (Profil).
+var TAB = { settings: "Tetapan", questions: "Soalan", answers: "Jawapan" };
 var BASE = ["Masa", "Bulan", "Cawangan", "Nama"];
 var TYPES = ["Ya/Tidak", "Nombor", "Pilihan", "Teks", "Teks panjang"];
 var VIEWS = ["Tindakan", "Progress", "Jumlah", "Kekerapan", "Purata", "Analisa", "Butiran"];
@@ -117,20 +117,13 @@ function questions(month) {
   });
 }
 
-function people() {
-  return values(TAB.people).slice(1).filter(function (r) {
-    return text(r[0]) && text(r[1]) && !/^tidak$/i.test(text(r[2]));
-  }).map(function (r) { return { cawangan: text(r[0]), nama: text(r[1]) }; });
-}
-
 function formConfig() {
   var s = settings();
   return {
     open: s.open && !!s.month,
     month: s.month,
     monthLabel: monthLabel(s.month),
-    questions: s.month ? questions(s.month) : [],
-    murabbi: people()
+    questions: s.month ? questions(s.month) : []
   };
 }
 
@@ -189,10 +182,8 @@ function submit(body) {
   if (!s.open || !s.month) throw new Error("Borang ditutup buat masa ini.");
   if (body.month !== s.month) throw new Error("Borang telah bertukar ke bulan " + monthLabel(s.month) + ". Muat semula halaman.");
 
-  var who = people().filter(function (p) {
-    return p.cawangan === text(body.cawangan) && p.nama === text(body.nama);
-  })[0];
-  if (!who) throw new Error("Nama tidak dijumpai dalam senarai murabbi. Muat semula halaman.");
+  var who = { cawangan: text(body.cawangan).toUpperCase().slice(0, 30), nama: text(body.nama).slice(0, 80) };
+  if (!who.cawangan || !who.nama) throw new Error("Nama atau cawangan tiada. Log masuk ke portal dan buka borang semula.");
 
   var qs = questions(s.month);
   var answers = body.answers || {};
@@ -252,7 +243,6 @@ function setup() {
     q.getRange(2, 1, rows.length, 8).setValues(rows);
   }
 
-  ensure(TAB.people, ["Cawangan", "Nama", "Aktif"]);
   var a = ensure(TAB.answers, BASE);
   a.getRange("B:B").setNumberFormat("@");
 }

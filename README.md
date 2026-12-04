@@ -63,7 +63,7 @@ tdslkd/
 │       ├── legality/            Legality.gs + README (API Legality: setup, kod akses, sheet cawangan, Program)
 │       └── murabbi/             Code.gs + README
 ├── database/                    Google Sheets: README (sheet, tab, cache), schema.md (lajur setiap tab),
-│                                migrations/ (perubahan susunan sheet), seeds/senarai-murabbi.csv
+│                                migrations/ (perubahan susunan sheet)
 ├── docs/                        cara deploy, peraturan UI
 ├── tools/                       stamp-assets.mjs (versi fail setiap deploy), import_murabbi.py
 ├── dev-server.mjs               pelayan ujian tempatan (halaman + fungsi Telegram)
