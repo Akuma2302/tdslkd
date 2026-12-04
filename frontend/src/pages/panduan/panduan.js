@@ -12,7 +12,7 @@
       id: "L1", name: "Kenal kita", fasa: "Fasa 2", note: "Dapat nombor & mula CRM",
       tindakan: [
         "Call pejabat / minta nombor dari alumni, mad’u",
-        "Analisa personaliti, sesuaikan cara PM",
+        "Analisis personaliti, sesuaikan cara PM",
         "PM kenalkan diri sebagai wakil Yosh",
         "Jumpa bawa buah tangan, cerita program kita",
         "Pastikan cikgu save nombor; add FB & tag"
@@ -158,7 +158,7 @@
     host.appendChild(head);
 
     var grid = el("div", "gd-grid");
-    var t = box("is-do", "Tindakan terperinci", "Apa PIC buat");
+    var t = box("is-do", "Tindakan terperinci", "Apa PR Officer buat");
     t.appendChild(list(lv.tindakan, "is-num", "num"));
     grid.appendChild(t);
     var o = box("is-out", "Output ✓", "Bukti cikgu capai " + lv.id);
@@ -197,7 +197,7 @@
       "KPI ★ yang membuktikan fasa sekolah, dan tindakan fasa yang menyumbang."));
 
     var legend = el("div", "gd-legend");
-    [["Tindakan terperinci", "apa PIC buat"], ["Output ✓", "bukti level cikgu naik"], ["KPI ★", "bukti fasa sekolah"], ["Penyumbang", "tindakan fasa"]]
+    [["Tindakan terperinci", "apa PR Officer buat"], ["Output ✓", "bukti level cikgu naik"], ["KPI ★", "bukti fasa sekolah"], ["Penyumbang", "tindakan fasa"]]
       .forEach(function (x) {
         var s = el("span", "gd-legend-item");
         s.appendChild(el("b", null, x[0]));

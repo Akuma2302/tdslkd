@@ -135,6 +135,11 @@
   }
   var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
   var TODO_ICON = { semasa: "panduan", mingguan: "minggu", planning: "rancangan", peluang: "pin", pic: "pr" };
+  // the server's task text, in the portal's current wording (the sheet's own section names stay as they are)
+  function taskText(t) {
+    return String(t || "").replace(/Planning Legality/g, "Perancangan Legality")
+      .replace(/Peluang Lain Tahun Depan/g, "Peluang lain tahun depan").replace(/\bPIC\b(?! CRM)/g, "PR Officer");
+  }
   function schoolHref(s, part) {
     return "/legality/database#/" + encodeURIComponent(s.cawangan) + "/" + encodeURIComponent(s.sekolah) + (part ? "/" + encodeURIComponent(part) : "");
   }
@@ -165,8 +170,8 @@
     var cards = [
       { label: "Tugas", n: prs.length ? String(tasks) : "–", sub: prs.length ? (tasks ? "minggu ini" : "semua selesai") : "tiada sekolah PR",
         tone: prs.length ? (tasks ? "bad" : "ok") : "", icon: "simpan", href: "#hm-tasks" },
-      { label: "Hari progress", n: !stale ? "–" : stale.progressDays < 0 ? "Belum" : String(stale.progressDays),
-        sub: stale ? (stale.progressDays < 0 ? "ditulis · " : "hari · ") + stale.sekolah : "tiada sekolah PR",
+      { label: "Progress", n: !stale ? "–" : stale.progressDays < 0 ? "Belum" : String(stale.progressDays),
+        sub: stale ? (stale.progressDays < 0 ? "ditulis · " : "hari lepas · ") + stale.sekolah : "tiada sekolah PR",
         tone: !stale ? "" : stale.progressDays < 0 || stale.progressDays >= 7 ? "bad" : "ok", icon: "panduan",
         href: stale ? schoolHref(stale, "semasa") : "/legality/database" },
       { label: "CRM", n: String(crmP), sub: crmA + " aktif", tone: "", icon: "cikgu",
@@ -261,7 +266,7 @@
           var ic = el("span", "hm-task-ic"); ic.appendChild(icon(TODO_ICON[x.t.key] || "panduan")); a.appendChild(ic);
           var tx = el("span", "hm-task-text");
           tx.appendChild(el("span", "hm-task-school", x.s.sekolah));
-          tx.appendChild(el("span", "hm-task-main", x.t.text));
+          tx.appendChild(el("span", "hm-task-main", taskText(x.t.text)));
           a.appendChild(tx);
           a.appendChild(icon("chevron"));
           tl.appendChild(a);
@@ -475,7 +480,7 @@
     var si = el("span", "hm-send-ic"); si.appendChild(icon("hantar")); send.appendChild(si);
     var st = el("span", "hm-send-text");
     st.appendChild(el("span", "hm-send-title", "Hantar program"));
-    st.appendChild(el("span", "hm-send-sub", "Isi borang program baharu untuk sekolah anda"));
+    st.appendChild(el("span", "hm-send-sub", "Isi borang program baru untuk sekolah anda"));
     send.appendChild(st);
     send.appendChild(icon("chevron"));
     root.appendChild(send);

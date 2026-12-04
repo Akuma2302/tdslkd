@@ -99,7 +99,7 @@
 
     grid.appendChild(stat("Jumlah Unit", String(n), "Dalam sistem pasukan", true));
     grid.appendChild(stat("Unit Berisi", String(filled), "Daripada " + n + " unit"));
-    grid.appendChild(stat("Belum Diisi", String(n - filled), "Menunggu butiran"));
+    grid.appendChild(stat("Belum diisi", String(n - filled), "Menunggu butiran"));
     grid.appendChild(stat("Jumlah Kandungan", String(total), "Merentas semua unit"));
     (u.stats || []).forEach(function (s) { grid.appendChild(stat(s.label, s.value, s.note || "")); });
 

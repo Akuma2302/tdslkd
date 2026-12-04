@@ -98,13 +98,13 @@
     return opts.filter(function (o) { return re.test(o); })[0] || "L" + n;
   }
   var SECTION_INFO = [
-    { key: "crm", title: "CRM Sekolah", short: "CRM" },
-    { key: "alumni", title: "Alumni Sekolah", short: "Alumni" },
-    { key: "program", title: "Program Yang Telah Berjalan", short: "Program" },
-    { key: "analisa", title: "Analisa Situasi Semasa", short: "Analisa" },
-    { key: "planning", title: "Planning Legality", short: "Planning" },
-    { key: "modul", title: "Modul Program Tahun Depan", short: "Modul" },
-    { key: "peluang", title: "Peluang Lain Tahun Depan", short: "Peluang" }
+    { key: "crm", title: "CRM sekolah", short: "CRM" },
+    { key: "alumni", title: "Alumni sekolah", short: "Alumni" },
+    { key: "program", title: "Program yang telah berjalan", short: "Program" },
+    { key: "analisa", title: "Analisis situasi semasa", short: "Analisis" },
+    { key: "planning", title: "Perancangan Legality", short: "Perancangan" },
+    { key: "modul", title: "Modul program tahun depan", short: "Modul" },
+    { key: "peluang", title: "Peluang lain tahun depan", short: "Peluang" }
   ];
 
   // Shown in the top zone, in this order, under the progress cards; the rest stay under "Data sekolah".
@@ -183,7 +183,7 @@
       .catch(function (e) {
         if (undo) undo(e);   // back to "Belum disimpan", whatever the reason
         if (e && e.kod) { relogin(); return; }
-        toast("Belum disimpan: " + ((e && e.message) || e), "warn");
+        toast("Belum disimpan. " + YoshErr(e), "warn");
       })
       .then(function () { pendingSaves--; });
   }
@@ -193,7 +193,7 @@
     if (!window.YoshGate) { toast("Kod akses tidak sah. Muat semula halaman dan masukkan kod.", "warn"); return; }
     window.YoshGate.show("Sesi tamat. Masukkan kod akses semula — apa yang anda isi tidak hilang.");
     window.YoshGate.ready(function () {
-      toast("Dah log masuk semula. Tekan Simpan sekali lagi untuk bahagian yang bertanda Belum disimpan.", "ok");
+      toast("Anda sudah log masuk semula. Tekan Simpan sekali lagi untuk bahagian yang bertanda Belum disimpan.", "ok");
     });
   }
 
@@ -247,7 +247,7 @@
       memoPut(q, d);
       if (memo && JSON.stringify(memo) === JSON.stringify(d)) return;
       if (pendingSaves) return;   // a save of this page is still on its way; its own result is what counts
-      if (memo && anyDirty()) { toast("Ada data lebih baharu di sheet. Simpan perubahan anda, kemudian muat semula halaman.", "warn"); return; }
+      if (memo && anyDirty()) { toast("Sekolah ini baru dikemas kini di tempat lain. Simpan perubahan anda, kemudian muat semula halaman.", "warn"); return; }
       var typing = document.activeElement;
       if (memo && typing && root.contains(typing) && /^(INPUT|TEXTAREA|SELECT)$/.test(typing.tagName) && typing.value) return;   // do not wipe what is being typed
       var y = window.scrollY;
@@ -569,7 +569,7 @@
         toast("Sekolah " + d.sekolah + " ditambah.", "ok");
         go("#/" + encodeURIComponent(cawangan) + "/" + encodeURIComponent(d.sekolah));
       }).catch(function (e) {
-        err.textContent = e.message || String(e);
+        err.textContent = YoshErr(e);
         add.disabled = false; add.textContent = "Tambah sekolah";
       });
     });
@@ -636,7 +636,7 @@
   // ---------- School menu (tiles) and one part per screen ----------
   var PARTS = [
     ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PR Officer"], ["crm", "CRM"], ["alumni", "Alumni"],
-    ["planning", "Planning"], ["analisa", "Analisa"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
+    ["planning", "Perancangan"], ["analisa", "Analisis"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
   ];
   function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
   function partLabel(key) { var p = PARTS.filter(function (x) { return x[0] === key; })[0]; return p ? p[1] : key; }
@@ -737,7 +737,7 @@
 
   // ---------- Floating save bar: shown while any part has unsaved changes ----------
   var SAVE_LABELS = { semasa: "Progress semasa", progress: "Fasa", pic: "PR Officer", crm: "CRM", alumni: "Alumni",
-                      program: "Program", analisa: "Analisa", planning: "Planning", modul: "Modul", peluang: "Peluang" };
+                      program: "Program", analisa: "Analisis", planning: "Perancangan", modul: "Modul", peluang: "Peluang" };
   var saveBar = null;
   function dirtyKeys() { return Object.keys(state.dirty).filter(function (k) { return state.dirty[k]; }); }
   function buildSaveBar() {
@@ -855,8 +855,8 @@
     if (w) w.items.forEach(function (it) {
       if (!it.done) out.push({ key: "mingguan", label: "Muat naik", text: it.label + " minggu ini belum ditanda" + (w.week.lastDay ? " (hari terakhir)" : "") });
     });
-    if (!planningFilled()) out.push({ key: "planning", label: "Isi", text: "Planning Legality masih kosong" });
-    if (!peluangFilled()) out.push({ key: "peluang", label: "Isi", text: "Peluang Lain Tahun Depan masih kosong" });
+    if (!planningFilled()) out.push({ key: "planning", label: "Isi", text: "Perancangan Legality masih kosong" });
+    if (!peluangFilled()) out.push({ key: "peluang", label: "Isi", text: "Peluang lain tahun depan masih kosong" });
     if (!prPeople().length) out.push({ key: "pic", label: "Cara tambah", text: "PR Officer belum ditetapkan" });
     return out;
   }
@@ -895,8 +895,8 @@
       case "alumni": var na = rowsOf("alumni").length ? parseAlumni(rowsOf("alumni")[0].v[0]).length : 0;
         return na ? na + " alumni" : "Tiada alumni";
       case "program": return countRows("program", 0) + " program";
-      case "planning": return planningFilled() ? countRows("planning", 0) + " perkara" : "Kosong · bot akan tag PIC";
-      case "peluang": return peluangFilled() ? countRows("peluang", 0) + " peluang" : "Kosong · bot akan tag PIC";
+      case "planning": return planningFilled() ? countRows("planning", 0) + " perkara" : "Kosong · bot akan ingatkan PR Officer";
+      case "peluang": return peluangFilled() ? countRows("peluang", 0) + " peluang" : "Kosong · bot akan ingatkan PR Officer";
       default: var n = countRows(key, 0); return n ? n + " baris" : "Kosong";
     }
   }
@@ -1098,7 +1098,7 @@
 
   function fail(e) {
     if (e && e.kod) return askKod(true);
-    message("Tidak dapat dimuatkan", (e && e.message) || String(e), "warn");
+    message("Tidak dapat dimuatkan", YoshErr(e), "warn");
     var again = button("link-btn", "Cuba lagi", route);
     root.firstChild.appendChild(again);
   }
@@ -1203,7 +1203,7 @@
         })
         .catch(function (e) {
           status.hidden = false;
-          status.textContent = "Belum disimpan: " + (e.message || e);
+          status.textContent = "Belum disimpan. " + YoshErr(e);
           if (e && e.kod) relogin();
         })
         .then(function () { card.classList.remove("is-saving"); save.disabled = false; save.textContent = "Simpan " + info.short; });
@@ -1308,7 +1308,7 @@
       var days = Math.floor(min / 1440);
       when.textContent = (days >= 7 ? "⚠️ " : "") + "Dikemas kini " +
         (min < 60 ? "baru tadi" : min < 1440 ? Math.floor(min / 60) + " jam lepas" : days + " hari lepas") +
-        (days >= 7 ? " — sila kemas kini (bot akan mengingatkan PIC)." : "");
+        (days >= 7 ? " — sila kemas kini (bot akan ingatkan PR Officer)." : "");
       when.title = fmtWhen(iso);
       when.className = "lg-note-when" + (days >= 7 ? " is-stale" : "");
     }
@@ -1369,7 +1369,7 @@
         if (state.school.progress) state.school.progress.note = note;
         markDirty();
         autoNote.textContent = "";
-        status.hidden = false; status.textContent = "Belum disimpan: " + (e.message || e);
+        status.hidden = false; status.textContent = "Belum disimpan. " + YoshErr(e);
         schoolChanged();
         again = false;
       }).then(function () {
@@ -1400,7 +1400,7 @@
     card.id = "sec-mingguan";
     var head = el("div", "lg-section-head");
     var titleWrap = el("div", "lg-section-title");
-    titleWrap.appendChild(el("h2", "borang-section", "Checklist Mingguan"));
+    titleWrap.appendChild(el("h2", "borang-section", "Checklist mingguan"));
     head.appendChild(titleWrap);
     head.appendChild(el("span", "lg-wk-week", "Minggu " + wk.week.label));
     card.appendChild(head);
@@ -1433,7 +1433,7 @@
           a.appendChild(img);
           row.appendChild(a);
         }
-        row.appendChild(el("span", "lg-wk-state", "Dah buat"));
+        row.appendChild(el("span", "lg-wk-state", "Selesai"));
         return row;
       }
 
@@ -1468,7 +1468,7 @@
           .catch(function (e) {
             up.disabled = false; up.textContent = "📷 Muat naik screenshot";
             if (e && e.kod) { relogin(); return; }
-            toast("Belum ditanda: " + ((e && e.message) || e), "warn");
+            toast("Belum ditanda. " + YoshErr(e), "warn");
           });
       });
       row.appendChild(input);
@@ -1498,7 +1498,7 @@
     var card = el("section", "borang-card lg-section");
     card.id = "sec-progress";
     var head = el("div", "lg-section-head");
-    head.appendChild(el("h2", "borang-section", "Checklist Fasa Legality"));
+    head.appendChild(el("h2", "borang-section", "Checklist fasa Legality"));
     var badge = el("span", "lg-unsaved", "Belum disimpan");
     badge.hidden = true;
     head.appendChild(badge);
@@ -1605,7 +1605,7 @@
         orig = prev;
         state.school.fasa.values = prev.slice();
         refresh();
-        status.hidden = false; status.textContent = "Belum disimpan: " + (e.message || e);
+        status.hidden = false; status.textContent = "Belum disimpan. " + YoshErr(e);
         setTimeout(schoolChanged);
       }).then(function () { fSending = false; });
     });
@@ -1794,7 +1794,7 @@
       var crmF = state.crmFilter = state.crmFilter || { q: "", f: "all" };
       var tools = el("div", "lg-crm-tools");
       var search = el("input", "borang-input lg-crm-search");
-      search.type = "search"; search.placeholder = "Cari nama, entiti atau PIC";
+      search.type = "search"; search.placeholder = "Cari nama, entiti atau PIC CRM";
       search.setAttribute("aria-label", "Cari orang CRM");
       search.value = crmF.q;
       var chips = el("div", "lg-crm-filter");
@@ -1923,7 +1923,7 @@
         var srv = (state.school && state.school.sections && state.school.sections.crm && state.school.sections.crm.rows) || [];
         if (srv.some(function (x) { return x.v && x.v.length > C.lahir; })) basic.appendChild(textField("Tarikh lahir", row, C.lahir, { type: "date", forceDate: true }, ch));
         basic.appendChild(textField("PIC CRM", row, C.pic, {}, ch));
-        basic.appendChild(textField("Permanfaatan", row, C.perm, { wide: true }, ch));
+        basic.appendChild(textField("Pemanfaatan", row, C.perm, { wide: true }, ch));
         inner.appendChild(basic);
 
         // Phase and Plan Tarikh Kelas Tambahan are no longer asked (their sheet columns are left as they are).
@@ -2071,11 +2071,11 @@
     analisa: function (body, model, changed) {
       var row = model.rows[0];
       if (!row) return body.appendChild(el("p", "lg-empty", "Bahagian ini tiada dalam tab sekolah."));
-      body.appendChild(textField("Analisa situasi semasa sekolah", row, 0, { long: true, rows: 6, wide: true }, changed));
+      body.appendChild(textField("Analisis situasi semasa sekolah", row, 0, { long: true, rows: 6, wide: true }, changed));
     },
 
     planning: tableSection([
-      { i: 0, label: "Perkara (apa tindakan yang nak dibuat)", long: true, wide: true },
+      { i: 0, label: "Tindakan yang dirancang", long: true, wide: true },
       { i: 1, label: "Tarikh", type: "date" }
     ], "+ Tambah perkara", "Belum ada perkara dirancang.", { removable: true }),
 
@@ -2086,12 +2086,12 @@
 
     modul: tableSection([
       { i: 0, label: "Nama program" }, { i: 1, label: "Tarikh" }, { i: 2, label: "Niche" },
-      { i: 3, label: "Short brief pelaksanaan", long: true, wide: true }
+      { i: 3, label: "Ringkasan pelaksanaan", long: true, wide: true }
     ], "+ Tambah modul", "Belum ada modul untuk tahun depan."),
 
     peluang: tableSection([
       { i: 0, label: "Peluang" }, { i: 1, label: "Tarikh" },
-      { i: 2, label: "Permanfaatan", long: true, wide: true }
+      { i: 2, label: "Pemanfaatan", long: true, wide: true }
     ], "+ Tambah peluang", "Belum ada peluang direkodkan.")
   };
 

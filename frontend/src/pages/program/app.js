@@ -742,7 +742,7 @@ import { buildTemplate, CAWANGAN as CAWANGAN_INFO } from './template.js';
       return '';
     } catch (e) {
       if (e && e.kod && window.YoshGate) window.YoshGate.show('Kod akses telah ditukar. Masukkan kod baru.');
-      return (e && e.message) || String(e);
+      return YoshErr(e);
     }
   }
 

@@ -41,7 +41,7 @@
   }
   function fail(e) {
     if (e && e.kod && window.YoshGate) { root.textContent = ""; window.YoshGate.show("Kod akses telah ditukar. Masukkan kod baru."); window.YoshGate.ready(route); return; }
-    var box = message("Tidak dapat dimuatkan", (e && e.message) || String(e), "warn");
+    var box = message("Tidak dapat dimuatkan", YoshErr(e), "warn");
     box.appendChild(button("link-btn", "Cuba lagi", route));
   }
 
@@ -322,7 +322,7 @@
         .catch(function (e) {
           if (e.kod) return fail(e);
           status.hidden = false;
-          status.textContent = "Belum disimpan: " + (e.message || e);
+          status.textContent = "Belum disimpan. " + YoshErr(e);
           save.disabled = false; save.textContent = "Simpan";
         });
     });

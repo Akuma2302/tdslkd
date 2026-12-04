@@ -111,6 +111,23 @@
     });
   }
 
+  // ---------- Error text people can act on ----------
+  // friendly(e): what happened + what to do, in Malay. The server's own Malay messages (e.g. "Sekolah ini sudah ada")
+  // pass through; technical ones ("Failed to fetch", "Unexpected token <", "Exception: …") become a plain sentence.
+  // The original goes to the console for whoever is debugging.
+  var TECH = /fetch|network|load failed|unexpected token|json|exception|undefined|null|cannot|typeerror|timed? ?out|service|lock|exceeded|script|internal|http|\b5\d\d\b/i;
+  function friendly(e) {
+    if (!e) return "Ada masalah. Cuba sekali lagi.";
+    if (e.kod) return "Sesi tamat. Masukkan kod akses sekali lagi; perubahan anda masih ada.";
+    var m = String(e.message || e).trim();
+    if (window.console && console.warn) console.warn("[Yosh]", e);
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return "Tiada sambungan internet. Semak internet, kemudian cuba sekali lagi.";
+    if (/fetch|network|load failed/i.test(m)) return "Sambungan terputus. Semak internet, kemudian cuba sekali lagi.";
+    if (!m || TECH.test(m)) return "Pelayan sibuk sebentar. Cuba sekali lagi dalam seminit.";
+    return /[.!?]$/.test(m) ? m : m + ".";
+  }
+  window.YoshErr = friendly;
+
   // Forget every code (log out of the portal, admin and the Tengah page), and the copies kept in this browser.
   function clearAll() { setKodFor("admin", ""); setKodFor("user", ""); setKodFor("tengah", ""); clearMemos(); }
 
@@ -126,6 +143,7 @@
     memoPut: memoPut,
     post: post,
     ping: ping,
-    googleLogin: googleLogin
+    googleLogin: googleLogin,
+    friendly: friendly
   };
 })();

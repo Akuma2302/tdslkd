@@ -92,7 +92,7 @@
       if (shown) return;   // the copy stays on screen
       meta.textContent = "";
       body.textContent = "";
-      body.appendChild(el("p", "role-empty", "Tidak dapat memuatkan senarai: " + ((e && e.message) || e)));
+      body.appendChild(el("p", "role-empty", "Tidak dapat memuatkan senarai. " + YoshErr(e)));
     });
     return w;
   }

@@ -248,12 +248,12 @@
               if (s.cawangan !== want) return;
               ss.textContent = "";
               ss.appendChild(new Option("Tidak dapat memuatkan senarai sekolah", ""));
-              fullLine.textContent = (e && e.message) || String(e);
+              fullLine.textContent = YoshErr(e);
             });
           }
           function showFull(l) {
             s.penuh = (l.penuh || {})[s.singkatan] || "";
-            fullLine.textContent = s.singkatan ? (s.penuh ? "Nama penuh: " + s.penuh : "Nama penuh belum diisi oleh PIC sekolah ini.") : "";
+            fullLine.textContent = s.singkatan ? (s.penuh ? "Nama penuh: " + s.penuh : "Nama penuh belum diisi oleh PR Officer sekolah ini.") : "";
           }
           cs.addEventListener("change", function () { s.singkatan = ""; s.penuh = ""; fillSchools(); });
           ss.addEventListener("change", function () {
@@ -272,7 +272,7 @@
             per.hidden = s.tugas !== "Murabbi Sekolah";
             if (per.hidden) s.peranan = "";
             prNote.textContent = s.tugas !== "PR Officer" ? "" : draft.telegram
-              ? "Anda akan disenaraikan sebagai PR Officer (PIC Legality) sekolah ini."
+              ? "Anda akan disenaraikan sebagai PR Officer sekolah ini."
               : "Anda akan disenaraikan sebagai PR Officer sekolah ini. Isi Username Telegram di bahagian Nama supaya bot boleh tag anda.";
           };
           g.appendChild(chips(s, "tugas", TUGAS, "Tugas", function () {
@@ -305,7 +305,7 @@
           Api.post(body)
             .then(function (d) { Api.memoPut(PROFILE_Q, d); data = normalise(d); paintList(); m.close(); })
             .catch(function (e) {
-              msg.textContent = (e && e.message) || String(e); msg.className = "pf-msg is-bad";
+              msg.textContent = YoshErr(e); msg.className = "pf-msg is-bad";
               btn.disabled = false; btn.textContent = "Simpan";
             });
         } }]
@@ -317,7 +317,7 @@
     Api.fresh(PROFILE_Q, function (d, isCopy) {
       if (!isCopy && document.querySelector("dialog.ym[open]")) return;   // not under someone who is typing
       data = normalise(d); paintList();
-    }).catch(function (e) { if (!data) paintList("Tidak dapat memuatkan profil: " + ((e && e.message) || e)); });
+    }).catch(function (e) { if (!data) paintList("Tidak dapat memuatkan profil. " + YoshErr(e)); });
     return sec;
   }
 

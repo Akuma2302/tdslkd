@@ -45,7 +45,7 @@
       })
       .catch(function (e) {
         if (e.kod) { state.needKod = true; state.error = "Kod akses tidak sah."; return; }
-        state.error = e.message || String(e);
+        state.error = YoshErr(e);
       })
       .then(function () { state.loading = false; changed(); });
     if (!quiet) { loadPrograms(); loadKronologi(); }
@@ -58,7 +58,7 @@
     kron.loading = true; kron.error = "";
     // the copy from this browser session is shown at once, the fresh one replaces it
     Api.fresh({ action: "kronologi" }, function (d, isCopy) { kron.entries = d.entries || []; if (isCopy) changed(); })
-      .catch(function (e) { kron.error = e.message || String(e); })
+      .catch(function (e) { kron.error = YoshErr(e); })
       .then(function () { kron.loading = false; changed(); });
   }
 
@@ -70,7 +70,7 @@
       state.programs = d.programs || []; state.sheetUrl = d.sheetUrl || "";
       if (isCopy) changed();
     })
-      .catch(function (e) { state.progError = e.message || String(e); })
+      .catch(function (e) { state.progError = YoshErr(e); })
       .then(function () { state.progLoading = false; changed(); });
   }
 
@@ -364,7 +364,7 @@
       if (!note.text || !note.updated) out.push(Object.assign({ group: "progress", text: "Progress semasa belum pernah ditulis" }, base));
       else if (daysAgo(note.updated) >= STALE_DAYS) out.push(Object.assign({ group: "progress", text: "Progress semasa tidak dikemas kini " + daysAgo(note.updated) + " hari" }, base));
       if (s.planning !== undefined && !(s.planning || []).some(function (p) { return p.perkara; }))
-        out.push(Object.assign({ group: "planning", text: "Planning Legality masih kosong" }, base));
+        out.push(Object.assign({ group: "planning", text: "Perancangan Legality masih kosong" }, base));
       if (!(s.pic || []).some(function (p) { return p.username; }))
         out.push(Object.assign({ group: "pic", text: "PIC Legality belum ditetapkan" }, base));
       if (s.crm) {
@@ -390,7 +390,7 @@
   var ACTION_GROUPS = [
     { id: "progress", label: "Progress semasa", hint: "" },   // hint built when drawn (STALE_DAYS is set further down)
     { id: "report", label: "Reporting program", hint: "Selepas program selesai" },
-    { id: "planning", label: "Planning Legality", hint: "Tiada perkara dirancang" },
+    { id: "planning", label: "Perancangan Legality", hint: "Tiada perkara dirancang" },
     { id: "pic", label: "PIC Legality", hint: "Bot tidak dapat tag sesiapa" },
     { id: "crm", label: "CRM", hint: "Kelas tambahan minggu ini · tanpa PIC CRM" },
     { id: "soon", label: "Program 7 hari akan datang", hint: "Untuk makluman" }
@@ -750,7 +750,7 @@
       row(head.kpi[2] || "Level CRM", p.level || "Belum L1");
       row(head.kpi[4] || "Nota", p.nota);
       row(head.kpi[5] || "Collect Video Feedback", p.video);
-      row("Permanfaatan", p.perm);
+      row("Pemanfaatan", p.perm);
       body.appendChild(dl);
       if (head.checks.length) {
         var cl = el("ul", "lgd-crm-checks");
@@ -1092,7 +1092,7 @@
         })
         .catch(function (e) {
           j.value = prev.jenis; st.value = prev.status;
-          msg.textContent = "Tidak disimpan: " + (e.message || e); msg.className = "lgd-sel-msg is-no";
+          msg.textContent = "Tidak disimpan. " + YoshErr(e); msg.className = "lgd-sel-msg is-no";
         })
         .then(function () {
           j.disabled = st.disabled = false;
@@ -1109,8 +1109,8 @@
   // The last column of the progress table shows one thing at a time, picked from a dropdown in its header.
   var PROG_VIEWS = [
     { id: "progress", label: "Progress semasa" },
-    { id: "analisa", label: "Analisa Situasi Semasa" },
-    { id: "planning", label: "Planning Legality" },
+    { id: "analisa", label: "Analisis situasi semasa" },
+    { id: "planning", label: "Perancangan Legality" },
     { id: "alumni", label: "Alumni Sekolah" }
   ];
   var VIEW_KEY = "lgd-prog-view";
@@ -1351,7 +1351,7 @@
     var w = widget("w-4 lgd-kron", "Kronologi Progress Legality", "");
     w.querySelector(".w-head").appendChild(el("span", "lgd-kron-lock", "🔒 Admin sahaja"));
     if (!kron.entries) {
-      w.appendChild(el("p", "empty-text", kron.error ? "Tidak dapat memuatkan kronologi (" + kron.error + ")."
+      w.appendChild(el("p", "empty-text", kron.error ? "Tidak dapat memuatkan kronologi. " + kron.error
         : kron.loading ? "Memuatkan kronologi…" : "Belum dimuatkan."));
       return w;
     }
@@ -1445,7 +1445,7 @@
             .then(function (d) { kron.entries = d.entries || kron.entries; changed(); })
             .catch(function (x) {
               save.disabled = cancel.disabled = false; save.textContent = "Simpan";
-              err.textContent = "Tidak dapat menyimpan: " + (x.message || x);
+              err.textContent = "Tidak dapat menyimpan. " + YoshErr(x);
             });
         });
         inp.addEventListener("keydown", function (ev) { if (ev.key === "Escape") show(); });
@@ -1474,7 +1474,7 @@
       w.querySelector(".w-head").appendChild(open);
     }
     if (!state.programs) {
-      w.appendChild(el("p", "empty-text", state.progError ? "Tidak dapat memuatkan program (" + state.progError + ")."
+      w.appendChild(el("p", "empty-text", state.progError ? "Tidak dapat memuatkan program. " + state.progError
         : state.progLoading ? "Memuatkan program…" : "Belum dimuatkan."));
       return w;
     }
@@ -1653,7 +1653,7 @@
             .then(function () { p.video = url; show(); })
             .catch(function (e) {
               save.disabled = cancel.disabled = false; save.textContent = "Simpan";
-              err.textContent = "Tidak dapat menyimpan: " + (e.message || e);
+              err.textContent = "Tidak dapat menyimpan. " + YoshErr(e);
             });
         }
         save.addEventListener("click", submit);
@@ -1703,7 +1703,7 @@
             })
             .catch(function (e) {
               idle();
-              alert("Tidak dapat memadam: " + (e.message || e));
+              alert("Tidak dapat memadam. " + YoshErr(e));
             });
         });
         box.appendChild(yes); box.appendChild(no);
@@ -1740,7 +1740,7 @@
       if (state.needKod) { host.appendChild(links(ALL)); kodBox(host); return; }
       if (state.loading && !state.data) { meta.textContent = "Mengumpul data semua cawangan…"; return; }
       if (state.error && !state.data) {
-        host.appendChild(el("p", "report-warning", "Tidak dapat memuatkan data legality (" + state.error + ")."));
+        host.appendChild(el("p", "report-warning", "Tidak dapat memuatkan data legality. " + state.error));
         return;
       }
       if (!state.data) return;

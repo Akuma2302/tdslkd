@@ -141,7 +141,7 @@
               .then(function (d) { Api.setKod(d.kod); rememberMe(resp.credential, d.email); unlock(); })
               .catch(function (err) {
                 gbox.classList.remove("is-busy");
-                var msg = String(err.message || err);
+                var msg = Api.friendly ? Api.friendly(err) : String(err.message || err);
                 // A personal Gmail (or another domain) was picked: say how to pick the yoshleader one instead
                 if (/hanya akaun @/i.test(msg)) {
                   msg += " Tekan butang Google sekali lagi dan pilih akaun @" + GOOGLE_DOMAIN +
@@ -182,7 +182,7 @@
         })
         .catch(function (err) {
           error.textContent = err.kod ? "Kod tidak sah. Cuba lagi."
-            : "Tidak dapat menyemak kod: " + (err.message || err) + ". Semak sambungan internet.";
+            : "Tidak dapat menyemak kod. " + (Api.friendly ? Api.friendly(err) : (err.message || err));
           go.disabled = false; go.textContent = "Masuk";
           input.select();
         });

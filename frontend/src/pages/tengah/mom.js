@@ -77,7 +77,7 @@
     root.textContent = "";
     var box = el("div", "borang-card borang-message warn");
     box.appendChild(el("h2", "borang-message-title", "Tidak dapat dimuatkan"));
-    box.appendChild(el("p", null, (e && e.message) || String(e)));
+    box.appendChild(el("p", null, YoshErr(e)));
     box.appendChild(button("link-btn", "Cuba lagi", load));
     root.appendChild(box);
   }
@@ -218,8 +218,8 @@
   function problem(it) {
     var c = clean(it);
     if (!c.tindakan) return "Tindakan perlu diisi.";
-    if (c.masa && !c.due) return "Isi Tarikh Due untuk Masa Due itu.";
-    if (c.reminder.length && !(c.due && c.masa)) return "Reminder perlu Tarikh Due dan Masa Due.";
+    if (c.masa && !c.due) return "Isi tarikh akhir untuk masa akhir itu.";
+    if (c.reminder.length && !(c.due && c.masa)) return "Reminder perlu tarikh akhir dan masa akhir.";
     return "";
   }
 
@@ -244,7 +244,7 @@
       var n = state.items.filter(function (it) { return it._orig; }).length;
       var lateN = state.items.filter(function (it) { return it._orig && isLate(it); }).length;
       var unsaved = state.items.filter(isDirty).length;
-      count.textContent = n + " item" + (lateN ? " · " + lateN + " lewat due" : "") +
+      count.textContent = n + " item" + (lateN ? " · " + lateN + " lewat tarikh akhir" : "") +
         (unsaved ? " · " + unsaved + " belum disimpan" : "");
     }
 
@@ -316,7 +316,7 @@
       var del = button("mom-del", "×", function () { deleteItem(item, i); });
       del.setAttribute("aria-label", "Padam item " + (i + 1));
 
-      var fDue = field("mom-due", "Tarikh Due", due);
+      var fDue = field("mom-due", "Tarikh akhir", due);
       fDue.appendChild(late);
       var fRem = field("mom-rem", "Reminder", rem);
       var done = item.reminder.filter(function (x) { return item.sent.indexOf(x) >= 0; });
@@ -325,7 +325,7 @@
       row.appendChild(field("mom-tarikh", "Tarikh MOM", tarikh));
       row.appendChild(field("mom-tindakan", "Tindakan", t));
       row.appendChild(fDue);
-      var fMasa = field("mom-masa", "Masa Due (24 jam)", masa);
+      var fMasa = field("mom-masa", "Masa akhir (24 jam)", masa);
       fMasa.querySelector("label").htmlFor = hh.id;
       row.appendChild(fMasa);
       row.appendChild(field("mom-unit", "Unit", unit));
@@ -360,7 +360,7 @@
         })
         .catch(function (e) {
           if (e.kod) return fail(e);
-          err.hidden = false; err.textContent = "Belum disimpan: " + (e.message || e);
+          err.hidden = false; err.textContent = "Belum disimpan. " + YoshErr(e);
           btn.disabled = false; btn.textContent = "Simpan MOM";
         });
     }
@@ -378,7 +378,7 @@
           drawList();
           toast("Item dipadam.", "ok");
         })
-        .catch(function (e) { if (e.kod) return fail(e); toast("Tidak dapat dipadam: " + (e.message || e), "warn"); });
+        .catch(function (e) { if (e.kod) return fail(e); toast("Tidak dapat dipadam. " + YoshErr(e), "warn"); });
     }
 
     function drawList(focusLast) {

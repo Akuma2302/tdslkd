@@ -18,9 +18,9 @@
 
   // Parts of the profile and the Edit pop-up, by column title (anything not listed goes to "Lain-lain").
   var PARTS = [
-    { key: "asas", title: "Maklumat Asas", icon: "mutarobbi", open: true, cols: ["NAMA MT", "NAMA M", "FORM", "GENDER", "NO TELEFON", "TIMEFRAME"] },
+    { key: "asas", title: "Maklumat asas", icon: "mutarobbi", open: true, cols: ["NAMA MT", "NAMA M", "FORM", "GENDER", "NO TELEFON", "TIMEFRAME"] },
     { key: "sekolah", title: "Sekolah", icon: "sekolah", cols: ["NAMA SEKOLAH", "JENIS SEKOLAH", "JENIS PENTAJMIKAN"] },
-    { key: "pelajar", title: "Maklumat Pelajar", icon: "pin", cols: ["NEGERI", "DAERAH", "JAWATAN"] },
+    { key: "pelajar", title: "Maklumat pelajar", icon: "pin", cols: ["NEGERI", "DAERAH", "JAWATAN"] },
     { key: "libat", title: "Penglibatan", icon: "alumni", cols: ["PENGLIBATAN DALAM SEKOLAH"] },
     { key: "keluarga", title: "Keluarga (ibu bapa)", icon: "profil", cols: ["NAMA IBU", "NAMA BAPA", "NO IBU", "NO BAPA", "PEKERJAAN IBU", "PEKERJAAN BAPA"], secret: true },
     { key: "catatan", title: "Personal touch", icon: "panduan", cols: ["PERSONAL TOUCH ('JAMAIE)", "PERSONAL TOUCH (PERSONAL)"] },
@@ -100,7 +100,7 @@
   }
   function fail(e) {
     if (e && e.kod && window.YoshGate) { root.textContent = ""; window.YoshGate.show("Sesi anda sudah tamat. Log masuk semula."); window.YoshGate.ready(route); return; }
-    var box = message("Tidak dapat dimuatkan", (e && e.message) || String(e), "warn");
+    var box = message("Tidak dapat dimuatkan", YoshErr(e), "warn");
     box.appendChild(button("link-btn", "Cuba lagi", route));
   }
   function cawName(c) { return CAW_NAME[c] || c; }
@@ -753,7 +753,7 @@
     }
     function ch() {
       var nm = val(row, "NAMA MT");
-      modal.setTitle(nm || (isNew ? "Mutarobbi baru" : "Edit Mutarobbi"), !nm && isNew);
+      modal.setTitle(nm || (isNew ? "Mutarobbi baru" : "Edit mutarobbi"), !nm && isNew);
       markDirty();
       if (saveBtn) saveBtn.disabled = !state.dirty;
       counts.forEach(function (c) { c.span.textContent = countText(c.idx); });
@@ -816,7 +816,7 @@
     }
     var nm = val(row, "NAMA MT");
     modal = window.YoshModal.open({
-      title: nm || (isNew ? "Mutarobbi baru" : "Edit Mutarobbi"), titleEmpty: !nm && isNew,
+      title: nm || (isNew ? "Mutarobbi baru" : "Edit mutarobbi"), titleEmpty: !nm && isNew,
       subtitle: [isNew ? "Mutarobbi baru" : "Edit mutarobbi", schoolTitle(state.school)].join(" · "),
       body: form, focusFirst: isNew,
       actions: [{ label: "Simpan", primary: true, onClick: function (m) { m.close(); } }],
@@ -853,7 +853,7 @@
       })
       .catch(function (e) {
         if (e.kod) return fail(e);
-        toast("Belum disimpan: " + (e.message || e), "warn");
+        toast("Belum disimpan. " + YoshErr(e), "warn");
         draw();
       });
   }

@@ -97,7 +97,7 @@
         if (d.error) throw new Error(d.error);
         setMonths(d.months);
       })
-      .catch(function (e) { state.error = e.message || String(e); })
+      .catch(function (e) { state.error = YoshErr(e); })
       .then(function () { state.loading = false; changed(); });
   }
 
@@ -764,8 +764,8 @@
         meta.textContent = "Memuatkan laporan terkini…";
       }
       if (state.error) {
-        host.appendChild(el("p", "report-warning", "Tidak dapat memuatkan laporan terkini daripada borang (" + state.error +
-          "). Memaparkan data yang tersimpan sahaja."));
+        host.appendChild(el("p", "report-warning", "Tidak dapat memuatkan laporan terkini daripada borang. " + state.error +
+          " Memaparkan data yang tersimpan sahaja."));
       }
       if (!state.months.length) {
         if (!state.loading) {
