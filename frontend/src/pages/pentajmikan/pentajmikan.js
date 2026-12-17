@@ -507,6 +507,10 @@
       a.href = wa; a.target = "_blank"; a.rel = "noopener";
       acts.appendChild(withIcon(a, "chat"));
     }
+    // Pembinaan: the KPI page of this mutarobbi
+    var pb = el("a", "pj-act", "Pembinaan");
+    pb.href = "/pembinaan#/" + encodeURIComponent(caw) + "/" + encodeURIComponent(idOf(row));
+    acts.appendChild(withIcon(pb, "rancangan"));
     root.appendChild(acts);
 
     // Sections

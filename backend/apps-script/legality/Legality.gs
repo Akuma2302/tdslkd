@@ -245,6 +245,10 @@ function doGet(e) {
       return json(pjId ? fileCached_("pj", text(p.cawangan).toUpperCase(), pjId, function () { return readPentajmikan(p.cawangan); })
                        : readPentajmikan(p.cawangan));
     }
+    if (p.action === "pembinaan") {   // Pembinaan: KPI ticks per mutarobbi (tab PEMBINAAN of the Pentajmikan sheet)
+      var pbC = text(p.cawangan).toUpperCase(), pbId = pjSheets_()[pbC];
+      return json(pbId ? fileCached_("pb", pbC, pbId, function () { return readPembinaan(pbC); }) : readPembinaan(pbC));
+    }
     if (p.action === "murabbiList") {   // Pentajmikan: "Nama murabbi" dropdown (members who chose Murabbi Sekolah)
       var mc = text(p.cawangan).toUpperCase();
       return json(fileCached_("murabbiList", mc, profileFileId_(), function () { return murabbiList(mc); }));
@@ -326,6 +330,9 @@ function doPost(e) {
     if (body.action === "saveProfile") return json(saveProfile(sessionEmail_(body.kod), body));
     if (body.action === "savePentajmikan") {
       return json(savePentajmikan(body, sessionEmail_(body.kod) || (role === "admin" ? "kod admin" : "kod pengguna")));
+    }
+    if (body.action === "savePembinaan") {
+      return json(savePembinaan(body, sessionEmail_(body.kod) || (role === "admin" ? "kod admin" : "kod pengguna")));
     }
     if (body.action === "uploadImage") return json(uploadImage(body));
     if (body.action === "saveWeekly") return json(saveWeekly(body));
@@ -415,7 +422,7 @@ function bumpFile(fileId) { if (fileId) CacheService.getScriptCache().put(fileGe
 function touchFiles_(body) {
   switch (body.action) {
     case "saveProfile": bumpFile(profileFileId_()); return true;   // (PIC rows it rewrites bump their schools in syncPr_)
-    case "savePentajmikan": bumpFile(pjSheets_()[text(body.cawangan).toUpperCase()]); return true;
+    case "savePentajmikan": case "savePembinaan": bumpFile(pjSheets_()[text(body.cawangan).toUpperCase()]); return true;
     case "saveAlumni": bumpFile(ALUMNI_SHEET_ID); return true;
   }
   return false;
@@ -3543,6 +3550,191 @@ function savePentajmikan(body, who) {
   });
   SpreadsheetApp.flush();
   return { ok: true, rows: pjRows_(sh, cols) };
+}
+
+// ---------- Pembinaan in the portal (2026-12-18) ----------
+// The tarbiyah checklist of each mutarobbi, after the murabbi has met them in Pentajmikan. Items come from the
+// KPI_LATEST tab of "TDS 25/26 PEMBINAAN PANTAI TIMUR": 35 KPI in 4 levels, each with the actions a murabbi can
+// tick (several per KPI). Every action ticked = 1 point; the level follows that sheet's rule (pbLevel_).
+// Data: tab "PEMBINAAN" in the cawangan's own "Pentajmikan <CAW>" spreadsheet (made on the first save), one row
+// per mutarobbi, linked by the Pentajmikan ID. A KPI cell holds the ticked actions, one per line.
+// Portal: GET "pembinaan" (readPembinaan), POST "savePembinaan" (savePembinaan).
+var PB_TAB = "PEMBINAAN";
+var PB_PASS = [6, 10, 7, 11];   // a level is passed with MORE than this many points
+var PB_KPI = [
+  [1, "Merespon M apabila dihubungi", ["Hubungi mutarobbi yang telah berdaftar, atau yang telah sertai program pertama",
+    "Hubungi mutarobbi melalui call atau personal message"]],
+  [1, "Kenal M", ["Buat LDK selepas program pentajmikan", "Cerita biodata Murobbi",
+    "Poster mentoring untuk perkenalkan diri sebagai Mentor untuk perjumpaan pertama"]],
+  [1, "Join Halaqah / program", ["Murobbi ajak mutarobbi sertai program yang diadakan oleh ikhwah akhwat"]],
+  [1, "Tahu mengenai wajihah amal", ["Tunjukkan video MyFundAction, Instagram Yosh", "Mintak mutarobbi follow Instagram MyFundAction",
+    "Kongsikan cerita-cerita bantuan MyFundAction di seluruh negara"]],
+  [1, "Sudah diperkenalkan & mula buat mutaba'ah", ["Perkenalkan tentang mutabaah dalam sesi Mentoring / Halaqoh yang pertama",
+    "Ceritakan kepentingan mutabaah"]],
+  [1, "Sirah Para Sahabat", ["Ceritakan kehebatan minimum 2 orang para sahabat"]],
+
+  [2, "Minta izin kalau tak dapat datang HQ / Mentoring", ["Bagi kefahaman pada mutarobbi untuk minta izin, bukan hanya maklum sahaja",
+    "Puji mutarobbi yang minta izin dalam group"]],
+  [2, "Kenal ikhwah akhwat minimum 5 orang", ["Integrasi Halaqah", "Integrasi Pengisian",
+    "Bagi task untuk PM ikhwah akhwat yang dijemput supaya kenal dengan lebih dekat"]],
+  [2, "Berbincang musykilah dengan M tentang permasalahan umum", ["Berkongsi dalam HQ tentang perkara yang mutarobbi tak tahu atau perkara yang baru",
+    "Berikan amanah supaya mutarobbi dapat berbincang menyelesaikan tugasan yang diberi"]],
+  [2, "Join HQ / program konsisten", ["Tekankan tentang kepentingan tarbiah", "Berbincang dan selesaikan masalah mutarobbi yang tidak konsisten"]],
+  [2, "Mula mentajmik kawan-kawan", ["Beri kefahaman kepada mutarobbi mengenai kepentingan mengajak kawan", "Murobbi bimbing satu persatu"]],
+  [2, "Hadir pertemuan offline di luar sekolah ketika outing", ["Beri kefahaman kepada mutarobbi", "Mutarobbi hadir"]],
+  [2, "Advocate Murobbi kepada cikgu dan admin sekolah", ["Ajar untuk jumpa cikgu waktu lunch / masa free",
+    "Ajar bawa buah tangan untuk cikgu, ajar MT untuk sebut nama M"]],
+  [2, "Sebarkan artikel / fikrah dakwah di sekolah / task HQ L2", ["Ajar cara nak approach kawan dan bagi artikel",
+    "Berikan tugasan sebarkan artikel dakwah untuk mentajmik"]],
+  [2, "Ghazwul Fikr", ["Ceritakan kehebatan minimum 5 orang para sahabat sewaktu Mentoring / HQ", "Menggunakan bahan artikel sewaktu Mentoring / HQ"]],
+  [2, "Artikel Lingkaran Keimanan", ["Ceritakan kehebatan minimum 5 orang para sahabat sewaktu Mentoring / HQ", "Menggunakan bahan artikel sewaktu Mentoring / HQ"]],
+
+  [3, "Concern terhadap M (beri hadiah kepada M / tunggu M selepas HQ / dll.)", ["Analisa apa masalah mutarobbi",
+    "Minta pengisi lain untuk ceritakan tentang pengorbanan dan kesusahan murobbi"]],
+  [3, "Integrasi bersama ikhwah akhwat minima 10 orang (international & local)", ["Buat daurah gabungan bersama Murobbi / kader yang lain",
+    "Bagi tugasan pada mutarobbi untuk contact ikhwah akhwat: sediakan contoh soalan yang boleh ditanya kepada ikhwah akhwat"]],
+  [3, "Call / video call M untuk curhat", ["Beri pengisian tentang masalah mutarobbi berserta contoh yang sangat berkaitan dengan masalah mutarobbi",
+    "Beri penekanan untuk sentiasa rujuk kepada Murobbi apabila menghadapi masalah yang ingin diselesaikan",
+    "Apabila mutarobbi video call, berikan kepada mereka solusi yang sesuai mengikut kemampuan dan situasi mutarobbi"]],
+  [3, "Hadir program offline bermalam (semasa cuti sekolah) yang dirancang Murobbi / Cawangan", ["Beri kefahaman kepada mutarobbi", "Mutarobbi hadir"]],
+  [3, "Daftar dan mula berusaha mentajmik kawan ke program pentajmikan / pusat (LYF)", ["Done"]],
+  [3, "Pernah join pengisian gabung", ["Rancang integrasi HQ / Mentoring atau program ikhwah akhwat lain", "Rancang daurah gabungan bersama Murobbi lain"]],
+  [3, "Berjaya mentajmik kawan-kawan ke program pentajmikan / HQ L3", ["Beri kefahaman kepada mutarobbi mengenai kepentingan mengajak kawan",
+    "Murobbi bimbing satu persatu langkah untuk mentajmik"]],
+  [3, "Promosi program / media sosial dakwah kepada kawan-kawan / keluarga / masyarakat", ["Tunjukkan media sosial dakwah kepada mutarobbi semasa Mentoring / HQ",
+    "Berikan pengarahan untuk mutarobbi sebarkan projek dakwah di Instagram, Facebook, TikTok, dll."]],
+  [3, "Mula CRM dengan admin sekolah / cikgu sekolah untuk memperkenalkan wajihah amal", ["Bagi kefahaman kepentingan CRM cikgu untuk memperkenalkan wajihah amal",
+    "Murobbi kirimkan hadiah untuk mutarobbi sampaikan kepada cikgu sekolah"]],
+
+  [4, "Mampu menjalankan semua pengarahan Murobbi", ["Bantu mutarobbi apabila memberi pengarahan", "Pastikan respon mesej mutarobbi tidak lebih dari 1 jam",
+    "Pantau setiap pengarahan yang diberi dan selesaikan masalah yang mutarobbi hadapi", "Berikan pengarahan yang mampu dilakukan oleh mutarobbi sekolah"]],
+  [4, "Integrasi dengan ikhwah akhwat cawangan lain minimum 15 orang", ["Buat daurah gabungan bersama Murobbi / kader yang lain",
+    "Bagi tugasan pada mutarobbi untuk contact ikhwah akhwat"]],
+  [4, "Cerita tentang mentor / M kepada keluarga", ["Arahkan mutarobbi ceritakan pembaikan yang dah dibuat sepanjang ikut Mentoring / HQ bersama Murobbi",
+    "Video call bersama mutarobbi dan minta mutarobbi memperkenalkan Murobbi pada keluarga"]],
+  [4, "Mula set up taklim ke bawah (HQ sekolah / HQ kawan-kawan)", ["Murobbi memberi pendedahan cara jalankan Mentoring / HQ",
+    "Ajar cara buat taklim bersama kawan-kawan dan junior sekolah", "Murobbi rancang daurah persediaan untuk mutarobbi"]],
+  [4, "Menggerakkan program pentajmikan", ["Rancang program pentajmikan bersama-sama dengan mutarobbi"]],
+  [4, "Aktif mempromosikan program dakwah (buat channel sendiri, cth: tadabbur brother, the hawa, dll.)",
+    ["Tunjukkan media sosial dakwah kepada mutarobbi semasa Mentoring / HQ dan ceritakan projek-projek dakwah yang dijalankan",
+     "Berikan pengarahan untuk mutarobbi sebarkan projek dakwah di Instagram, Facebook, TikTok, dll.",
+     "Kongsikan projek dakwah, minta mutarobbi kongsikan pada keluarga dan sosial media"]],
+  [4, "Berjaya CRM sekolah dan mendapatkan legaliti / program legal di sekolah / projek sekolah", ["Perkenalkan murobbi / ikhwah akhwat dekat admin / cikgu sekolah",
+    "Minta CRM cikgu untuk buat program dan murobbi sebagai speaker", "Mutarobbi set up meeting bersama admin untuk bentang proposal",
+    "CRM cikgu sekolah melalui program pentajmikan / umum yang dilaksanakan", "Murobbi kirimkan hadiah untuk mutarobbi sampaikan kepada cikgu sekolah"]],
+  [4, "Konsisten mutabaah minimum 5", ["Berikan kefahaman kepentingan melakukan mutabaah setiap hari", "Buat sistem pantauan mutabaah"]],
+  [4, "Kisah kepahlawanan para sahabat; tafsir surah an-Nas, al-Ikhlas, al-Falaq, al-Mukminun 1–12", ["Menyusun tugasan bedah buku & tafsir dalam halaqah"]],
+  [4, "Madlul Asyahadatain", ["Menceritakan tentang bahan materi tarbiyah yang disediakan"]]
+];
+// Columns of the PEMBINAAN tab: who (copied from Pentajmikan when saved), the 35 KPI, points, level, stamps
+var PB_INFO = ["ID MT", "NAMA MT", "NAMA M", "NAMA SEKOLAH", "FORM"];
+var PB_TAIL = ["MARKAH L1", "MARKAH L2", "MARKAH L3", "MARKAH L4", "LEVEL", "DIKEMAS KINI OLEH", "DIKEMAS KINI"];
+function pbHead_() {
+  return PB_INFO.concat(PB_KPI.map(function (k) { return "L" + k[0] + " · " + k[1]; }), PB_TAIL);
+}
+// Points per level, counting only actions that are in that KPI's list (anything else typed in the sheet is kept
+// but scores nothing). picks: [[action, …] per KPI, in PB_KPI order]
+function pbScores_(picks) {
+  var s = [0, 0, 0, 0];
+  PB_KPI.forEach(function (k, i) {
+    (picks[i] || []).forEach(function (a) { if (k[2].indexOf(a) > -1) s[k[0] - 1]++; });
+  });
+  return s;
+}
+// The KPI_LATEST rule: New / Level 1..4 / Level Final
+function pbLevel_(s) {
+  if (!s[0]) return "New";
+  if (s[0] <= PB_PASS[0]) return "Level 1";
+  if (s[1] <= PB_PASS[1]) return "Level 2";
+  if (s[2] <= PB_PASS[2]) return "Level 3";
+  if (s[3] <= PB_PASS[3]) return "Level 4";
+  return "Level Final";
+}
+function pbSheet_(ss, create) {
+  var sh = ss.getSheetByName(PB_TAB);
+  if (sh || !create) return sh;
+  var head = pbHead_();
+  sh = ss.insertSheet(PB_TAB);
+  if (sh.getMaxColumns() < head.length) sh.insertColumnsAfter(sh.getMaxColumns(), head.length - sh.getMaxColumns());
+  sh.getRange(1, 1, 1, head.length).setValues([head])
+    .setFontWeight("bold").setBackground("#1f1f1f").setFontColor("#ffc300").setWrap(true).setVerticalAlignment("middle");
+  sh.setFrozenRows(1);
+  sh.setFrozenColumns(2);
+  sh.getRange(2, PB_INFO.length + 1, sh.getMaxRows() - 1, PB_KPI.length).setWrap(true);
+  sh.getRange(2, head.length, sh.getMaxRows() - 1, 1).setNumberFormat("d/m/yyyy h:mm");
+  sh.setColumnWidths(PB_INFO.length + 1, PB_KPI.length, 220);
+  return sh;
+}
+function pbSplit_(cell) { return String(cell || "").split(/\n/).map(text).filter(Boolean); }
+function pbRows_(sh) {
+  if (!sh || sh.getLastRow() < 2) return [];
+  var w = pbHead_().length;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues(), out = [];
+  v.forEach(function (r, i) {
+    var id = text(r[0]);
+    if (!id) return;
+    var picks = PB_KPI.map(function (k, j) { return pbSplit_(r[PB_INFO.length + j]); });
+    var s = pbScores_(picks), at = r[w - 1];
+    out.push({ r: i + 2, id: id, nama: text(r[1]), murabbi: text(r[2]), sekolah: text(r[3]), form: text(r[4]),
+               picks: picks, scores: s, level: pbLevel_(s), by: text(r[w - 2]),
+               at: at instanceof Date ? at.toISOString() : text(at) });
+  });
+  return out;
+}
+function pbKpi_() {
+  return { pass: PB_PASS, kpi: PB_KPI.map(function (k) { return { level: k[0], title: k[1], options: k[2] }; }) };
+}
+function readPembinaan(cawangan) {
+  var ss = pjBook_(cawangan), out = pbKpi_();
+  out.cawangan = text(cawangan).toUpperCase();
+  out.rows = pbRows_(pbSheet_(ss, false)).map(function (row) { delete row.r; return row; });
+  return out;
+}
+// body: { cawangan, id (Pentajmikan ID, or "r<row>" for a row that has none yet), picks: [[…] per KPI], at (the
+// row's DIKEMAS KINI as read, "" for a new one) }. A Pentajmikan row without an ID gets one here.
+function savePembinaan(body, who) {
+  var ss = pjBook_(body.cawangan), data = ss.getSheetByName("DATA"), cols = pjColumns_(ss);
+  var pjRows = pjRows_(data, cols), idJ = -1;
+  cols.forEach(function (c, j) { if (c.kind === "id") idJ = j; });
+  if (idJ < 0) throw new Error("Lajur ID tiada dalam sheet Pentajmikan.");
+  var id = text(body.id), pj = null, m = id.match(/^r(\d+)$/);
+  if (m) {
+    pj = pjRows.filter(function (row) { return row.r === +m[1]; })[0];
+    if (!pj || text(pj.v[idJ])) throw new Error("Data sudah berubah. Muat semula halaman.");
+    id = Utilities.getUuid().slice(0, 8);
+    data.getRange(pj.r, cols[idJ].c).setValue(id);
+    pj.v[idJ] = id;
+  } else {
+    pj = pjRows.filter(function (row) { return text(row.v[idJ]) === id; })[0];
+  }
+  if (!pj) throw new Error("Mutarobbi ini tiada lagi dalam Pentajmikan. Muat semula halaman.");
+  var val = function (label) {
+    for (var j = 0; j < cols.length; j++) if (crmNorm_(cols[j].label) === crmNorm_(label)) return text(pj.v[j]);
+    return "";
+  };
+  var picks = PB_KPI.map(function (k, i) {
+    var got = (body.picks && body.picks[i]) || [];
+    return k[2].filter(function (a) { return got.indexOf(a) > -1; });   // in list order, only known actions
+  });
+  var sh = pbSheet_(ss, true), have = pbRows_(sh).filter(function (row) { return row.id === id; })[0];
+  if (have && text(have.at) !== text(body.at)) {
+    throw new Error("Ada orang lain telah mengemas kini pembinaan mutarobbi ini. Muat semula halaman dan cuba lagi.");
+  }
+  if (!have && text(body.at)) throw new Error("Data sudah berubah. Muat semula halaman.");
+  // actions typed by hand in the sheet that are not in the list are kept as they were
+  var cells = PB_KPI.map(function (k, i) {
+    var extra = have ? have.picks[i].filter(function (a) { return k[2].indexOf(a) < 0; }) : [];
+    return picks[i].concat(extra).join("\n");
+  });
+  var s = pbScores_(picks), now = new Date();
+  var line = [id, val("NAMA MT"), val("NAMA M"), val("NAMA SEKOLAH"), val("FORM")]
+    .map(safe).concat(cells.map(safe), s, [pbLevel_(s), who, now]);
+  var r = have ? have.r : Math.max(sh.getLastRow(), 1) + 1;
+  sh.getRange(r, 1, 1, line.length).setValues([line]);
+  SpreadsheetApp.flush();
+  var out = readPembinaan(body.cawangan);
+  out.id = id;
+  return out;
 }
 
 // ---------- Profil pengguna (2026-12-01) ----------

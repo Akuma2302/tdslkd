@@ -355,8 +355,7 @@
       // (Pentajmikan is the Mutarobbi tab in the bottom bar since 2026-12-02; Alumni moved here)
       row({ icon: "alumni", title: "Alumni", sub: "Alumni Back to School ikut cawangan", href: "/alumni" }),
       row({ icon: "panduan", title: "Panduan Legality", sub: "Level CRM dan fasa sekolah", href: "/legality/panduan" }),
-      // not open yet: no link and no arrow, only the "Akan datang" badge
-      row({ icon: "rancangan", title: "Pembinaan", sub: "Sedang disediakan", badge: "Akan datang" })
+      row({ icon: "rancangan", title: "Pembinaan", sub: "KPI tarbiyah mutarobbi", href: "/pembinaan" })
     ]));
 
     var out = el("button", "pf-logout");

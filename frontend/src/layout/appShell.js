@@ -55,11 +55,13 @@
       ]
     },
     {
-      id: "pembinaan", label: "Pembinaan", status: "Akan datang",
+      id: "pembinaan", label: "Pembinaan", status: "Aktif",
       title: "Pembinaan", href: "/pembinaan",
-      short: "Sedang disediakan.", desc: "Modul pembinaan sedang disediakan.", source: "",
+      short: "KPI tarbiyah setiap mutarobbi.",
+      desc: "35 KPI dalam 4 level. Murabbi tanda tindakan yang dibuat; markah dan level naik sendiri.",
+      source: "Tab PEMBINAAN dalam sheet Pentajmikan setiap cawangan",
       menu: [
-        { id: "pembinaan", label: "Database Pembinaan", href: "/pembinaan", soon: true, hint: "Sedang disediakan" },
+        { id: "pembinaan", label: "Database Pembinaan", href: "/pembinaan", hint: "KPI mutarobbi setiap cawangan" },
         { label: "Panduan Pembinaan", soon: true, hint: "Sedang disediakan" }
       ]
     }
@@ -162,11 +164,11 @@
   // Program = Utama's list of programmes to come (/#program) with Hantar program; Alumni is in Profil → Menu.
   var APP = [
     { id: "sekolah", label: "Sekolah", icon: "sekolah", href: "/legality/database", pages: ["legality"] },
-    { id: "mutarobbi", label: "Mutarobbi", icon: "cikgu", href: "/pentajmikan", pages: ["pentajmikan"] },
+    { id: "mutarobbi", label: "Mutarobbi", icon: "cikgu", href: "/pentajmikan", pages: ["pentajmikan", "pembinaan"] },
     { id: "utama", label: "Utama", icon: "home", href: "/", pages: ["utama"], center: true },
     { id: "program", label: "Program", icon: "minggu", href: "/#program", pages: ["program"] },
     // Profil also holds Alumni, Pembinaan, Panduan Legality and Log keluar
-    { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "alumni", "pembinaan", "legality-panduan"] }
+    { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "alumni", "legality-panduan"] }
   ];
   function appActive() {
     if (current === "utama" && location.hash === "#program") return "program";   // the same page, programme list

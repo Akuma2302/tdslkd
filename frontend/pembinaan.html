@@ -57,22 +57,19 @@
   <!-- Navbar comes from src/layout/appShell.js -->
   <header class="site-nav" id="siteNav"></header>
 
+  <!-- Pembinaan: KPI tarbiyah of each mutarobbi (tab PEMBINAAN of the cawangan's Pentajmikan sheet), drawn by src/pages/pembinaan/pembinaan.js -->
   <main class="borang lg app-page">
-    <header class="borang-head">
-      <h1 class="borang-title">Pembinaan</h1>
-    </header>
-
-    <!-- Placeholder until the Pembinaan module is built (its script goes in src/pages/pembinaan/). -->
-    <section class="borang-card borang-message">
-      <h2 class="borang-message-title">Akan datang</h2>
-      <p>Bahagian Pembinaan sedang disediakan. Buat masa ini, gunakan tab <a href="/legality/database">Sekolah</a>.</p>
-    </section>
+    <nav class="lg-crumbs" id="crumbs" aria-label="Lokasi"></nav>
+    <div id="root" aria-live="polite"></div>
   </main>
+  <div class="lg-toast" id="toast" role="status" hidden></div>
 
   <script src="/src/config/config.js"></script>
   <script src="/src/services/legalityApi.js"></script>
   <script src="/src/components/gate.js"></script>
   <script src="/src/components/intro.js"></script>
   <script src="/src/layout/appShell.js"></script>
+  <script src="/src/components/modal.js"></script>
+  <script src="/src/pages/pembinaan/pembinaan.js"></script>
 </body>
 </html>
