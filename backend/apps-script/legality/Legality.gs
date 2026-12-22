@@ -274,6 +274,10 @@ function doGet(e) {
       if (role !== "admin") throw new Error("KOD_SALAH");
       return json(fileCached_("profileRoles", "*", profileFileId_(), profileRoles));
     }
+    if (p.action === "mutarabbiSummary") {   // admin dashboard: Unit Mutarabbi (Pentajmikan + Pembinaan)
+      if (role !== "admin") throw new Error("KOD_SALAH");
+      return json(mutarabbiSummary());
+    }
     if (p.action === "kronologi") {   // admin dashboard: history of Progress semasa
       if (role !== "admin") throw new Error("KOD_SALAH");
       return json(readKronologi(p.cawangan));
@@ -3734,6 +3738,55 @@ function savePembinaan(body, who) {
   SpreadsheetApp.flush();
   var out = readPembinaan(body.cawangan);
   out.id = id;
+  return out;
+}
+
+// ---------- Unit Mutarabbi (admin dashboard, 2026-12-22) ----------
+// GET "mutarabbiSummary" (admin only): one light row per mutarobbi of every cawangan, from Pentajmikan (DATA)
+// and its Pembinaan (PEMBINAAN) row, without phone numbers or parents' details. The dashboard
+// (src/features/mutarabbi/mutarabbi-admin.js) counts everything from these rows.
+// Row: { id, nama, murabbi, sekolah, form, gender, jenis, endUp, sejak (TIMEFRAME), kemaskini,
+//        level, scores, kpi ("0101…": a KPI with at least one action ticked), pbAt, gone (only in Pembinaan) }
+function mtKpiBits_(picks) {
+  return PB_KPI.map(function (k, i) {
+    return k[2].some(function (a) { return (picks[i] || []).indexOf(a) > -1; }) ? "1" : "0";
+  }).join("");
+}
+function mtCawangan_(caw) {
+  var ss = pjBook_(caw), cols = pjColumns_(ss), at = {}, idJ = -1;
+  cols.forEach(function (c, j) { at[crmNorm_(c.label)] = j; if (c.kind === "id") idJ = j; });
+  var g = function (row, label) { var j = at[crmNorm_(label)]; return j == null ? "" : text(row.v[j]); };
+  var pb = {}, seen = {}, people = [];
+  pbRows_(pbSheet_(ss, false)).forEach(function (r) { pb[r.id] = r; });
+  var addPb = function (p, b) {
+    p.level = b.level; p.scores = b.scores; p.kpi = mtKpiBits_(b.picks); p.pbAt = b.at;
+  };
+  pjRows_(ss.getSheetByName("DATA"), cols).forEach(function (row) {
+    var nama = g(row, "NAMA MT");
+    if (!nama) return;
+    var id = idJ > -1 && text(row.v[idJ]) ? text(row.v[idJ]) : "r" + row.r;
+    var p = { id: id, nama: nama, murabbi: g(row, "NAMA M"), sekolah: g(row, "NAMA SEKOLAH"), form: g(row, "FORM"),
+              gender: g(row, "GENDER"), jenis: g(row, "JENIS PENTAJMIKAN"), endUp: g(row, "END UP"),
+              sejak: g(row, "TIMEFRAME"), kemaskini: g(row, "DIKEMAS KINI") };
+    if (pb[id]) { seen[id] = true; addPb(p, pb[id]); }
+    people.push(p);
+  });
+  Object.keys(pb).forEach(function (id) {
+    if (seen[id]) return;
+    var b = pb[id], p = { id: id, nama: b.nama, murabbi: b.murabbi, sekolah: b.sekolah, form: b.form, gone: true };
+    addPb(p, b);
+    people.push(p);
+  });
+  return { id: caw, people: people, sheetUrl: ss.getUrl() };
+}
+function mutarabbiSummary() {
+  var map = pjSheets_(), out = pbKpi_();
+  out.cawangan = []; out.errors = [];
+  CAWANGAN.forEach(function (c) {
+    if (!map[c]) return;
+    try { out.cawangan.push(fileCached_("mts", c, map[c], function () { return mtCawangan_(c); })); }
+    catch (e) { out.errors.push(c + ": " + String(e && e.message || e)); }
+  });
   return out;
 }
 

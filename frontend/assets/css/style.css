@@ -3022,3 +3022,10 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .pb-pick-list { display: flex; flex-direction: column; gap: 0.45rem; }
 .pb-pick-all { align-self: flex-start; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .pb-fill { transition: none; } }
+/* Unit Mutarabbi (admin, 2026-12-22) */
+.mtd-note { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+.mtd-stale { color: #ff7a7a; font-weight: 600; }
+.mtd-more { min-height: 44px; margin-top: 0.3rem; }
+.mtd-table td:first-child { font-weight: 600; }
+.mtd-weak .hbar-label { white-space: normal; line-height: 1.3; }
+.mtd-grid .hbar-label { min-width: 0; }
