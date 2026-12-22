@@ -1793,10 +1793,44 @@
     return { schools: rows.length, people: sum(rows.map(function (x) { return x.s.people; })) };
   }
 
+  // Figures for the Overall tab (src/features/overall/overall-admin.js); its shape is described there.
+  function overview() {
+    var out = { ready: !!state.data, loading: state.loading, error: state.error, progError: state.programs ? "" : state.progError,
+                caw: {}, act: [], soon: null };
+    if (!state.data) return out;
+    var now = today(), month = now.slice(0, 7);
+    state.data.cawangan.forEach(function (c) {
+      if (c.ready === false) return;   // no sheet yet
+      out.caw[c.id] = {
+        schools: c.schools.length,
+        legal: c.schools.filter(function (s) { return /^Legal/.test((s.note || {}).status || ""); }).length,
+        month: state.programs ? state.programs.filter(function (p) {
+          var a = (p.mula || p.tamat || "").slice(0, 7), b = (p.tamat || p.mula || "").slice(0, 7);
+          return p.cawangan === c.id && a && a <= month && b >= month && progStatus(p, now) !== "batal";
+        }).length : null
+      };
+    });
+    var items = actionItems(schoolsFor(ALL), ALL);
+    ACTION_GROUPS.forEach(function (g) {
+      if (g.id === "soon") return;   // for information only
+      var by = {}, n = 0;
+      items.forEach(function (it) { if (it.group === g.id) { n++; by[it.cawangan] = (by[it.cawangan] || 0) + 1; } });
+      if (n) out.act.push({ label: g.id === "crm" ? "Sekolah dengan CRM tanpa PIC" : g.id === "report" ? "Reporting program belum selesai"
+        : g.id === "progress" ? "Progress semasa lama atau kosong" : g.id === "planning" ? "Perancangan Legality kosong" : "Tiada PIC Legality", n: n, caw: by });
+    });
+    if (state.programs) out.soon = state.programs.filter(function (p) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(p.mula || "") && p.mula >= now && dayDiff(now, p.mula) <= 14 && progStatus(p, now) !== "batal";
+    }).sort(function (a, b) { return a.mula < b.mula ? -1 : a.mula > b.mula ? 1 : 0; });
+    return out;
+  }
+  function open(sub) { store("legalityBranch", ALL); setSub(sub); changed(); }
+
   window.UNIT_VIEWS = window.UNIT_VIEWS || {};
   window.UNIT_VIEWS.legality = {
     render: render,
     sidebar: sidebar,
+    overview: overview,
+    open: open,
     count: function () { return totals().schools; },
     describe: function () { var t = totals(); return t.schools + " sekolah · " + t.people + " CRM"; }
   };

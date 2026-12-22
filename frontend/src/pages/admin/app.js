@@ -47,172 +47,12 @@
   window.SIDE_ICON = icon;
   var RINGKASAN_ICON = "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z";
   var views = window.UNIT_VIEWS || {};
-  function count(u) {
-    var v = views[u.id];
-    return (u.sections || []).length + (v && v.count ? v.count() : 0);
-  }
-  function describe(u) {
-    var v = views[u.id];
-    if (v && v.describe && v.count()) return v.describe();
-    return count(u) ? count(u) + " bahagian" : "Belum diisi";
-  }
   function shortName(u) { return u.name.replace(/^Unit\s+/i, ""); }
   function longDate(d) {
     return d.toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   }
 
   var realUnits = units.filter(function (u) { return !u.overview; });
-
-  function widget(cls, title, meta) {
-    var w = el("section", "w " + cls);
-    var h = el("div", "w-head");
-    h.appendChild(el("h2", "w-title", title));
-    if (meta) h.appendChild(el("span", "w-meta", meta));
-    w.appendChild(h);
-    return w;
-  }
-
-  function stat(label, value, note, lead) {
-    var w = el("section", "w w-1 stat" + (lead ? " stat-lead" : ""));
-    w.appendChild(el("h2", "stat-label", label));
-    w.appendChild(el("p", "stat-value", value));
-    w.appendChild(el("p", "stat-note", note));
-    return w;
-  }
-
-  function textRow(row, name, sub) {
-    var text = el("span", "row-text");
-    text.appendChild(el("span", "row-name", name));
-    if (sub) text.appendChild(el("span", "row-sub", sub));
-    row.appendChild(text);
-  }
-
-  // Every figure on the Overall tab is counted from units.js, never typed in by hand.
-  function renderDashboard(panel, u) {
-    var n = realUnits.length;
-    var filled = realUnits.filter(function (r) { return count(r) > 0; }).length;
-    var total = realUnits.reduce(function (sum, r) { return sum + count(r); }, 0);
-    var most = realUnits.reduce(function (m, r) { return Math.max(m, count(r)); }, 0);
-    var pct = n ? Math.round((filled / n) * 100) : 0;
-
-    var grid = el("div", "dash-grid");
-
-    grid.appendChild(stat("Jumlah Unit", String(n), "Dalam sistem pasukan", true));
-    grid.appendChild(stat("Unit Berisi", String(filled), "Daripada " + n + " unit"));
-    grid.appendChild(stat("Belum diisi", String(n - filled), "Menunggu butiran"));
-    grid.appendChild(stat("Jumlah Kandungan", String(total), "Merentas semua unit"));
-    (u.stats || []).forEach(function (s) { grid.appendChild(stat(s.label, s.value, s.note || "")); });
-
-    // Sections per unit; hatched bars are units with nothing in them yet.
-    var chart = widget("w-2", "Kandungan Mengikut Unit", total + " kandungan");
-    var bars = el("div", "bars");
-    realUnits.forEach(function (r) {
-      var c = count(r);
-      var bar = el("div", "bar");
-      bar.title = r.name + ": " + (c ? describe(r) : "belum diisi");
-      if (c) bar.appendChild(el("span", "bar-count", String(c)));
-      var pill = el("span", "bar-pill" + (c ? "" : " is-empty"));
-      pill.style.height = (c ? 30 + 50 * (c / most) : 58) + "%";
-      bar.appendChild(pill);
-      bar.appendChild(el("span", "bar-label", shortName(r).slice(0, 3).toUpperCase()));
-      bars.appendChild(bar);
-    });
-    chart.appendChild(bars);
-    grid.appendChild(chart);
-
-    var notice = widget("w-1", "Makluman");
-    if (count(u)) {
-      notice.appendChild(el("p", "notice-title", u.sections[0].title));
-      var body = el("div", "notice-body");
-      body.innerHTML = u.sections[0].body || "";
-      notice.appendChild(body);
-      if (count(u) > 1) notice.appendChild(el("p", "notice-more", "+" + (count(u) - 1) + " makluman lagi"));
-    } else {
-      notice.appendChild(el("p", "w-empty", "Belum ada makluman."));
-    }
-    grid.appendChild(notice);
-
-    var list = widget("w-1", "Unit", n + " unit");
-    var rows = el("div", "rows");
-    realUnits.forEach(function (r, i) {
-      var row = el("a", "row");
-      row.href = "#" + r.id;
-      row.appendChild(el("span", "badge", pad(i + 1)));
-      textRow(row, r.name, describe(r));
-      rows.appendChild(row);
-    });
-    list.appendChild(rows);
-    grid.appendChild(list);
-
-    var members = u.members || [];
-    var team = widget("w-2", "Ahli Pasukan", members.length ? members.length + " ahli" : "");
-    if (members.length) {
-      var mrows = el("div", "rows");
-      members.forEach(function (m) {
-        var row = el("div", "row");
-        var initials = m.name.split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0); }).join("").toUpperCase();
-        row.appendChild(el("span", "badge", initials));
-        textRow(row, m.name, m.role);
-        if (m.unit) row.appendChild(el("span", "chip", m.unit));
-        mrows.appendChild(row);
-      });
-      team.appendChild(mrows);
-    } else {
-      team.appendChild(el("p", "w-empty", "Belum ada ahli disenaraikan."));
-    }
-    grid.appendChild(team);
-
-    var prog = widget("w-1", "Kelengkapan");
-    var gauge = el("div", "gauge");
-    var svg = document.createElementNS(SVG, "svg");
-    svg.setAttribute("viewBox", "0 0 200 112");
-    svg.setAttribute("aria-hidden", "true");
-    ["gauge-track", "gauge-fill"].forEach(function (cls) {
-      if (cls === "gauge-fill" && !pct) return;
-      var arc = document.createElementNS(SVG, "path");
-      arc.setAttribute("d", "M 18 100 A 82 82 0 0 1 182 100");
-      arc.setAttribute("fill", "none");
-      arc.setAttribute("stroke-width", "22");
-      arc.setAttribute("stroke-linecap", "round");
-      arc.setAttribute("class", cls);
-      if (cls === "gauge-fill") {
-        arc.setAttribute("pathLength", "100");
-        arc.setAttribute("stroke-dasharray", pct + " 100");
-      }
-      svg.appendChild(arc);
-    });
-    gauge.appendChild(svg);
-    var read = el("div", "gauge-read");
-    read.appendChild(el("p", "gauge-value", pct + "%"));
-    read.appendChild(el("p", "gauge-label", "Unit berisi"));
-    gauge.appendChild(read);
-    prog.appendChild(gauge);
-    var legend = el("div", "legend");
-    [["Berisi", ""], ["Belum diisi", " is-empty"]].forEach(function (l) {
-      var item = el("span");
-      item.appendChild(el("i", "swatch" + l[1]));
-      item.appendChild(document.createTextNode(l[0]));
-      legend.appendChild(item);
-    });
-    prog.appendChild(legend);
-    grid.appendChild(prog);
-
-    var clock = widget("w-1 clock", "Masa Sekarang");
-    var time = el("p", "clock-time");
-    var day = el("p", "clock-date");
-    clock.appendChild(time);
-    clock.appendChild(day);
-    function tick() {
-      var d = new Date();
-      time.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-      day.textContent = longDate(d);
-    }
-    tick();
-    setInterval(tick, 1000);
-    grid.appendChild(clock);
-
-    panel.appendChild(grid);
-  }
 
   units.forEach(function (u) {
     var i = realUnits.indexOf(u);
@@ -265,10 +105,7 @@
     if (summary) head.appendChild(el("p", "panel-summary", summary));
     panel.appendChild(head);
 
-    if (u.overview) {
-      panel.classList.add("dash");
-      renderDashboard(panel, u);
-    } else if (views[u.id]) {
+    if (views[u.id]) {
       views[u.id].render(panel);
     } else if ((u.sections || []).length) {
       var grid = el("div", "section-grid");
@@ -288,17 +125,6 @@
       panel.appendChild(empty);
     }
     panels.appendChild(panel);
-  });
-
-  // Unit data that loads later (e.g. live form answers) re-draws the Overall figures.
-  window.addEventListener("yosh:unitdata", function () {
-    units.filter(function (u) { return u.overview; }).forEach(function (u) {
-      var panel = document.getElementById("panel-" + u.id);
-      var old = panel && panel.querySelector(".dash-grid");
-      if (!old) return;
-      old.remove();
-      renderDashboard(panel, u);
-    });
   });
 
   document.getElementById("topDate").textContent = longDate(new Date());

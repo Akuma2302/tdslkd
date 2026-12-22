@@ -460,6 +460,7 @@
     SUBS.forEach(function (s) {
       var b = el("button", "tab-child");
       b.type = "button";
+      b.dataset.sub = s.id;   // app.js leaves the highlight of data-sub items to the unit view
       if (s.id === sub) b.setAttribute("aria-current", "page");
       if (window.SIDE_ICON) b.appendChild(window.SIDE_ICON(SUB_ICONS[s.id]));
       b.appendChild(el("span", "tab-name", s.label));
@@ -481,10 +482,31 @@
     var l = peopleFor(ALL);
     return { mt: l.filter(function (x) { return !x.p.gone; }).length, pb: l.filter(function (x) { return inPb(x.p); }).length };
   }
+  // Figures for the Overall tab (src/features/overall/overall-admin.js), counted the same way as Ringkasan
+  function overview() {
+    var d = state.data, errs = (d && d.errors) || [];
+    var out = { ready: !!d, loading: state.loading, caw: {}, act: [],
+                error: state.error || (errs.length ? "Sebahagian cawangan tidak dapat dibaca: " + errs.join(" · ") : "") };
+    if (!d) return out;
+    (d.cawangan || []).forEach(function (c) {
+      var mt = c.people.filter(function (p) { return !p.gone; });
+      out.caw[c.id] = { mt: mt.length, aktif: mt.filter(active).length, pb: mt.filter(inPb).length };
+    });
+    var items = actionItems(peopleFor(ALL));
+    ACT.forEach(function (g) {
+      var by = {}, n = 0;
+      items.forEach(function (it) { if (it.g === g.id) { n++; by[it.x.caw] = (by[it.x.caw] || 0) + 1; } });
+      if (n) out.act.push({ label: g.label, n: n, caw: by });
+    });
+    return out;
+  }
+
   window.UNIT_VIEWS = window.UNIT_VIEWS || {};
   window.UNIT_VIEWS.mutarabbi = {
     render: render,
     sidebar: sidebar,
+    overview: overview,
+    open: function (sub) { store("mtdBranch", ALL); store("mtdSub", sub); changed(); },
     count: function () { return total().mt; },
     describe: function () { var t = total(); return t.mt + " mutarobbi · " + t.pb + " dalam Pembinaan"; }
   };

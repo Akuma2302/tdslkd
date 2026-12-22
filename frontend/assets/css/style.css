@@ -3045,3 +3045,12 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
   .tab-children:not(.is-active) .tab-child[aria-current="page"] .tab-icon { color: inherit; opacity: 0.75; }
   .side .side-foot { display: none; }
 }
+/* Overall (admin, 2026-12): action groups and upcoming programmes */
+.ov-act, .ov-prog { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.ov-prog { grid-template-columns: 3.6rem minmax(0, 1fr); }
+.ov-act-n { font-family: var(--display); font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ov-act-text { font-size: 0.88rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ov-act-text small { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.76rem; font-weight: 500; }
+.ov-act .lgd-act-go { grid-column: 3; grid-row: 1; }   /* also on phones, where .lgd-act-go sits in column 2 */
+.ov-prog-date { color: var(--accent); font-size: 0.82rem; font-weight: 700; }
+.ov-more { align-self: flex-start; margin-top: 0.8rem; }
