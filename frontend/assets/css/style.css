@@ -1870,7 +1870,7 @@ th.lgd-view-th { padding-bottom: 0.5rem; }
 .side-pick-n { min-width: 1.5rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: var(--muted); font-size: 0.7rem; text-align: center; font-variant-numeric: tabular-nums; }
 .side-pick-n.is-zero { opacity: 0.6; }
 @media (min-width: 601px) {
-  .lgd-subtabs, .lgd-branch-pick { display: none; }   /* both are in the sidebar on wide screens */
+  .lgd-subtabs { display: none; }   /* in the sidebar on wide screens (the Cawangan picker stays in the page) */
 }
 @media (max-width: 600px) {
   .side-search, .tab-children { display: none !important; }

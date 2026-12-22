@@ -259,8 +259,7 @@
     if (!sideHost || sideHost.dataset.unit !== "legality") return;
     sideHost.textContent = "";
     if (!state.data) return;
-    var branch = currentBranch();
-    sideHost.appendChild(branchPicker(branch));
+    var branch = currentBranch();   // the Cawangan picker is in the page (report bar), not in the sidebar
 
     var sub = currentSub();
     var badge = subBadges(schoolsFor(branch), branch);
@@ -1747,7 +1746,7 @@
 
       meta.textContent = state.loading ? "Mengemas kini…" : "";
 
-      var label = el("label", "month-pick lgd-branch-pick");   // phones; wide screens use the sidebar picker
+      var label = el("label", "month-pick lgd-branch-pick");
       label.appendChild(el("span", null, "Cawangan"));
       var select = el("select");
       var all = el("option", null, "Semua cawangan");
