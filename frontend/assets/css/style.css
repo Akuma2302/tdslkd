@@ -3029,3 +3029,19 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .mtd-table td:first-child { font-weight: 600; }
 .mtd-weak .hbar-label { white-space: normal; line-height: 1.3; }
 .mtd-grid .hbar-label { min-width: 0; }
+/* Admin sidebar (2026-12-22): every unit's items are always listed; a unit name is only a heading over them
+   (Overall stays a link). Only the open unit's current item is highlighted. Phones keep the unit list menu. */
+@media (min-width: 601px) {
+  .tab:not([data-unit="overall"]) {
+    pointer-events: none; cursor: default; margin-top: 0.35rem; padding-top: 0.35rem; padding-bottom: 0.2rem;
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted);
+  }
+  .tab:not([data-unit="overall"]) .tab-icon { width: 15px; height: 15px; }
+  .tab:not([data-unit="overall"]):hover { background: none; }
+  .tab:not([data-unit="overall"])[aria-selected="true"] { color: var(--text); background: none; }
+  .tab-children { margin-top: 0; }
+  .tab-children:not(.is-active) .tab-child[aria-current="page"] { color: var(--muted); background: none; }
+  .tab-children:not(.is-active) .tab-child[aria-current="page"]:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+  .tab-children:not(.is-active) .tab-child[aria-current="page"] .tab-icon { color: inherit; opacity: 0.75; }
+  .side .side-foot { display: none; }
+}

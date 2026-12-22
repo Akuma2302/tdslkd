@@ -326,9 +326,10 @@
     }
     var u = units.filter(function (x) { return x.id === id; })[0];
     document.title = u.name + " — Yosh Junior";
-    // Open only this unit's nested items in the sidebar
+    // Every unit's nested items stay visible in the sidebar (wide screens); only the open unit's are highlighted
     Array.prototype.forEach.call(tablist.querySelectorAll(".tab-children"), function (k) {
-      k.hidden = k.dataset.unit !== id;
+      k.hidden = false;
+      k.classList.toggle("is-active", k.dataset.unit === id);
       Array.prototype.forEach.call(k.querySelectorAll(".tab-child:not([data-sub])"), function (b) {
         if (k.dataset.unit === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       });
@@ -353,6 +354,11 @@
     var t = e.target.closest(".tab");
     if (t) { select(t.dataset.unit); setMenu(false); window.scrollTo(0, 0); }
   });
+  // A nested item of another unit opens that unit first (capture: some unit views redraw their items on click)
+  tablist.addEventListener("click", function (e) {
+    var kid = e.target.closest(".tab-child"), box = kid && kid.closest(".tab-children");
+    if (box && !box.classList.contains("is-active")) { select(box.dataset.unit); setMenu(false); }
+  }, true);
 
   tablist.addEventListener("keydown", function (e) {
     var i = tabs.indexOf(document.activeElement);
