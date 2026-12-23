@@ -140,6 +140,24 @@
 
   // ---------- Ringkasan ----------
 
+  // Levels as a pyramid: New at the wide base, Level Final at the top. The shape is fixed; the numbers carry the values.
+  function pyramid(lc, total) {
+    var box = el("ol", "pyr"), n = LEVELS.length;
+    LEVELS.slice().reverse().forEach(function (l, i) {
+      var row = el("li", "pyr-row"), shape = el("span", "pyr-shape");
+      var a = 50 * i / n, b = 50 * (i + 1) / n;   // half widths (%) of this layer's top and bottom edge
+      shape.style.clipPath = "polygon(" + (50 - a) + "% 0," + (50 + a) + "% 0," + (50 + b) + "% 100%," + (50 - b) + "% 100%)";
+      shape.style.opacity = String(1 - i * 0.14);
+      shape.setAttribute("aria-hidden", "true");
+      row.appendChild(shape);
+      row.appendChild(el("span", "pyr-label", l));
+      row.appendChild(el("strong", "pyr-n", String(lc[l])));
+      row.appendChild(el("span", "pyr-pct", pct(lc[l], total) + "%"));
+      box.appendChild(row);
+    });
+    return box;
+  }
+
   function ringkasan(grid, list, branch) {
     var all = list.filter(function (x) { return !x.p.gone; });
     var act = all.filter(function (x) { return active(x.p); });
@@ -150,16 +168,13 @@
     grid.appendChild(stat("Dalam Pembinaan", String(pbl.length), pct(pbl.length, all.length) + "% daripada mutarobbi"));
     grid.appendChild(stat("Level Final", String(lc["Level Final"]), "Lulus semua 4 level"));
 
-    var funnel = widget("w-2", "Peringkat Pembinaan", pbl.length + " dalam Pembinaan");
-    var bars = el("div", "hbars");
-    var max = Math.max.apply(null, LEVELS.map(function (l) { return lc[l]; }).concat([all.length - pbl.length, 1]));
-    bars.appendChild(hbar("Belum masuk", all.filter(function (x) { return !inPb(x.p); }).length, max));
-    LEVELS.forEach(function (l) { bars.appendChild(hbar(l, lc[l], max, pbl.length ? pct(lc[l], pbl.length) + "%" : "")); });
-    funnel.appendChild(bars);
-    funnel.appendChild(el("p", "mtd-note", "Level naik sendiri bila markah melepasi had setiap level (lebih 6 · 10 · 7 · 11)."));
+    var funnel = widget("w-4", "Piramid Pembinaan", pbl.length + " dalam Pembinaan");
+    funnel.appendChild(pyramid(lc, pbl.length));
+    funnel.appendChild(el("p", "mtd-note", all.filter(function (x) { return !inPb(x.p); }).length + " mutarobbi belum masuk Pembinaan. " +
+      "Level naik sendiri bila markah melepasi had setiap level (lebih 6 · 10 · 7 · 11)."));
     grid.appendChild(funnel);
 
-    var end = widget("w-2", "END UP", "Status mutarobbi dalam Pentajmikan");
+    var end = widget("w-4", "END UP", "Status mutarobbi dalam Pentajmikan");
     var eb = el("div", "hbars"), ec = countBy(all, function (x) { return x.p.endUp; });
     ec.slice(0, 8).forEach(function (o) { eb.appendChild(hbar(o.k === "(tiada)" ? "Belum diisi" : o.k, o.n, ec[0].n, pct(o.n, all.length) + "%")); });
     if (!ec.length) empty(end, "Belum ada data."); else end.appendChild(eb);

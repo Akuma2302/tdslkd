@@ -8,7 +8,8 @@
 
   var API = ((window.YOSH_CONFIG || {}).murabbiApi || "").trim();
   var ALL = "*";
-  var SHOW_REPORTS = false;   // monthly report dashboard hidden for now (only Murabbi Sekolah is shown)
+  var SUBS = [{ id: "sekolah", label: "Murabbi Sekolah" }, { id: "laporan", label: "Laporan Bulanan" }, { id: "alumni", label: "Alumni" }];
+  var MON = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
 
   // How each question's "Paparan" setting is shown:
   //   tindakan  – Ya/Tidak, counted in the Tindakan bars
@@ -242,6 +243,91 @@
     };
   }
 
+  // ---------- January to the chosen month ----------
+  // Joins every report from January up to that month into one month-shaped object (cum: true), so the same page can
+  // show it. Months ask their own questions: the same code, or the same label, counts as the same question.
+  function cumulative(id) {
+    var year = id.slice(0, 4), upTo = +id.slice(5, 7);
+    var parts = state.months.filter(function (m) { return m.id.slice(0, 4) === year && m.id <= id; });   // newest first
+    var norm = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
+    var questions = [];
+    var rows = [];
+    parts.forEach(function (m) {
+      var to = {};
+      m.questions.forEach(function (q) {
+        var same = questions.filter(function (x) { return x.code === q.code; })[0] ||
+          questions.filter(function (x) { return x.type === q.type && norm(x.label) === norm(q.label); })[0];
+        if (!same) questions.push(same = q);
+        to[q.code] = same.code;
+      });
+      m.rows.forEach(function (r) {
+        var a = {};
+        Object.keys(r.answers).forEach(function (c) { a[to[c] || c] = r.answers[c]; });
+        rows.push({ time: r.time, nama: r.nama, cawangan: r.cawangan, answers: a, mid: m.id });
+      });
+    });
+    return {
+      id: id, cum: true, upTo: upTo, year: year, parts: parts, questions: questions, rows: rows,
+      label: (upTo > 1 ? "Januari – " : "") + MON[upTo - 1] + " " + year,
+      source: parts.map(function (m) { return m.label + ": " + m.source; }).reverse().join(" · ")
+    };
+  }
+  // One row per murabbi: numbers added up, written analysis kept with its month. The same person is matched by
+  // cawangan and name, so a name spelt differently in another month stays a separate row.
+  function persons(month, rows) {
+    var by = {}, out = [];
+    rows.slice().sort(function (a, b) { return a.mid < b.mid ? -1 : a.mid > b.mid ? 1 : 0; }).forEach(function (r) {
+      var k = branchKey(r) + "|" + properName(r.nama).toLowerCase(), p = by[k];
+      if (!p) out.push(p = by[k] = { nama: r.nama, cawangan: r.cawangan, answers: {}, mids: [] });
+      p.mids.push(r.mid);
+      numberCols(month).forEach(function (q) {
+        var x = num(ans(r, q.code)), old = num(ans(p, q.code));
+        if (x) p.answers[q.code] = (old ? old.v : 0) + x.v + (x.approx || (old && old.approx) ? "+" : "");
+      });
+      qs(month, "analisa").forEach(function (q) {
+        var s = ans(r, q.code);
+        if (!blank(s)) p.answers[q.code] = (p.answers[q.code] ? p.answers[q.code] + "\n" : "") + monthName(r.mid) + ": " + s;
+      });
+    });
+    out.forEach(function (p) { p.time = p.mids.length + " laporan (" + p.mids.map(monthName).join(", ") + ")"; });
+    return out;
+  }
+  function monthName(mid) { return MON[+mid.slice(5, 7) - 1]; }
+  function unit(month) { return month.cum ? "laporan" : "murabbi"; }
+
+  // Every number question by month, January to the chosen month, with the total
+  function monthsTable(month, rows) {
+    var w = widget("w-full", "Pecahan Setiap Bulan", month.label);
+    var wrap = el("div", "tbl-wrap"), t = el("table", "mtable mcum"), hr = el("tr"), th = el("thead"), tb = el("tbody");
+    var ids = [];
+    for (var i = 1; i <= month.upTo; i++) ids.push(month.year + "-" + (i < 10 ? "0" : "") + i);
+    var has = {};
+    month.parts.forEach(function (m) { if (m.rows.length) has[m.id] = true; });
+    hr.appendChild(el("th", null, "Perkara"));
+    ids.forEach(function (id) { var h = el("th", "num", monthName(id).slice(0, 3)); h.title = monthName(id); hr.appendChild(h); });
+    hr.appendChild(el("th", "num", "Jumlah"));
+    th.appendChild(hr); t.appendChild(th); t.appendChild(tb);
+    function line(label, get) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, label));
+      ids.forEach(function (id) {
+        tr.appendChild(el("td", "num" + (has[id] ? "" : " muted"), has[id] ? String(get(rows.filter(function (r) { return r.mid === id; }))) : "–"));
+      });
+      var all = el("td", "num"); all.appendChild(el("strong", null, String(get(rows))));
+      tr.appendChild(all);
+      tb.appendChild(tr);
+    }
+    line("Laporan diterima", function (rs) { return rs.length; });
+    numberCols(month).forEach(function (q) { line(q.label, function (rs) { return Math.round(sum(nums(rs, q.code)) * 10) / 10; }); });
+    qs(month, "tindakan", "yesno").forEach(function (q) {
+      line(q.label + " (Ya)", function (rs) { return rs.filter(function (r) { return yes(r, q.code); }).length; });
+    });
+    wrap.appendChild(t); w.appendChild(wrap);
+    var missing = ids.filter(function (id) { return !has[id]; });
+    if (missing.length) w.appendChild(el("p", "w-foot", "– = tiada laporan dalam sistem untuk bulan itu (" + missing.map(monthName).join(", ") + "); tidak dikira dalam jumlah."));
+    return w;
+  }
+
   function actionScore(month, r) {
     return qs(month, "tindakan", "yesno").filter(function (q) { return yes(r, q.code); }).length;
   }
@@ -250,27 +336,28 @@
     var dupes = month.duplicatesRemoved || 0;
     var out = [{
       label: "Laporan Diterima", value: String(m.n),
-      note: branch !== ALL ? "Daripada " + month.rows.length + " semua cawangan"
+      note: month.cum ? persons(month, rowsFor(month, branch)).length + " murabbi · " + month.parts.length + " bulan ada laporan"
+        : branch !== ALL ? "Daripada " + month.rows.length + " semua cawangan"
         : dupes ? month.received + " dihantar, " + dupes + " berganda dibuang" : "Satu laporan seorang"
     }];
     m.freq.forEach(function (f) {
       out.push({
         label: "Kekerapan " + title(f.q.label),
         value: f.avg === null ? "–" : fmt(f.avg) + " kali",
-        note: (f.avg === null ? "" : "Purata seorang · ") + "bilangan murabbi ikut jawapan:",
+        note: (f.avg === null ? "" : month.cum ? "Purata setiap laporan · " : "Purata seorang · ") + "bilangan " + unit(month) + " ikut jawapan:",
         dist: f.dist
       });
     });
     m.avgs.forEach(function (a) {
       out.push({
         label: "Purata " + title(a.q.label), value: (a.approx ? "≥" : "") + fmt(a.avg),
-        note: "Seorang · jumlah " + (a.approx ? "≥" : "") + a.total
+        note: (month.cum ? "Setiap laporan · jumlah " : "Seorang · jumlah ") + (a.approx ? "≥" : "") + a.total
       });
     });
     if (m.progress.length) {
       out.push({
         label: title(m.progress[0].q.label), value: String(m.progress[0].total),
-        note: "Median " + fmt(m.progress[0].median) + " seorang"
+        note: "Median " + fmt(m.progress[0].median) + (month.cum ? " setiap laporan" : " seorang")
       });
     }
     return out;
@@ -345,7 +432,7 @@
     }
     pair("Dihantar", r.time);
     pair("Cawangan", branchName(branchKey(r)));
-    month.questions.filter(function (q) { return q.view !== "analisa"; }).forEach(function (q) {
+    (month.cum ? numberCols(month) : month.questions.filter(function (q) { return q.view !== "analisa"; })).forEach(function (q) {
       var a = ans(r, q.code);
       pair(q, a, q.type === "yesno" ? (yes(r, q.code) ? "ans-yes" : "ans-no") : null, q.type === "longtext");
     });
@@ -354,11 +441,12 @@
   }
 
   function table(month, rows, showBranch) {
-    var w = widget("w-full", "Murabbi", "Klik nama untuk jawapan penuh");
+    var w = widget("w-full", "Murabbi", month.cum ? "Jumlah " + month.label + " · klik nama untuk butiran" : "Klik nama untuk jawapan penuh");
     var cols = [{ label: "Nama", get: function (r) { return properName(r.nama); }, text: true }];
     if (showBranch) cols.push({ label: "Cawangan", get: function (r) { return branchName(branchKey(r)); }, text: true });
     numberCols(month).forEach(function (q) { cols.push({ label: q.label, code: q.code }); });
-    var hasActions = qs(month, "tindakan", "yesno").length > 0;
+    var hasActions = !month.cum && qs(month, "tindakan", "yesno").length > 0;
+    if (month.cum) cols.push({ label: "Laporan", get: function (r) { return r.mids.length; } });
     if (hasActions) cols.push({ label: "Tindakan", get: function (r) { return actionScore(month, r); } });
     var firstProgress = cols.findIndex(function (c) { return qs(month, "progress").length && c.code === qs(month, "progress")[0].code; });
     var sort = { col: firstProgress > -1 ? firstProgress : 0, dir: firstProgress > -1 ? -1 : 1 };
@@ -409,6 +497,7 @@
         tr.appendChild(nameTd);
         if (showBranch) tr.appendChild(el("td", "muted", branchName(branchKey(r))));
         numberCols(month).forEach(function (q) { tr.appendChild(cell(r, q.code)); });
+        if (month.cum) tr.appendChild(el("td", "num", String(r.mids.length)));
         if (hasActions) tr.appendChild(el("td", "num", actionScore(month, r) + "/" + qs(month, "tindakan", "yesno").length));
         var dr = el("tr", "mdetail");
         dr.hidden = true;
@@ -443,7 +532,7 @@
       items.filter(function (r) { return !f.re || f.re.test(analysisText(month, r)); }).forEach(function (r) {
         var q = el("figure", "quote");
         q.appendChild(el("blockquote", null, analysisText(month, r)));
-        q.appendChild(el("figcaption", null, properName(r.nama) + " · " + branchName(branchKey(r))));
+        q.appendChild(el("figcaption", null, properName(r.nama) + " · " + branchName(branchKey(r)) + (r.mid ? " · " + monthName(r.mid) : "")));
         list.appendChild(q);
       });
       Array.prototype.forEach.call(chips.children, function (b, i) {
@@ -467,7 +556,7 @@
 
   // Branch comparison: one row per cawangan, one column per summary figure.
   function branchCols(month) {
-    var cols = [{ label: "Murabbi", get: function (m) { return String(m.n); } }];
+    var cols = [{ label: month.cum ? "Laporan" : "Murabbi", get: function (m) { return String(m.n); } }];
     qs(month, "kekerapan").forEach(function (q, i) {
       cols.push({ label: "Purata " + q.label.toLowerCase(), get: function (m) { return m.freq[i].avg === null ? "–" : fmt(m.freq[i].avg); } });
     });
@@ -519,8 +608,9 @@
     var m = metrics(month, rows);
     body.textContent = "";
     meta.textContent = branch === ALL
-      ? "Semua cawangan · " + branches(month).length + " cawangan · " + m.n + " murabbi"
-      : "Cawangan " + branchName(branch) + " · " + m.n + " murabbi";
+      ? "Semua cawangan · " + branches(month).length + " cawangan · " + m.n + " " + unit(month)
+      : "Cawangan " + branchName(branch) + " · " + m.n + " " + unit(month);
+    meta.textContent = month.label + " · " + meta.textContent;
 
     if (!month.rows.length) {
       var empty = el("div", "empty");
@@ -532,6 +622,7 @@
 
     var grid = el("div", "dash-grid");
     stats(month, m, branch).forEach(function (s, i) { grid.appendChild(stat(s, i === 0)); });
+    if (month.cum) grid.appendChild(monthsTable(month, rows));
 
     if (m.progress.length || m.totals.length) {
       var funnel = widget("w-2", "Progress Pengumpulan", "Jumlah semua murabbi");
@@ -561,7 +652,7 @@
     }
 
     if (m.actions.length) {
-      var practice = widget("w-2", "Tindakan", "Daripada " + m.n + " murabbi");
+      var practice = widget("w-2", "Tindakan", "Daripada " + m.n + " " + unit(month));
       var pbars = el("div", "hbars");
       m.actions.forEach(function (p) { pbars.appendChild(hbar(p.label, p.count, m.n)); });
       practice.appendChild(pbars);
@@ -569,7 +660,7 @@
     }
 
     if (branch === ALL && branches(month).length > 1) grid.appendChild(branchTable(month, onPick));
-    grid.appendChild(table(month, rows, branch === ALL));
+    grid.appendChild(table(month, month.cum ? persons(month, rows) : rows, branch === ALL));
     if (qs(month, "analisa").length) grid.appendChild(analysis(month, m));
 
     body.appendChild(grid);
@@ -607,7 +698,7 @@
       title: "Laporan Unit Murabbi",
       subtitle: sub,
       chartTitle: "Progress pengumpulan",
-      chartMeta: "Jumlah " + m.n + " murabbi",
+      chartMeta: "Jumlah " + m.n + " " + unit(month),
       rows: progressRows.length ? progressRows : [{ label: "Laporan diterima", value: m.n, max: m.n, text: String(m.n) }],
       foot: funnelNote(m).trim(),
       stats: statSlides(month, m, branch)
@@ -620,7 +711,7 @@
         type: "table",
         title: "Mengikut Cawangan",
         subtitle: month.label,
-        strip: [["Bulan", month.label], ["Jumlah", keys.length + " cawangan · " + m.n + " murabbi"]],
+        strip: [["Bulan", month.label], ["Jumlah", keys.length + " cawangan · " + m.n + " " + unit(month)]],
         columns: ["Cawangan"].concat(cols.map(function (c) { return title(c.label); })),
         rows: keys.map(function (k) {
           var b = metrics(month, rowsFor(month, k));
@@ -634,9 +725,9 @@
       slides.push({
         type: "bars",
         title: "Tindakan Murabbi",
-        subtitle: "Bilangan murabbi yang melaksanakan setiap tindakan · " + where,
+        subtitle: "Bilangan " + unit(month) + " yang melaksanakan setiap tindakan · " + where,
         chartTitle: "Tindakan",
-        chartMeta: "Daripada " + m.n + " murabbi · " + month.label,
+        chartMeta: "Daripada " + m.n + " " + unit(month) + " · " + month.label,
         rows: m.actions.map(function (p) { return { label: p.label, value: p.count, max: m.n, text: p.count + " / " + m.n }; }),
         foot: "Disusun daripada tindakan paling banyak dibuat."
       });
@@ -645,9 +736,9 @@
     // Per-murabbi tables only for one branch; all branches together would run to many slides.
     if (branch !== ALL && rows.length) {
       var numCols = numberCols(month).slice(0, 6);
-      var hasActions = qs(month, "tindakan", "yesno").length > 0;
+      var hasActions = !month.cum && qs(month, "tindakan", "yesno").length > 0;
       var first = qs(month, "progress")[0];
-      var ranked = rows.slice().sort(function (a, b) {
+      var ranked = (month.cum ? persons(month, rows) : rows).slice().sort(function (a, b) {
         if (!first) return properName(a.nama).localeCompare(properName(b.nama));
         var x = val(a, first.code), y = val(b, first.code);
         return (y === null ? -1 : y) - (x === null ? -1 : x);
@@ -658,7 +749,7 @@
           type: "table",
           title: "Prestasi Murabbi" + (pages > 1 ? " (" + (p + 1) + "/" + pages + ")" : ""),
           subtitle: sub,
-          strip: [["Bulan", month.label + " · " + m.n + " murabbi"],
+          strip: [["Bulan", month.label + " · " + ranked.length + " murabbi"],
             ["Susunan", first ? title(first.label) + ", tertinggi dahulu" : "Nama"]],
           columns: ["Nama"].concat(numCols.map(function (q) { return q.label; })).concat(hasActions ? ["Tindakan"] : []),
           rows: ranked.slice(p * per, (p + 1) * per).map(function (r) {
@@ -744,9 +835,21 @@
 
     function build() {
       host.textContent = "";
-      // For now the tab shows only Murabbi Sekolah (from members' Profil); the monthly report dashboard below is
-      // kept in the code, hidden. Set SHOW_REPORTS to true to bring it back.
-      if (!SHOW_REPORTS) {
+      var sub = currentSub();
+      var nav = el("div", "lgd-subtabs");   // phones; wide screens use the sidebar
+      nav.setAttribute("role", "tablist");
+      nav.setAttribute("aria-label", "Bahagian Murabbi");
+      SUBS.forEach(function (s) {
+        var b = el("button", "lgd-subtab", s.label);
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", s.id === sub ? "true" : "false");
+        b.addEventListener("click", function () { openSub(s.id); });
+        nav.appendChild(b);
+      });
+      host.appendChild(nav);
+      if (sub === "alumni") { window.YoshAlumniAdmin.render(host); return; }
+      if (sub === "sekolah") {   // members who chose Murabbi Sekolah in their Profil (src/features/roles.js)
         if (window.YoshRoles) {
           var only = el("div", "dash-grid role-grid");
           only.appendChild(window.YoshRoles.widget("murabbi", "Murabbi Sekolah"));
@@ -759,12 +862,6 @@
       bar.appendChild(meta);
       host.appendChild(bar);
       host.appendChild(formLink());
-      // Members who chose Murabbi Sekolah in their Profil (src/features/roles.js)
-      if (window.YoshRoles) {
-        var rg = el("div", "dash-grid role-grid");
-        rg.appendChild(window.YoshRoles.widget("murabbi", "Murabbi Sekolah"));
-        host.appendChild(rg);
-      }
 
       if (state.loading) {
         meta.textContent = "Memuatkan laporan terkini…";
@@ -793,9 +890,18 @@
       var savedMonth = store("murabbiMonth");
       if (savedMonth && byId(savedMonth)) month.select.value = savedMonth;
 
+      var view = picker("Paparan");
+      [["cum", "Terkumpul dari Januari"], ["one", "Bulan ini sahaja"]].forEach(function (v) {
+        var o = el("option", null, v[1]);
+        o.value = v[0];
+        view.select.appendChild(o);
+      });
+      view.select.value = store("murabbiView") === "one" ? "one" : "cum";
+      function shown() { return view.select.value === "cum" ? cumulative(month.select.value) : byId(month.select.value); }
+
       var branch = picker("Cawangan");
       function fillBranches(keep) {
-        var m = byId(month.select.value);
+        var m = shown();
         branch.select.textContent = "";
         var all = el("option", null, "Semua cawangan (keseluruhan)");
         all.value = ALL;
@@ -809,7 +915,7 @@
       }
 
       function draw() {
-        renderView(body, meta, byId(month.select.value), branch.select.value, function (k) {
+        renderView(body, meta, shown(), branch.select.value, function (k) {
           branch.select.value = k;
           store("murabbiBranch", k);
           draw();
@@ -823,6 +929,11 @@
         fillBranches(branch.select.value);
         draw();
       });
+      view.select.addEventListener("change", function () {
+        store("murabbiView", view.select.value);
+        fillBranches(branch.select.value);
+        draw();
+      });
       branch.select.addEventListener("change", function () {
         store("murabbiBranch", branch.select.value);
         draw();
@@ -830,9 +941,10 @@
 
       var tools = el("div", "report-tools");
       tools.appendChild(month.label);
+      tools.appendChild(view.label);
       tools.appendChild(branch.label);
       if (window.YoshSlides) {
-        tools.appendChild(window.YoshSlides.button(function () { return deck(byId(month.select.value), branch.select.value); }));
+        tools.appendChild(window.YoshSlides.button(function () { return deck(shown(), branch.select.value); }));
       }
       bar.appendChild(tools);
       host.appendChild(body);
@@ -845,9 +957,44 @@
 
   function byId(id) { return state.months.filter(function (m) { return m.id === id; })[0]; }
 
+  // ---------- Sidebar (wide screens; phones use the sub-tab row) ----------
+  var SUB_ICONS = {
+    sekolah: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M12 10h.01",
+    laporan: "M3 3v18h18M7 16v-5M12 16V8M17 16v-3",
+    alumni: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5"
+  };
+  function currentSub() {
+    var s = store("murabbiSub");
+    return SUBS.some(function (x) { return x.id === s; }) ? s : "sekolah";
+  }
+  function openSub(id) {
+    store("murabbiSub", id);
+    var tab = document.getElementById("tab-murabbi");
+    if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
+    drawSide();
+    listeners.forEach(function (f) { f(); });
+    window.scrollTo(0, 0);
+  }
+  var sideHost = null;
+  function drawSide() {
+    if (!sideHost) return;
+    sideHost.textContent = "";
+    SUBS.forEach(function (s) {
+      var b = el("button", "tab-child");
+      b.type = "button";
+      b.dataset.sub = s.id;   // app.js leaves the highlight of data-sub items to the unit view
+      if (s.id === currentSub()) b.setAttribute("aria-current", "page");
+      if (window.SIDE_ICON) b.appendChild(window.SIDE_ICON(SUB_ICONS[s.id]));
+      b.appendChild(el("span", "tab-name", s.label));
+      b.addEventListener("click", function () { openSub(s.id); });
+      sideHost.appendChild(b);
+    });
+  }
+
   window.UNIT_VIEWS = window.UNIT_VIEWS || {};
   window.UNIT_VIEWS.murabbi = {
     render: render,
+    sidebar: function (host) { sideHost = host; drawSide(); },
     count: function () { return state.months.length; },
     describe: function () { return state.months.length + " laporan bulanan"; },
     deck: function (id, branch) { return deck(byId(id) || state.months[0], branch); }

@@ -1830,6 +1830,13 @@
     render: render,
     sidebar: sidebar,
     overview: overview,
+    alumni: function () {   // [{ caw, tahun }] of every "Alumni Sekolah" name, for Murabbi → Alumni
+      var out = [];
+      if (state.data) schoolsFor(ALL).forEach(function (x) {
+        parseAlumni(x.s.alumni).forEach(function (a) { out.push({ caw: x.cawangan, tahun: a.tahun }); });
+      });
+      return out;
+    },
     open: open,
     count: function () { return totals().schools; },
     describe: function () { var t = totals(); return t.schools + " sekolah · " + t.people + " CRM"; }
