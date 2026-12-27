@@ -10,6 +10,7 @@ Laman web statik (HTML/CSS/JavaScript biasa, tiada build) di **https://tdslkd.ne
 | `/legality/panduan` | Portal user, **Legality ▾ Panduan Legality** (akan datang) | `frontend/legality/panduan.html` |
 | `/alumni` | Portal user, tab **Alumni** (sheet Alumni Back to School) | `frontend/alumni.html` |
 | `/pentajmikan` | Portal user, tab **Pentajmikan** (akan datang) | `frontend/pentajmikan.html` |
+| `/planning` | Portal user, tab **Planning** (planning mingguan setiap murabbi) | `frontend/planning.html` |
 | `/pembinaan` | Portal user, tab **Pembinaan** (akan datang) | `frontend/pembinaan.html` |
 | `/admin` | Dashboard admin (Overall, Murabbi, Legality…) | `frontend/admin.html` |
 | `/tengah` | Halaman Cawangan Tengah (kod Tengah): **MOM** — Tarikh MOM, Tindakan, Tarikh/Masa Due, Unit, PIC, Reminder; bot SU Tengah hantar ke topik unit | `frontend/tengah.html` |

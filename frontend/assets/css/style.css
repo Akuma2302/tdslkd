@@ -3124,3 +3124,32 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .lg-crm-count[hidden] { display: none; }
 #sec-crm .lg-crm-count + .lg-group { margin-top: 1rem; }
 @media (max-width: 560px) { .lg-crm-filter { flex: 1 1 100%; } }
+
+/* ---------- Planning (portal /planning, admin Planning Murabbi) ---------- */
+.pn-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.pn-head .lg-add-btn { flex: none; min-height: 44px; }
+.pn-group { margin: 1.2rem 0 0.6rem; font-size: 0.95rem; font-weight: 700; color: var(--muted); }
+.pn-week > .pj-sec-head, .pn-person > .pj-sec-head { min-height: 64px; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.pn-no { flex: none; padding: 0.3rem 0.6rem; border-radius: 10px; background: rgba(255, 195, 0, 0.12); color: var(--accent); font-size: 0.82rem; font-weight: 800; white-space: nowrap; }
+.pn-mid { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.pn-date { font-weight: 700; font-size: 0.98rem; line-height: 1.35; }
+.pn-who { color: var(--muted); font-size: 0.82rem; line-height: 1.4; overflow-wrap: anywhere; }
+.pn-done { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; color: #7ddc9a; font-size: 0.78rem; font-weight: 700; }
+.pn-done .ab-icon { width: 16px; height: 16px; }
+.pn-week .pj-sec-head::after, .pn-person .pj-sec-head::after { flex: none; margin-left: 0.2rem; }
+.pn-pairs { grid-template-columns: minmax(6.5rem, 0.35fr) minmax(0, 1fr); }
+.pn-pairs ol, .pn-pairs ul { margin: 0; padding-left: 1.2rem; }
+.pn-pairs li + li { margin-top: 0.2rem; }
+.pn-pairs li::marker { color: var(--accent); }
+.pn-edit { width: 100%; margin-top: 1rem; }
+.pn-tick { display: flex; align-items: center; gap: 0.7rem; min-height: 48px; margin-top: 0.9rem; font-weight: 600; cursor: pointer; }
+.pn-tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.pn-count { flex: none; color: var(--muted); font-size: 0.82rem; font-weight: 600; text-align: right; }
+.pn-count.is-now { color: #7ddc9a; }
+.pn-count.is-none { color: #ff9d8a; }
+.alm-search.pn-search { margin: 1rem 0 0.9rem; }
+.pn-table { min-width: 980px; margin-top: 0.8rem; }
+.pn-table td { vertical-align: top; }
+.pn-table .pn-text { min-width: 110px; max-width: 280px; white-space: pre-line; }
+.pn-table .pn-nowrap, .pn-table .pn-yes { white-space: nowrap; }
+.pn-table .pn-yes { color: #7ddc9a; font-weight: 700; }

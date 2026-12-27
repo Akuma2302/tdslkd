@@ -457,8 +457,8 @@
     drawMine();
     var all = programs();
 
-    // Program akan datang: the next 2, then "Lihat semua". With none to come, the box is left out (the Program
-    // tab says so); while loading or on an error it stays.
+    // Program akan datang: the next 2, then "Lihat semua". With none to come, the box is left out
+    // (Hantar program is in Tindakan pantas); while loading or on an error it stays.
     if (data && !all.length) return;
     var board = el("section", "hm-board");
     var bh = el("div", "hm-board-head");
@@ -510,7 +510,7 @@
     if (window.YoshShell) window.YoshShell.setTitle("Program");   // a tab of its own now: no back arrow
     root.textContent = "";
     root.appendChild(el("h1", "app-h1", "Program akan datang"));
-    // The Program tab: send a new programme from here (it used to be the yellow + in the bar)
+    // Send a new programme from here (it used to be the yellow + in the bar)
     var send = link("hm-send", "/legality/program");
     var si = el("span", "hm-send-ic"); si.appendChild(icon("hantar")); send.appendChild(si);
     var st = el("span", "hm-send-text");

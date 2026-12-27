@@ -8,7 +8,7 @@
 
   var API = ((window.YOSH_CONFIG || {}).murabbiApi || "").trim();
   var ALL = "*";
-  var SUBS = [{ id: "sekolah", label: "Murabbi Sekolah" }, { id: "laporan", label: "Laporan Bulanan" }, { id: "alumni", label: "Alumni" }];
+  var SUBS = [{ id: "sekolah", label: "Murabbi Sekolah" }, { id: "planning", label: "Planning Murabbi" }, { id: "laporan", label: "Laporan Bulanan" }, { id: "alumni", label: "Alumni" }];
   var MON = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
 
   // How each question's "Paparan" setting is shown:
@@ -848,6 +848,7 @@
         nav.appendChild(b);
       });
       host.appendChild(nav);
+      if (sub === "planning") { window.YoshPlanningAdmin.render(host); return; }
       if (sub === "alumni") { window.YoshAlumniAdmin.render(host); return; }
       if (sub === "sekolah") {   // members who chose Murabbi Sekolah in their Profil (src/features/roles.js)
         if (window.YoshRoles) {
@@ -960,6 +961,7 @@
   // ---------- Sidebar (wide screens; phones use the sub-tab row) ----------
   var SUB_ICONS = {
     sekolah: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M12 10h.01",
+    planning: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
     laporan: "M3 3v18h18M7 16v-5M12 16V8M17 16v-3",
     alumni: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5"
   };

@@ -250,6 +250,14 @@ function doGet(e) {
       var pbC = text(p.cawangan).toUpperCase(), pbId = pjSheets_()[pbC];
       return json(pbId ? fileCached_("pb", pbC, pbId, function () { return readPembinaan(pbC); }) : readPembinaan(pbC));
     }
+    if (p.action === "planning") {   // Planning: the member's own weekly plan
+      var pn = text(sessionEmail_(p.kod)).toLowerCase();
+      return json(pn ? fileCached_("planning", pn, profileFileId_(), function () { return readPlanning(pn); }) : readPlanning(""));
+    }
+    if (p.action === "planningSummary") {   // admin dashboard: Unit Murabbi → Planning Murabbi
+      if (role !== "admin") throw new Error("KOD_SALAH");
+      return json(fileCached_("planningSummary", "*", profileFileId_(), planningSummary));
+    }
     if (p.action === "murabbiList") {   // Pentajmikan: "Nama murabbi" dropdown (members who chose Murabbi Sekolah)
       var mc = text(p.cawangan).toUpperCase();
       return json(fileCached_("murabbiList", mc, profileFileId_(), function () { return murabbiList(mc); }));
@@ -339,6 +347,8 @@ function doPost(e) {
     if (body.action === "savePembinaan") {
       return json(savePembinaan(body, sessionEmail_(body.kod) || (role === "admin" ? "kod admin" : "kod pengguna")));
     }
+    if (body.action === "savePlanning") return json(savePlanning(sessionEmail_(body.kod), body));
+    if (body.action === "deletePlanning") return json(deletePlanning(sessionEmail_(body.kod), body));
     if (body.action === "uploadImage") return json(uploadImage(body));
     if (body.action === "saveWeekly") return json(saveWeekly(body));
     if (body.action === "saveProgram") return json(saveProgram(body));
@@ -426,6 +436,7 @@ function fileGenKey(fileId) { return ("fgen:" + fileId).slice(0, 240); }
 function bumpFile(fileId) { if (fileId) CacheService.getScriptCache().put(fileGenKey(fileId), String(Date.now()), 21600); }
 function touchFiles_(body) {
   switch (body.action) {
+    case "savePlanning": case "deletePlanning":
     case "saveProfile": bumpFile(profileFileId_()); return true;   // (PIC rows it rewrites bump their schools in syncPr_)
     case "savePentajmikan": case "savePembinaan": bumpFile(pjSheets_()[text(body.cawangan).toUpperCase()]); return true;
     case "saveAlumni": bumpFile(ALUMNI_SHEET_ID); return true;
@@ -3914,6 +3925,113 @@ function readProfile(email) {
   return out;
 }
 /** The "Sekolah diamanahkan" cell, one school per line: CAWANGAN | Nama penuh | Singkatan | Tugas | Peranan */
+// ---------- Planning Murabbi (2026-12-28) ----------
+// Every murabbi's own weekly plan (portal page /planning; admin: Unit Murabbi → Planning Murabbi). One row per
+// week in the tab "PLANNING MURABBI" of "Database Profil Pengguna", made on the first save. A row belongs to the
+// Google email that made it: GET "planning" / POST "savePlanning" / "deletePlanning" only ever touch the member's
+// own rows; GET "planningSummary" (admin) reads everybody's, without emails.
+var PN_TAB = "PLANNING MURABBI";
+var PN_HEAD = ["ID", "EMAIL", "NAMA MURABBI", "WEEK", "TARIKH", "PIC", "TEMA", "PENGISI", "TANAM PANCANG", "GAME", "CTA",
+               "UPDATE", "DIKEMAS KINI"];
+var PN_TEXT = [["pic", 5], ["tema", 6], ["pengisi", 7], ["pancang", 8], ["game", 9], ["cta", 10]];   // [key, column index]
+function pnSheet_(create) {
+  var ss = profileBook_() || book("TENGAH"), sh = ss.getSheetByName(PN_TAB);
+  if (sh || !create) return sh;
+  sh = ss.insertSheet(PN_TAB);
+  var n = sh.getMaxRows() - 1;
+  sh.getRange(1, 1, 1, PN_HEAD.length).setValues([PN_HEAD])
+    .setFontWeight("bold").setBackground("#1f1f1f").setFontColor("#ffc300").setVerticalAlignment("middle");
+  sh.setFrozenRows(1);
+  sh.getRange(2, 5, n, 1).setNumberFormat("d/m/yyyy");
+  sh.getRange(2, 6, n, 6).setNumberFormat("@").setWrap(true).setVerticalAlignment("top");   // text: "3/12" stays as typed
+  sh.getRange(2, 13, n, 1).setNumberFormat("d/m/yyyy h:mm");
+  sh.setColumnWidth(9, 260); sh.setColumnWidth(11, 300);
+  return sh;
+}
+function pnRows_(sh) {
+  if (!sh || sh.getLastRow() < 2) return [];
+  var out = [];
+  sh.getRange(2, 1, sh.getLastRow() - 1, PN_HEAD.length).getValues().forEach(function (r, i) {
+    if (!text(r[0])) return;
+    var o = { r: i + 2, id: text(r[0]), email: text(r[1]).toLowerCase(), nama: text(r[2]), week: +r[3] || 0, tarikh: iso2(r[4]),
+              done: r[11] === true, at: r[12] instanceof Date ? r[12].toISOString() : text(r[12]) };
+    PN_TEXT.forEach(function (c) { o[c[0]] = text(r[c[1]] instanceof Date ? iso(r[c[1]]) : r[c[1]]); });
+    out.push(o);
+  });
+  return out;
+}
+function pnPublic_(o) {
+  var c = {};
+  Object.keys(o).forEach(function (k) { if (k !== "r" && k !== "email" && k !== "nama") c[k] = o[k]; });
+  return c;
+}
+function readPlanning(email) {
+  email = text(email).toLowerCase();
+  if (!email) return { login: false, rows: [] };
+  return { login: true, rows: pnRows_(pnSheet_(false)).filter(function (o) { return o.email === email; }).map(pnPublic_) };
+}
+// The member's row to change, checked against what they had on screen (at = its DIKEMAS KINI as read)
+function pnOwn_(sh, email, body) {
+  var have = pnRows_(sh).filter(function (o) { return o.id === text(body.id) && o.email === email; })[0];
+  if (!have) throw new Error("Week ini tiada lagi dalam planning anda. Muat semula halaman.");
+  if (have.at !== text(body.at)) throw new Error("Week ini sudah diubah di tempat lain. Muat semula halaman dan cuba lagi.");
+  return have;
+}
+// body: { id ("" = new week), at, week, tarikh (yyyy-mm-dd), pic, tema, pengisi, pancang, game, cta, done }
+function savePlanning(email, body) {
+  email = text(email).toLowerCase();
+  if (!email) throw new Error("Log masuk dengan Google @yoshleader.com untuk menyimpan planning.");
+  var week = Math.floor(+body.week);
+  if (!(week >= 1 && week <= 99)) throw new Error("Week mesti nombor 1 hingga 99.");
+  var d = text(body.tarikh).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!d) throw new Error("Pilih tarikh untuk week ini.");
+  var sh = pnSheet_(true), have = text(body.id) ? pnOwn_(sh, email, body) : null;
+  var me = readProfile(email);
+  var line = [have ? have.id : Utilities.getUuid().slice(0, 8), email, safe(me.namaPenuh || me.namaSingkatan || email.split("@")[0]),
+              week, new Date(+d[1], +d[2] - 1, +d[3])];
+  PN_TEXT.forEach(function (c) { line[c[1]] = safe(text(body[c[0]]).slice(0, 3000)); });
+  line.push(body.done === true, new Date());
+  var r = have ? have.r : Math.max(sh.getLastRow(), 1) + 1;
+  if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
+  sh.getRange(r, 1, 1, line.length).setValues([line]);
+  sh.getRange(r, 12).insertCheckboxes();
+  SpreadsheetApp.flush();
+  return readPlanning(email);
+}
+function deletePlanning(email, body) {
+  email = text(email).toLowerCase();
+  if (!email) throw new Error("Log masuk dengan Google @yoshleader.com untuk mengubah planning.");
+  var sh = pnSheet_(false);
+  if (!sh) throw new Error("Week ini tiada lagi dalam planning anda. Muat semula halaman.");
+  sh.deleteRow(pnOwn_(sh, email, body).r);
+  SpreadsheetApp.flush();
+  return readPlanning(email);
+}
+// Admin: { people: [{ nama, singkatan, sekolah: [{ cawangan, singkatan }], rows: [week, …] }] } — every Murabbi Sekolah
+// of the profiles (also those with no plan yet), then anybody else who has a plan
+function planningSummary() {
+  var by = {}, out = [];
+  pnRows_(pnSheet_(false)).forEach(function (o) { (by[o.email] = by[o.email] || []).push(o); });
+  var sh = profileSheet_(false);
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, PROFILE_HEAD.length).getDisplayValues().forEach(function (r) {
+      var email = text(r[0]).toLowerCase();
+      if (!email) return;
+      var all = profileSchools_(r[7]), mine = all.filter(function (s) { return s.tugas === "Murabbi Sekolah"; });
+      if (!mine.length && !by[email]) return;
+      out.push({ nama: text(r[2]) || text(r[1]) || email.split("@")[0], singkatan: text(r[3]), murabbi: mine.length > 0,
+                 sekolah: (mine.length ? mine : all).map(function (s) { return { cawangan: s.cawangan, singkatan: s.singkatan }; }),
+                 rows: (by[email] || []).map(pnPublic_) });
+      delete by[email];
+    });
+  }
+  Object.keys(by).forEach(function (email) {   // a plan without a profile row
+    out.push({ nama: by[email][0].nama || email.split("@")[0], singkatan: "", murabbi: false, sekolah: [], rows: by[email].map(pnPublic_) });
+  });
+  out.sort(function (a, b) { return a.nama.localeCompare(b.nama); });
+  return { people: out };
+}
+
 function profileSchools_(cell) {
   return String(cell || "").split(/\n/).map(function (line) {
     var p = line.split("|").map(function (s) { return text(s); });

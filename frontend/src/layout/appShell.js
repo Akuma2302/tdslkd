@@ -1,6 +1,6 @@
 // App shell for members, shared by every user page (index.html, legality/database.html, alumni.html…):
 //   · a small top bar: logo (or ← back + page title inside a page), and on wide screens the same links as the tabs
-//   · on phones a bottom tab bar: Utama · Sekolah · (+ Hantar program, a raised round button) · Alumni · Profil
+//   · on phones a bottom tab bar: Sekolah · Mutarobbi · Utama (raised, in the middle) · Planning · Profil
 //     (profil.html: account, Pentajmikan, Pembinaan, Panduan, Log keluar). A page can swap the tabs for its own
 //     (the school page uses Minggu ini · Cikgu · Rancangan).
 // The same list (PORTAL_TABS) also feeds the Utama page (pages/home/home.js).
@@ -64,6 +64,14 @@
         { id: "pembinaan", label: "Database Pembinaan", href: "/pembinaan", hint: "KPI mutarobbi setiap cawangan" },
         { label: "Panduan Pembinaan", soon: true, hint: "Sedang disediakan" }
       ]
+    },
+    {
+      id: "planning", label: "Planning", status: "Aktif",
+      title: "Planning", href: "/planning",
+      short: "Planning mingguan setiap murabbi.",
+      desc: "Planning mingguan murabbi: tarikh, PIC, pengisi, tema, tanam pancang, game dan CTA setiap week.",
+      source: "Tab PLANNING MURABBI dalam sheet Database Profil Pengguna",
+      menu: [{ id: "planning", label: "Planning saya", href: "/planning", hint: "Planning mingguan anda" }]
     }
   ];
   window.PORTAL_TABS = TABS;
@@ -162,18 +170,17 @@
   var current = document.body.getAttribute("data-tab");
 
   // The app tabs, and which page each one is "home" for
-  // Since 2026-12-02: Sekolah · Mutarobbi · Utama (raised, in the middle) · Program · Profil.
-  // Program = Utama's list of programmes to come (/#program) with Hantar program; Alumni is in Profil → Menu.
+  // Since 2026-12-28: Sekolah · Mutarobbi · Utama (raised, in the middle) · Planning · Profil.
+  // Planning took the place of Program: programmes to come (/#program) and Hantar program open from Utama.
   var APP = [
-    { id: "sekolah", label: "Sekolah", icon: "sekolah", href: "/legality/database", pages: ["legality"] },
+    { id: "sekolah", label: "Sekolah", icon: "sekolah", href: "/legality/database", pages: ["legality", "program"] },
     { id: "mutarobbi", label: "Mutarobbi", icon: "cikgu", href: "/pentajmikan", pages: ["pentajmikan", "pembinaan"] },
     { id: "utama", label: "Utama", icon: "home", href: "/", pages: ["utama"], center: true },
-    { id: "program", label: "Program", icon: "minggu", href: "/#program", pages: ["program"] },
+    { id: "planning", label: "Planning", icon: "minggu", href: "/planning", pages: ["planning"] },
     // Profil also holds Alumni, Pembinaan, Panduan Legality and Log keluar
     { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "alumni", "legality-panduan"] }
   ];
   function appActive() {
-    if (current === "utama" && location.hash === "#program") return "program";   // the same page, programme list
     var t = APP.filter(function (a) { return a.pages.indexOf(current) > -1; })[0];
     return t ? t.id : "";
   }
@@ -281,10 +288,4 @@
   };
 
   window.addEventListener("scroll", function () { host.classList.toggle("is-scrolled", window.scrollY > 8); }, { passive: true });
-  // Utama ↔ its programme list (#program) is the same page: move the highlight between Utama and Program
-  window.addEventListener("hashchange", function () {
-    if (custom || current !== "utama") return;
-    activeId = appActive();
-    drawTabs();
-  });
 })();

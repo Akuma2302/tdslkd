@@ -153,6 +153,24 @@ mengubah kod.
 
 ---
 
+## Sheet Database Profil Pengguna: tab `PLANNING MURABBI`
+
+Planning mingguan setiap murabbi (portal `/planning`; admin: Unit Murabbi → Planning Murabbi). Satu baris bagi
+setiap week. Tab dibuat sendiri pada simpanan pertama, jadi tiada fungsi yang perlu dijalankan.
+
+| Lajur | Isi |
+|---|---|
+| A | ID |
+| B | Email pemilik (hanya pemilik boleh ubah atau padam barisnya melalui portal) |
+| C | Nama murabbi |
+| D | Week (nombor) |
+| E | Tarikh |
+| F–K | PIC · Tema · Pengisi · Tanam pancang · Game · CTA |
+| L | Update (tick) |
+| M | Dikemas kini |
+
+---
+
 ## Sheet Murabbi (`backend/apps-script/murabbi/Code.gs`)
 
 | Tab | Isi |
