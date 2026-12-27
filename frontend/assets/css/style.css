@@ -3244,3 +3244,4 @@ a.sc-tile { color: inherit; text-decoration: none; }
 .sc-lv-n { flex: none; width: 1.4rem; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sc-lv-row.is-zero .sc-lv-n { color: var(--muted); font-weight: 400; }
 .sc-stat:focus-visible, .sc-card:focus-visible, .sc-todo-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sc-who-more { align-self: flex-start; padding: 0.15rem 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }

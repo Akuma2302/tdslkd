@@ -1112,9 +1112,12 @@
         box.appendChild(l);
         l.appendChild(el("span", "sc-who-label", label));
         var v = el("span", "sc-who-names");
-        if (nodes.length) nodes.forEach(function (x, i) { if (i) v.appendChild(document.createTextNode(", ")); v.appendChild(x); });
+        // more than three: the first two and "+3 lagi", which opens the full list
+        var show = nodes.length > 3 ? nodes.slice(0, 2) : nodes;
+        if (nodes.length) show.forEach(function (x, i) { if (i) v.appendChild(document.createTextNode(", ")); v.appendChild(x); });
         else v.appendChild(button("sc-who-none", none, function () { goTo("pic"); }));
         l.appendChild(v);
+        if (show.length < nodes.length) l.appendChild(button("sc-who-more", "+" + (nodes.length - show.length) + " lagi", function () { goTo("pic"); }));
         who.appendChild(box);
       };
       line("PR Officer", "pr", prPeople().map(function (p) {
