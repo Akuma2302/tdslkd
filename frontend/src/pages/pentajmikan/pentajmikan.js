@@ -498,9 +498,9 @@
     hero.appendChild(ht);
     root.appendChild(hero);
 
-    // Edit · WhatsApp
+    // Edit Maklumat, then WhatsApp · Pembinaan
+    root.appendChild(withIcon(button("pj-edit-big", "Edit Maklumat", function () { openEditor(row, false); }), "panduan"));
     var acts = el("div", "pj-acts");
-    acts.appendChild(withIcon(button("pj-act is-main", "Edit", function () { openEditor(row, false); }), "panduan"));
     var wa = phoneLink(val(row, "NO TELEFON"));
     if (wa) {
       var a = el("a", "pj-act", "WhatsApp");
@@ -547,8 +547,6 @@
     var rest = [];
     cols().forEach(function (c, j) { if (!used[j] && c.kind !== "id" && c.kind !== "stamp" && String(row.w[j] || "").trim()) rest.push(j); });
     if (rest.length) section({ title: "Lain-lain", icon: "lagi" }).body.appendChild(pairs(row, rest));
-
-    root.appendChild(withIcon(button("pj-edit-big", "Edit Maklumat", function () { openEditor(row, false); }), "panduan"));
   }
   function section(p) {
     var det = el("details", "pj-sec");

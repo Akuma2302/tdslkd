@@ -1974,8 +1974,8 @@
         hero.appendChild(ht);
         host.appendChild(hero);
 
+        host.appendChild(ic(button("pj-edit-big", "Edit Maklumat", edit), "panduan"));
         var acts = el("div", "pj-acts");
-        acts.appendChild(ic(button("pj-act is-main", "Edit", edit), "panduan"));
         var wa = waLink(row.w[C.tel]);
         if (wa) {
           var a = el("a", "pj-act", "WhatsApp");
@@ -1985,7 +1985,7 @@
           tel.href = "tel:" + String(row.w[C.tel]).replace(/[^\d+]/g, "");
           acts.appendChild(ic(tel, "telefon"));
         }
-        host.appendChild(acts);
+        if (acts.firstChild) host.appendChild(acts);   // no phone number: nothing to show
 
         function section(title, iconName, count) {
           var det = el("details", "pj-sec"), sum = el("summary", "pj-sec-head"), body = el("div", "pj-sec-body");
@@ -2038,7 +2038,6 @@
           g.appendChild(gh); g.appendChild(ul);
           cl.appendChild(g);
         });
-        host.appendChild(ic(button("pj-edit-big", "Edit Maklumat", edit), "panduan"));
       };
       if (state.person) paintPerson();   // the rows were redrawn (edited or saved) while a profile is open
 
