@@ -3109,3 +3109,20 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .ym-form .lg-field select.pf-select { padding: 0 2.4rem 0 0.75rem; font-size: 16px; }
 .lg-entiti-other { margin-top: 0.45rem; }
 .lg-entiti-other[hidden] { display: none; }
+
+/* CRM form: one icon per part, stays at the top while the part scrolls */
+.crm-tabs { position: sticky; top: -0.4rem; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.45rem; margin: 0 0 0.4rem; padding: 0.6rem 0; background: #141414; }
+.crm-tab {
+  display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; padding: 0.6rem 0.2rem 0.55rem; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--bg-2); color: var(--muted); font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.crm-tab:hover { border-color: var(--line-2); }
+.crm-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crm-tab.is-on { border-color: var(--accent); background: rgba(255, 195, 0, 0.1); color: var(--text); }
+.crm-tab.is-on .sc-tile-ic { background: var(--accent); color: var(--on-accent); }
+.crm-tab-label { font-weight: 700; font-size: 0.8rem; line-height: 1.15; }
+.crm-tab-sub { color: var(--muted); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+.crm-pane { padding-top: 0.5rem; }
+.crm-pane[hidden] { display: none; }
+.crm-form .lg-crmlevel { margin-top: 0; }
+.crm-form .lg-label .pj-ic { margin-right: 0.4rem; vertical-align: -0.18em; font-size: 1rem; }

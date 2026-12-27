@@ -2047,45 +2047,87 @@
           var sm = summaryOf(row);
           modal.setTitle(sm.name, sm.empty);
           modal.setSubtitle([sm.meta, sm.done + "/" + checks.length + " checklist"].filter(String).join(" · "));
+          paintTabs();
           changed();
         }
-        var inner = el("div", "ym-form");
+        // One icon per part of the form (Maklumat, KPI, 6 Sigma, Checklist): tapping it shows that part only.
+        // Every part stays in the page, so Simpan CRM saves them all.
+        var inner = el("div", "ym-form crm-form"), nav = el("nav", "crm-tabs"), tabs = [], pane;
+        nav.setAttribute("aria-label", "Bahagian borang");
+        inner.appendChild(nav);
+        function part(label, iconName, sub) {
+          var box = el("section", "crm-pane"), b = button("crm-tab", null, function () { showPart(b); });
+          var ic = el("span", "sc-tile-ic");
+          ic.appendChild(icon(iconName));
+          b.appendChild(ic);
+          b.appendChild(el("span", "crm-tab-label", label));
+          b.appendChild(el("span", "crm-tab-sub"));
+          box.setAttribute("aria-label", label);
+          nav.appendChild(b);
+          inner.appendChild(box);
+          tabs.push({ b: b, box: box, sub: sub });
+          return box;
+        }
+        function showPart(b) {
+          tabs.forEach(function (x) {
+            var on = x.b === b;
+            x.box.hidden = !on;
+            x.b.classList.toggle("is-on", on);
+            x.b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          var scroller = inner.closest(".ym-body");
+          if (scroller) scroller.scrollTop = 0;
+        }
+        function paintTabs() { tabs.forEach(function (x) { x.b.querySelector(".crm-tab-sub").textContent = x.sub(); }); }
+        function filledOf(idx) { return idx.filter(function (n) { return filled(row.w[n]); }).length + "/" + idx.length; }
+        // a small icon in front of a field's label
+        function withIc(box, name) {
+          var lab = box.querySelector(".lg-label"), s = el("span", "pj-ic");
+          s.appendChild(icon(name));
+          lab.insertBefore(s, lab.firstChild);
+          return box;
+        }
 
-        inner.appendChild(el("h3", "ym-sec", "Maklumat"));
+        var basicCols = [C.entiti, C.nama, C.tel, C.pic, C.perm];
+        pane = part("Maklumat", "profil", function () { return filledOf(basicCols); });
         var basic = el("div", "lg-fields");
-        basic.appendChild(entitiField(row, kpi.entiti || [], ch));
+        basic.appendChild(withIc(entitiField(row, kpi.entiti || [], ch), "cikgu"));
         // CRM aktif (the Ada / Tiada column) follows the name: filled in = aktif. No tick to remember.
         function syncAda() { row.w[C.ada] = filled(row.w[C.nama]); }
         var before = { ada: row.w[C.ada], level: row.w[C.level] };   // to save what opening corrected
         syncAda();
-        basic.appendChild(textField("Nama", row, C.nama, {}, function () { syncAda(); ch(); }));
-        basic.appendChild(textField("Nombor telefon", row, C.tel, { type: "tel" }, ch));
+        basic.appendChild(withIc(textField("Nama", row, C.nama, {}, function () { syncAda(); ch(); }), "profil"));
+        basic.appendChild(withIc(textField("Nombor telefon", row, C.tel, { type: "tel" }, ch), "telefon"));
         // Tarikh Lahir (AH) only once the server sends that column (Apps Script v21 and migration 008)
         var srv = (state.school && state.school.sections && state.school.sections.crm && state.school.sections.crm.rows) || [];
-        if (srv.some(function (x) { return x.v && x.v.length > C.lahir; })) basic.appendChild(textField("Tarikh lahir", row, C.lahir, { type: "date", forceDate: true }, ch));
-        basic.appendChild(textField("PIC CRM", row, C.pic, {}, ch));
-        basic.appendChild(textField("Pemanfaatan", row, C.perm, { wide: true }, ch));
-        inner.appendChild(basic);
+        if (srv.some(function (x) { return x.v && x.v.length > C.lahir; })) {
+          basicCols.push(C.lahir);
+          basic.appendChild(withIc(textField("Tarikh lahir", row, C.lahir, { type: "date", forceDate: true }, ch), "minggu"));
+        }
+        basic.appendChild(withIc(textField("PIC CRM", row, C.pic, {}, ch), "pr"));
+        basic.appendChild(withIc(textField("Pemanfaatan", row, C.perm, {}, ch), "rancangan"));
+        pane.appendChild(basic);
 
         // Phase, Plan Tarikh Kelas Tambahan and Collect Video Feedback are no longer asked (their sheet columns are left as they are).
-        inner.appendChild(el("h3", "ym-sec", "KPI CRM"));
+        pane = part("KPI CRM", "kategori", function () { return filledOf([C.kat, C.nota]); });
         var k = el("div", "lg-fields");
-        k.appendChild(selectField(kpi.headers[0] || "Kategori Cikgu", row, C.kat, kpi.kategori, ch));
-        k.appendChild(textField(kpi.headers[4] || "Nota", row, C.nota, {}, ch));
-        inner.appendChild(k);
+        k.appendChild(withIc(selectField(kpi.headers[0] || "Kategori Cikgu", row, C.kat, kpi.kategori, ch), "kategori"));
+        k.appendChild(withIc(textField(kpi.headers[4] || "Nota", row, C.nota, {}, ch), "panduan"));
+        pane.appendChild(k);
 
         if (kpi.sigma) {
-          inner.appendChild(el("h3", "ym-sec", "6 Sigma"));
+          pane = part("6 Sigma", "mutarobbi", function () { return filled(row.w[C.sigma]) ? "Diisi" : "Kosong"; });
           var sigmaBox = el("div", "lg-fields");
           var sigma = textField(SIGMA_HINT, row, C.sigma, { long: true, rows: 4, wide: true }, ch);
           sigma.querySelector("textarea").placeholder = "Cth: Rapat dengan YDP PIBG (usahawan, alumni sekolah ini) dan pegawai PPD (bekas guru besar)";
           sigmaBox.appendChild(sigma);
-          inner.appendChild(sigmaBox);
+          pane.appendChild(sigmaBox);
         }
 
+        pane = part("Checklist", "simpan", function () { return summaryOf(row).done + "/" + checks.length; });
         // Level CRM: worked out from the checklist below, never typed in
         var levelBox = el("div", "lg-crmlevel");
-        inner.appendChild(levelBox);
+        pane.appendChild(levelBox);
         var black = el("label", "lg-check lg-crmlevel-black");
         var blackCb = el("input"); blackCb.type = "checkbox";
         black.appendChild(blackCb);
@@ -2125,7 +2167,6 @@
           });
         }
 
-        inner.appendChild(el("h3", "ym-sec", "Checklist hubungan"));
         // Ticks grouped by the level they belong to
         var at = 0;
         crmLevels().forEach(function (L) {
@@ -2159,14 +2200,16 @@
             }
             g.appendChild(det);
           }
-          inner.appendChild(g);
+          pane.appendChild(g);
         });
         if (at < checks.length) {   // a sheet with more ticks than the levels know about: show them too
           var rest = el("div", "lg-checklist");
           for (; at < checks.length; at++) rest.appendChild(checkField(checks[at], row, C.check + at, function () { syncLevel(); ch(); }));
-          inner.appendChild(rest);
+          pane.appendChild(rest);
         }
         syncLevel();
+        paintTabs();
+        showPart(tabs[0].b);
 
         if (row.r == null) {
           inner.appendChild(button("link-btn lg-remove", "Buang orang baru ini", function () {
