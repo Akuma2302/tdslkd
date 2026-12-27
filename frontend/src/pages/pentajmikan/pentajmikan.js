@@ -8,7 +8,6 @@
 
   var Api = window.LegalityApi;
   var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
-  var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
   var ALL = "_semua", OTHER = "_lain";
   var root = document.getElementById("root");
   var crumbs = document.getElementById("crumbs");
@@ -103,7 +102,7 @@
     var box = message("Tidak dapat dimuatkan", YoshErr(e), "warn");
     box.appendChild(button("link-btn", "Cuba lagi", route));
   }
-  function cawName(c) { return CAW_NAME[c] || c; }
+  var cawName = window.YoshCaw;
   function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 
   // ---------- Routing ----------

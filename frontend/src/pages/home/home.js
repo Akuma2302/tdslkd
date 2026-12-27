@@ -81,7 +81,7 @@
     body.appendChild(meta);
     var foot = el("div", "hm-prog-foot");
     if (p.jenis) foot.appendChild(el("span", "hm-prog-chip", p.jenis));
-    if (p.cawangan) foot.appendChild(el("span", "hm-prog-chip", p.cawangan));
+    if (p.cawangan) foot.appendChild(el("span", "hm-prog-chip", window.YoshCaw(p.cawangan)));
     if (foot.children.length) body.appendChild(foot);
     row.appendChild(body);
     return row;
@@ -167,7 +167,6 @@
     a.appendChild(icon("chevron"));
     root.appendChild(a);
   }
-  var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
   var TODO_ICON = { semasa: "panduan", mingguan: "minggu", planning: "rancangan", peluang: "pin", pic: "pr" };
   // the server's task text, in the portal's current wording (the sheet's own section names stay as they are)
   function taskText(t) {
@@ -343,7 +342,7 @@
       if (n) top.appendChild(el("span", "hm-school-n", String(n)));
       a.appendChild(top);
       a.appendChild(el("span", "hm-school-name", s.sekolah));
-      a.appendChild(el("span", "hm-school-sub", s.penuh || CAW_NAME[s.cawangan] || s.cawangan));
+      a.appendChild(el("span", "hm-school-sub", s.penuh || window.YoshCaw(s.cawangan)));
       var tags = el("span", "hm-school-tags");
       one.roles.forEach(function (x) {
         tags.appendChild(el("span", "hm-chip is-role", x.tugas === "Murabbi Sekolah" ? "Murabbi" + (x.peranan ? " · " + x.peranan : "") : x.tugas || "—"));

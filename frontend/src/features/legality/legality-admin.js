@@ -155,7 +155,7 @@
     box.appendChild(a);
     (state.data ? state.data.cawangan : []).forEach(function (c) {
       if (!c.url || (branch !== ALL && c.id !== branch)) return;
-      var s = el("a", "link-btn", "Sheet " + c.id + " ↗");
+      var s = el("a", "link-btn", "Sheet " + window.YoshCaw(c.id) + " ↗");
       s.href = c.url; s.target = "_blank"; s.rel = "noopener";
       box.appendChild(s);
     });
@@ -285,7 +285,7 @@
   // Cawangan switcher in the sidebar: a button + dark list (the native <select> list is white on Windows).
   function branchPicker(branch) {
     var opts = [{ id: ALL, label: "Semua cawangan", n: schoolsFor(ALL).length }].concat(state.data.cawangan.map(function (c) {
-      return { id: c.id, label: c.id, n: c.schools.length };
+      return { id: c.id, label: window.YoshCaw(c.id), n: c.schools.length };
     }));
     var cur = opts.filter(function (o) { return o.id === branch; })[0] || opts[0];
     var box = el("div", "side-pick");
@@ -411,7 +411,7 @@
       list.forEach(function (it) {
         var row = el("div", "lgd-act-row");
         var who = el("span", "lgd-act-school", it.sekolah);
-        if (branch === ALL) who.appendChild(el("small", null, it.cawangan));
+        if (branch === ALL) who.appendChild(el("small", null, window.YoshCaw(it.cawangan)));
         row.appendChild(who);
         row.appendChild(el("span", "lgd-act-text", it.text));
         if (it.crm) {
@@ -557,7 +557,7 @@
       var r = el("tr");
       var c0 = el("td");
       c0.appendChild(schoolLink(x.cawangan, x.s.name));
-      if (branch === ALL) c0.appendChild(el("small", null, x.cawangan));
+      if (branch === ALL) c0.appendChild(el("small", null, window.YoshCaw(x.cawangan)));
       r.appendChild(c0);
       r.appendChild(el("td", "num" + (x.s.people ? "" : " muted"), String(x.s.people)));
       var akt = list.filter(function (p) { return p.ada && p.sekolah === x.s.name && p.cawangan === x.cawangan; }).length;
@@ -657,7 +657,7 @@
   function personLine(p, branch, extra) {
     var row = el("div", "lgd-crm-fu-row");
     var who = el("span", "lgd-crm-fu-who", p.nama || "(tiada nama)");
-    who.appendChild(el("small", null, (p.entiti ? p.entiti + " · " : "") + p.sekolah + (branch === ALL ? " · " + p.cawangan : "")));
+    who.appendChild(el("small", null, (p.entiti ? p.entiti + " · " : "") + p.sekolah + (branch === ALL ? " · " + window.YoshCaw(p.cawangan) : "")));
     row.appendChild(who);
     if (extra) row.appendChild(el("span", "lgd-crm-fu-extra", extra));
     var wa = waLink(p.tel);
@@ -728,7 +728,7 @@
       var s = el("summary");
       var who = el("span", "lgd-crm-who");
       who.appendChild(el("strong", null, p.nama || "(tiada nama)"));
-      who.appendChild(el("small", null, (p.entiti ? p.entiti + " · " : "") + p.sekolah + (branch === ALL ? " · " + p.cawangan : "")));
+      who.appendChild(el("small", null, (p.entiti ? p.entiti + " · " : "") + p.sekolah + (branch === ALL ? " · " + window.YoshCaw(p.cawangan) : "")));
       s.appendChild(who);
       var tags = el("span", "lgd-crm-tags");
       tags.appendChild(el("span", "lgd-crm-tag " + (p.ada ? "is-on" : "is-off"), p.ada ? "Aktif" : "Tidak aktif"));
@@ -838,7 +838,7 @@
     var levels = rows.map(function (x) { return fasaLevelOf(x.s.fasa); });
     var top = levels.length ? Math.max.apply(null, levels) : 0;
     var avg = n ? Math.round(sum(levels) / n * 10) / 10 : 0;
-    grid.appendChild(stat("Sekolah", String(n), branch === ALL ? "Dalam " + d.cawangan.filter(function (c) { return c.schools.length; }).length + " cawangan" : "Cawangan " + branch, true));
+    grid.appendChild(stat("Sekolah", String(n), branch === ALL ? "Dalam " + d.cawangan.filter(function (c) { return c.schools.length; }).length + " cawangan" : "Cawangan " + window.YoshCaw(branch), true));
     grid.appendChild(stat("Orang CRM", String(people), aktif + " aktif (nama diisi)"));
     grid.appendChild(stat("Purata fasa", String(avg), "Fasa tertinggi: " + top + (top && phases[top - 1] ? " · " + phases[top - 1].name : "")));
     grid.appendChild(stat("Masih Fasa 0", counts[0] + "/" + n, pct(counts[0], n) + "% sekolah belum lengkapkan Fasa 1"));
@@ -867,7 +867,7 @@
       d.cawangan.forEach(function (c) {
         var lv = c.schools.map(function (s) { return fasaLevelOf(s.fasa); });
         var r = el("tr");
-        r.appendChild(el("td", null, c.id));
+        r.appendChild(el("td", null, window.YoshCaw(c.id)));
         r.appendChild(el("td", "num", String(c.schools.length)));
         r.appendChild(el("td", "num", String(sum(c.schools.map(function (s) { return s.people; })))));
         r.appendChild(el("td", "num" + (lv.length ? "" : " muted"), lv.length ? String(Math.round(sum(lv) / lv.length * 10) / 10) : "–"));
@@ -954,7 +954,7 @@
         var r = el("tr");
         var sc = el("td", "lgd-mx-school");
         sc.appendChild(el("span", "lgd-mx-name", x.s.name));
-        if (branch === ALL) sc.appendChild(el("small", null, x.cawangan));
+        if (branch === ALL) sc.appendChild(el("small", null, window.YoshCaw(x.cawangan)));
         r.appendChild(sc);
         var lv = el("td", "lgd-mx-level");
         lv.appendChild(el("span", "lgd-fz-pill" + (lvl ? " is-on" : ""), "F" + lvl));
@@ -1228,7 +1228,7 @@
     sorted.forEach(function (x) {
       var r = el("tr");
       var school = el("td", "lgd-prog-school", x.s.name);
-      if (branch === ALL) school.appendChild(el("small", null, x.cawangan));
+      if (branch === ALL) school.appendChild(el("small", null, window.YoshCaw(x.cawangan)));
       // Ada / tiada alumni (from the "Alumni Sekolah" part of the school tab)
       if (x.s.alumni !== undefined) {
         var nAlumni = parseAlumni(x.s.alumni).length;
@@ -1365,7 +1365,7 @@
     var pick = el("select", "borang-input lgd-prog-filter");
     pick.setAttribute("aria-label", "Sekolah");
     var names = {};
-    all.forEach(function (e) { names[e.sekolah + (branch === ALL ? " · " + e.cawangan : "")] = e.cawangan + "|" + e.sekolah; });
+    all.forEach(function (e) { names[e.sekolah + (branch === ALL ? " · " + window.YoshCaw(e.cawangan) : "")] = e.cawangan + "|" + e.sekolah; });
     [["", "Semua sekolah"]].concat(Object.keys(names).sort().map(function (k) { return [names[k], k]; })).forEach(function (o) {
       var op = el("option", null, o[1]); op.value = o[0]; pick.appendChild(op);
     });
@@ -1408,7 +1408,7 @@
       var when = el("div", "lgd-kron-when");
       head.appendChild(when);
       var who = el("span", "lgd-kron-school", e.sekolah);
-      if (branch === ALL) who.appendChild(el("small", null, e.cawangan));
+      if (branch === ALL) who.appendChild(el("small", null, window.YoshCaw(e.cawangan)));
       head.appendChild(who);
       item.appendChild(head);
       item.appendChild(el("p", "lgd-kron-text", e.text));
@@ -1489,7 +1489,7 @@
     w.appendChild(kpi);
 
     if (!all.length) {
-      w.appendChild(el("p", "empty-text", "Belum ada program dihantar" + (branch === ALL ? "." : " untuk cawangan " + branch + ".")));
+      w.appendChild(el("p", "empty-text", "Belum ada program dihantar" + (branch === ALL ? "." : " untuk cawangan " + window.YoshCaw(branch) + ".")));
       return w;
     }
     // Search + filters (kept in state, so they survive a redraw)
@@ -1559,7 +1559,7 @@
         if (p.masa) d.appendChild(el("small", null, p.masa));
         r.appendChild(d);
         var sc = cell("lgd-c-school"); sc.appendChild(document.createTextNode(p.sekolah));
-        sc.appendChild(el("small", null, [p.cawangan, p.negeri].filter(Boolean).join(" · "))); r.appendChild(sc);
+        sc.appendChild(el("small", null, [window.YoshCaw(p.cawangan), p.negeri].filter(Boolean).join(" · "))); r.appendChild(sc);
         var pr = cell("lgd-c-name");
         if (p.sheet && /^https?:/i.test(p.sheet)) {
           var a = el("a", null, p.nama); a.href = p.sheet; a.target = "_blank"; a.rel = "noopener"; pr.appendChild(a);
@@ -1751,7 +1751,7 @@
       all.value = ALL;
       select.appendChild(all);
       state.data.cawangan.forEach(function (c) {
-        var o = el("option", null, c.id + " · " + c.schools.length + " sekolah");
+        var o = el("option", null, window.YoshCaw(c.id) + " · " + c.schools.length + " sekolah");
         o.value = c.id;
         select.appendChild(o);
       });

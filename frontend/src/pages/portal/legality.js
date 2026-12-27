@@ -364,7 +364,7 @@
   function renderCrumbs() {
     crumbs.textContent = "";
     var items = [["Cawangan", "#/"]];
-    if (state.cawangan) items.push([state.cawangan, "#/" + encodeURIComponent(state.cawangan)]);
+    if (state.cawangan) items.push([window.YoshCaw(state.cawangan), "#/" + encodeURIComponent(state.cawangan)]);
     if (state.sekolah) items.push([state.sekolah, state.part ? schoolHash() : null]);
     if (state.sekolah && state.part) items.push([partLabel(state.part), state.person ? schoolHash("crm") : null]);
     if (state.person) items.push(["Profil Cikgu", null]);
@@ -461,7 +461,7 @@
           if (box.input.value.trim().toLowerCase() !== q) return;
           results.textContent = "";
           var hits = all.filter(function (s) { return s.name.toLowerCase().indexOf(q) > -1; }).slice(0, 30);
-          hits.forEach(function (s) { results.appendChild(appRow(s.name, null, function () { openSchool(s.cawangan, s.name); }, { tag: s.cawangan })); });
+          hits.forEach(function (s) { results.appendChild(appRow(s.name, null, function () { openSchool(s.cawangan, s.name); }, { tag: window.YoshCaw(s.cawangan) })); });
           if (!hits.length) results.appendChild(el("p", "app-empty", "Tiada sekolah sepadan. Pilih cawangan di bawah untuk menambah sekolah."));
         });
       }
@@ -491,7 +491,7 @@
       var list = el("div", "app-list sk-cawangan");
       var pills = {};
       d.cawangan.forEach(function (c) {
-        var r = appRow(c.id, c.ready ? null : "Belum disediakan", function () {
+        var r = appRow(window.YoshCaw(c.id), c.ready ? null : "Belum disediakan", function () {
           try { localStorage.setItem("legality:cawangan", c.id); } catch (e) {}
           go("#/" + encodeURIComponent(c.id));
         }, { disabled: !c.ready });
@@ -519,13 +519,13 @@
 
   function showSchools() {
     if (saveBar) { saveBar.remove(); saveBar = null; document.body.classList.remove("has-savebar"); }
-    shell(state.cawangan, "#/");
-    load({ action: "schools", cawangan: state.cawangan }, "Memuatkan sekolah " + state.cawangan + "…", function (d) {
+    shell(window.YoshCaw(state.cawangan), "#/");
+    load({ action: "schools", cawangan: state.cawangan }, "Memuatkan sekolah " + window.YoshCaw(state.cawangan) + "…", function (d) {
       root.textContent = "";
-      root.appendChild(el("h1", "app-h1", d.cawangan));
+      root.appendChild(el("h1", "app-h1", window.YoshCaw(d.cawangan)));
       root.appendChild(el("p", "app-lead", d.schools.length + " sekolah"));
 
-      var box = searchBox("Cari sekolah di " + d.cawangan);
+      var box = searchBox("Cari sekolah di " + window.YoshCaw(d.cawangan));
       var search = box.input;
       root.appendChild(box);
       // The add-school form opens at the end of the list ("+ Tambah sekolah").
@@ -577,7 +577,7 @@
     lab.htmlFor = input.id;
     var err = el("p", "borang-error");
     f.appendChild(lab); f.appendChild(input); f.appendChild(err);
-    f.appendChild(el("p", "borang-hint", "Tab baru dibuat dalam sheet " + cawangan + " daripada template, dan terus muncul dalam CRM & Program."));
+    f.appendChild(el("p", "borang-hint", "Tab baru dibuat dalam sheet " + window.YoshCaw(cawangan) + " daripada template, dan terus muncul dalam CRM & Program."));
     card.appendChild(f);
     var add = button("borang-submit lg-btn-sm", "Tambah sekolah", function () {
       var name = input.value.trim().toUpperCase();
@@ -607,7 +607,7 @@
       state.school = d;
       state.dirty = {};
       root.textContent = "";
-      shell(d.cawangan, "#/" + encodeURIComponent(d.cawangan));
+      shell(window.YoshCaw(d.cawangan), "#/" + encodeURIComponent(d.cawangan));
 
       // School menu (#/CAW/SEKOLAH): header card (school mark, name, nama penuh, Fasa / Status, PIC), action
       // buttons, Progress keseluruhan, Perlu tindakan and a grid of tiles, one per part. A tile opens that part on
@@ -790,7 +790,7 @@
       nav.appendChild(pn);
       shell(partLabel(part) + " · " + state.sekolah, schoolHash());
     } else {
-      shell(state.cawangan, "#/" + encodeURIComponent(state.cawangan));
+      shell(window.YoshCaw(state.cawangan), "#/" + encodeURIComponent(state.cawangan));
       paintTiles();
     }
     renderCrumbs();
@@ -857,7 +857,7 @@
   function schoolNav() {
     var nav = el("nav", "lg-schoolnav");
     nav.setAttribute("aria-label", "Sekolah lain");
-    var back = el("a", "lg-schoolnav-back", "← Semua sekolah " + state.cawangan);
+    var back = el("a", "lg-schoolnav-back", "← Semua sekolah " + window.YoshCaw(state.cawangan));
     back.href = "#/" + encodeURIComponent(state.cawangan);
     nav.appendChild(back);
     var pn = el("div", "lg-schoolnav-pn");
@@ -1094,7 +1094,7 @@
       full.title = d.namaPenuh ? "Nama penuh sekolah · tekan untuk ubah" : "Nama penuh sekolah belum diisi";
       ht.appendChild(full);
       var tags = el("div", "sc-tags");
-      tags.appendChild(el("span", "sc-sub", "Cawangan " + d.cawangan));
+      tags.appendChild(el("span", "sc-sub", "Cawangan " + window.YoshCaw(d.cawangan)));
       var n = (d.progress && d.progress.note) || {};
       var st = n.status || "";
       var stTag = el("span", "sc-tag " + (st === "Legal with B&W" ? "is-ok" : st === "Legal w/o B&W" ? "is-mid" : st === "Tidak Legal" ? "is-no" : "is-empty"),
@@ -1223,7 +1223,7 @@
     form.appendChild(grid);
     form.appendChild(el("p", "sc-full-hint", "Nama singkatan: " + d.sekolah + " (nama tab dalam Google Sheet, tidak berubah)."));
     window.YoshModal.open({
-      title: "Nama penuh sekolah", subtitle: d.sekolah + " · " + d.cawangan, body: form, focusFirst: true,
+      title: "Nama penuh sekolah", subtitle: d.sekolah + " · " + window.YoshCaw(d.cawangan), body: form, focusFirst: true,
       actions: [{ label: "Simpan", primary: true, onClick: function (m) {
         var before = d.namaPenuh || "", now = inp.value.replace(/\s+/g, " ").trim();
         m.close();
@@ -1414,7 +1414,7 @@
     paintMurabbi();
     var how = el("div", "lg-pr-how");
     how.appendChild(el("p", "lg-pr-how-title", "Nama anda tiada? Kemas kini amanah di Profil"));
-    how.appendChild(el("p", "lg-pr-how-text", "Buka Profil → Sekolah yang diamanahkan → tambah " + state.sekolah + " (" + state.cawangan +
+    how.appendChild(el("p", "lg-pr-how-text", "Buka Profil → Sekolah yang diamanahkan → tambah " + state.sekolah + " (" + window.YoshCaw(state.cawangan) +
       "), kemudian pilih Tugas: PR Officer atau Murabbi Sekolah. Kalau pegang kedua-duanya, pilih dua-dua. PR Officer perlu isi Username Telegram juga."));
     var go = el("a", "lg-add-btn lg-pr-go", "Buka Profil");
     go.href = "/profil";

@@ -6,6 +6,10 @@
 // Setup steps: backend/apps-script/legality/README.md
 // googleClientId: OAuth web client ID for "Log masuk dengan Google" on the user portal (only @googleDomain
 // accounts). Empty = the shared access code as before. Must match GOOGLE_CLIENT_ID in the Apps Script properties.
+// How a cawangan is shown to people. The codes (TENGAH, PT…) stay as they are in the sheets, links and requests.
+window.YoshCaw = function (c) {
+  return { TENGAH: "Tengah", UTARA: "Utara", PT: "Pantai Timur", INDONESIA: "Indonesia", BORNEO: "Borneo", MEA: "MEA (EG/JO)" }[c] || c || "";
+};
 window.YOSH_CONFIG = {
   googleClientId: "956333143111-une2j6f71jc6qf1fmf71te8jcnmiotdl.apps.googleusercontent.com",
   googleDomain: "yoshleader.com",

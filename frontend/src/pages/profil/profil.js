@@ -6,7 +6,6 @@
   var root = document.getElementById("root");
   var icon = window.YOSH_ICON || function () { return document.createTextNode(""); };
   var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
-  var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -52,7 +51,7 @@
   var TUGAS = ["Murabbi Sekolah", "PR Officer"];
   var PERANAN = ["Ahli biasa", "Mas'ul"];   // only asked when the Tugas is Murabbi Sekolah
   var MAX_SEKOLAH = 5;
-  function cawName(c) { return CAW_NAME[c] || c || ""; }
+  var cawName = window.YoshCaw;
   function join(parts) { return parts.filter(Boolean).join(" · "); }
   function blankSchool() { return { cawangan: "", penuh: "", singkatan: "", tugas: [], peranan: "" }; }
   // The profile keeps one row per school AND tugas. In the pop-up and the list a school is one card that can hold both

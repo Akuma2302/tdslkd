@@ -11,7 +11,6 @@
 
   var Api = window.LegalityApi;
   var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
-  var CAW_NAME = { PT: "Pantai Timur", MEA: "MEA (EG/JO)" };
   var LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4"];
   var root = document.getElementById("root");
   var crumbs = document.getElementById("crumbs");
@@ -52,7 +51,7 @@
     var box = message("Tidak dapat dimuatkan", YoshErr(e), "warn");
     box.appendChild(button("link-btn", "Cuba lagi", function () { state.pb = null; state.pj = null; route(); }));
   }
-  function cawName(c) { return CAW_NAME[c] || c; }
+  var cawName = window.YoshCaw;
   function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
   function initials(name) {
     var parts = String(name || "").trim().split(/\s+/).filter(Boolean);

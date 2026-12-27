@@ -14,7 +14,6 @@
   var BULAN = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"];
   var KEYS = ["pic", "pengisi", "tema", "game", "pancang", "cta"];
   var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
-  var CAW_NAME = { TENGAH: "Tengah", UTARA: "Utara", PT: "Pantai Timur", INDONESIA: "Indonesia", BORNEO: "Borneo", MEA: "MEA (EG/JO)" };
   var state = { cawangan: null, sekolah: "", rows: null, schools: null, murabbi: null }, shown = {}, ticks = null, toastTimer;
 
   function el(tag, cls, text) {
@@ -73,7 +72,7 @@
     return { cawangan: c, sekolah: c && p[1] ? p[1] : "" };
   }
   function hashOf(c, s) { return "#/" + encodeURIComponent(c) + (s ? "/" + encodeURIComponent(s) : ""); }
-  function cawName(c) { return CAW_NAME[c] || c; }
+  var cawName = window.YoshCaw;
   function shell(title, back) {
     if (window.YoshShell) window.YoshShell.setTitle(title, back ? function () { location.hash = back; } : null);
   }

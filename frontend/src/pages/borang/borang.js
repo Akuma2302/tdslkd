@@ -119,17 +119,17 @@
     var who = el("section", "borang-card");
     who.appendChild(el("h2", "borang-section", "Maklumat murabbi"));
     var line = el("div", "borang-field borang-me");
-    var nameP = el("p", "borang-me-name", me.nama + " · " + me.cawangan);
+    var nameP = el("p", "borang-me-name", me.nama + " · " + window.YoshCaw(me.cawangan));
     line.appendChild(nameP);
     if (me.caws.length > 1) {   // murabbi in more than one cawangan: choose which this report is for
       if (me.caws.indexOf(draft.cawangan) > -1) me.cawangan = draft.cawangan;
       var pick = el("select");
       pick.id = "f-cawangan";
       pick.setAttribute("aria-label", "Cawangan");
-      me.caws.forEach(function (c) { pick.appendChild(option(c, c)); });
+      me.caws.forEach(function (c) { pick.appendChild(option(c, window.YoshCaw(c))); });
       pick.value = me.cawangan;
-      pick.addEventListener("change", function () { me.cawangan = pick.value; nameP.textContent = me.nama + " · " + me.cawangan; });
-      nameP.textContent = me.nama + " · " + me.cawangan;
+      pick.addEventListener("change", function () { me.cawangan = pick.value; nameP.textContent = me.nama + " · " + window.YoshCaw(me.cawangan); });
+      nameP.textContent = me.nama + " · " + window.YoshCaw(me.cawangan);
       line.appendChild(pick);
     }
     var note = el("p", "borang-hint", "Daripada akaun Yosh Junior anda (" + me.email + "). Nama atau cawangan salah? ");

@@ -13,11 +13,11 @@ window.UNITS = [
       { title: "Borang Checklist Legality",
         body: "Pautan untuk ahli cawangan mengemas kini data sekolah (perlu kod akses): <a href=\"/\">Buka portal user (Database Legality) →</a>" },
       { title: "Sheet setiap cawangan",
-        body: "<a href=\"https://docs.google.com/spreadsheets/d/1xrAVOswvIrRmmrmPaywzdKPEijJXYUiGkQujr9TfFUs\" target=\"_blank\" rel=\"noopener\">TENGAH</a> · " +
-              "<a href=\"https://docs.google.com/spreadsheets/d/14mHT2GwPpOlyBV8NYbahXrLOSIKB_InqD3M4dRvyRaE\" target=\"_blank\" rel=\"noopener\">UTARA</a> · " +
-              "<a href=\"https://docs.google.com/spreadsheets/d/1Q0EKt6vyCbasyeut2EA0JsEPa7veEpWQ8apPEVNXgBg\" target=\"_blank\" rel=\"noopener\">PT</a> · " +
-              "<a href=\"https://docs.google.com/spreadsheets/d/1l7pW05yDTXCnxwaO6IIFW_eln0wuPglpvCvK-aLA69I\" target=\"_blank\" rel=\"noopener\">INDONESIA</a> · " +
-              "<a href=\"https://docs.google.com/spreadsheets/d/1cv-fnk08JV4Eo4AJ0hfTr1aQyyEH0vNkKo2x2QBdLgE\" target=\"_blank\" rel=\"noopener\">BORNEO</a> · " +
+        body: "<a href=\"https://docs.google.com/spreadsheets/d/1xrAVOswvIrRmmrmPaywzdKPEijJXYUiGkQujr9TfFUs\" target=\"_blank\" rel=\"noopener\">Tengah</a> · " +
+              "<a href=\"https://docs.google.com/spreadsheets/d/14mHT2GwPpOlyBV8NYbahXrLOSIKB_InqD3M4dRvyRaE\" target=\"_blank\" rel=\"noopener\">Utara</a> · " +
+              "<a href=\"https://docs.google.com/spreadsheets/d/1Q0EKt6vyCbasyeut2EA0JsEPa7veEpWQ8apPEVNXgBg\" target=\"_blank\" rel=\"noopener\">Pantai Timur</a> · " +
+              "<a href=\"https://docs.google.com/spreadsheets/d/1l7pW05yDTXCnxwaO6IIFW_eln0wuPglpvCvK-aLA69I\" target=\"_blank\" rel=\"noopener\">Indonesia</a> · " +
+              "<a href=\"https://docs.google.com/spreadsheets/d/1cv-fnk08JV4Eo4AJ0hfTr1aQyyEH0vNkKo2x2QBdLgE\" target=\"_blank\" rel=\"noopener\">Borneo</a> · " +
               "<a href=\"https://docs.google.com/spreadsheets/d/1rl9w-8HA0ZoCpm8PxEcdIx5b3wyo6KiPZd8CXb6WawQ\" target=\"_blank\" rel=\"noopener\">MEA</a>" }
     ] },
   { id: "virality",  name: "Unit Virality",  summary: "", sections: [] },

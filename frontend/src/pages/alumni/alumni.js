@@ -80,7 +80,7 @@
     crumbs.appendChild(a);
     if (state.cawangan) {
       crumbs.appendChild(el("span", "lg-crumb-sep", "›"));
-      crumbs.appendChild(el("span", "lg-crumb is-current", state.cawangan));
+      crumbs.appendChild(el("span", "lg-crumb is-current", window.YoshCaw(state.cawangan)));
     }
   }
 
@@ -104,7 +104,7 @@
       else { toast("Pilih cawangan dahulu, kemudian tekan + Tambah alumni."); list.scrollIntoView({ behavior: "smooth", block: "center" }); }
     });
     var plus = el("span", "al-cta-icon"); plus.appendChild(icon("tambah")); cta.appendChild(plus);
-    cta.appendChild(el("span", null, "Daftar alumni baru" + (CAWANGAN.indexOf(last) > -1 ? " · " + last : "")));
+    cta.appendChild(el("span", null, "Daftar alumni baru" + (CAWANGAN.indexOf(last) > -1 ? " · " + window.YoshCaw(last) : "")));
     root.appendChild(cta);
     root.appendChild(el("p", "app-label", "Cawangan"));
     var list = el("div", "app-list");
@@ -115,7 +115,7 @@
       });
       var pin = el("span", "app-row-icon"); pin.appendChild(icon("pin")); r.appendChild(pin);
       var txt = el("span", "app-row-text");
-      txt.appendChild(el("span", "app-row-title", c));
+      txt.appendChild(el("span", "app-row-title", window.YoshCaw(c)));
       r.appendChild(txt);
       var ch = el("span", "app-row-go"); ch.appendChild(icon("chevron")); r.appendChild(ch);
       list.appendChild(r);
@@ -128,9 +128,9 @@
   function hasContent(vals) { return vals.some(function (v) { return v !== "" && v !== false; }); }
 
   function showList() {
-    shell("Alumni · " + state.cawangan, "#/");
+    shell("Alumni · " + window.YoshCaw(state.cawangan), "#/");
     root.textContent = "";
-    root.appendChild(el("p", "borang-status", "Memuatkan alumni " + state.cawangan + "…"));
+    root.appendChild(el("p", "borang-status", "Memuatkan alumni " + window.YoshCaw(state.cawangan) + "…"));
     // the copy from this session is drawn at once; the server's answer replaces it unless something is being edited
     var caw = state.cawangan;
     Api.fresh({ action: "alumni", cawangan: caw }, function (d, isCopy) {
@@ -149,7 +149,7 @@
   function draw() {
     var cols = state.data.columns;
     root.textContent = "";
-    root.appendChild(el("h1", "app-h1", state.cawangan));
+    root.appendChild(el("h1", "app-h1", window.YoshCaw(state.cawangan)));
     var card = el("section", "borang-card lg-section al-card");
     var head = el("div", "lg-section-head");
     head.appendChild(el("h2", "borang-section", "Alumni Back to School"));
