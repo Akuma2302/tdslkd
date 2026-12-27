@@ -3198,5 +3198,6 @@ a.sc-tile { color: inherit; text-decoration: none; }
 .lg-pr-group { margin: 1.1rem 0 0.1rem; font-size: 1rem; font-weight: 700; }
 .lg-pr-what { margin: 0 0 0.55rem; color: var(--muted); font-size: 0.85rem; }
 .pn-pic-hint { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
-.sc-tiles-group { margin: 0.9rem 0 0.45rem; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.sc-tiles-group { margin: 1.1rem 0 0; color: var(--accent); font-size: 0.92rem; font-weight: 700; }
+.sc-tiles-when { margin: 0.1rem 0 0.5rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 .sc-tiles-title + .sc-tiles-group { margin-top: 0; }

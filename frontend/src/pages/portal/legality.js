@@ -659,14 +659,15 @@
   }
 
   // ---------- School menu (tiles) and one part per screen ----------
-  // In order of priority: what is touched every week, then the school's Legality work, then what is looked up now and then.
-  // The order is fixed (so a tile is always in the same place); what is late is marked red on its tile.
+  // Grouped by who fills them in and when: [who, when, parts]. The order is fixed (so a tile is always in the same
+  // place); what is late is marked red on its tile.
   var PART_GROUPS = [
-    ["Setiap minggu", [["semasa", "Progress"], ["mingguan", "Mingguan"], ["crm", "CRM"], ["halaqah", "Planning Halaqah"]]],
-    ["Urusan Legality", [["pic", "PIC"], ["progress", "Fasa"], ["planning", "Perancangan"], ["program", "Program"]]],
-    ["Rujukan dan tahun depan", [["alumni", "Alumni"], ["analisa", "Analisis"], ["peluang", "Peluang"], ["modul", "Modul"]]]
+    ["Murabbi isi", "Planning setiap week, Alumni bila ada maklumat baru.", [["halaqah", "Planning Halaqah"], ["alumni", "Alumni"]]],
+    ["PR Officer isi setiap minggu", "Kemas kini sebelum hujung minggu.", [["semasa", "Progress"], ["mingguan", "Mingguan"], ["crm", "CRM"]]],
+    ["PR Officer isi bila ada perubahan", "PIC dikemas kini oleh ahli sendiri dalam Profil.", [["progress", "Fasa"], ["planning", "Perancangan"], ["program", "Program"],
+      ["peluang", "Peluang"], ["analisa", "Analisis"], ["modul", "Modul"], ["pic", "PIC"]]]
   ];
-  var PARTS = PART_GROUPS.reduce(function (all, g) { return all.concat(g[1]); }, []).filter(function (p) { return p[0] !== "halaqah"; });
+  var PARTS = PART_GROUPS.reduce(function (all, g) { return all.concat(g[2]); }, []).filter(function (p) { return p[0] !== "halaqah"; });
   function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
   function partLabel(key) { var p = PARTS.filter(function (x) { return x[0] === key; })[0]; return p ? p[1] : key; }
   function schoolHash(part) {
@@ -717,9 +718,10 @@
     }
     var here = partsHere();
     PART_GROUPS.forEach(function (g) {
-      var list = g[1].filter(function (p) { return p[0] === "halaqah" || here.indexOf(PARTS.filter(function (x) { return x[0] === p[0]; })[0]) > -1; });
+      var list = g[2].filter(function (p) { return p[0] === "halaqah" || here.indexOf(PARTS.filter(function (x) { return x[0] === p[0]; })[0]) > -1; });
       if (!list.length) return;
       box.appendChild(el("p", "sc-tiles-group", g[0]));
+      box.appendChild(el("p", "sc-tiles-when", g[1]));
       var grid = el("div", "sc-tile-grid");
       list.forEach(function (p) { grid.appendChild(tile(p)); });
       box.appendChild(grid);
