@@ -659,10 +659,14 @@
   }
 
   // ---------- School menu (tiles) and one part per screen ----------
-  var PARTS = [
-    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PIC"], ["crm", "CRM"], ["alumni", "Alumni"],
-    ["planning", "Perancangan"], ["analisa", "Analisis"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
+  // In order of priority: what is touched every week, then the school's Legality work, then what is looked up now and then.
+  // The order is fixed (so a tile is always in the same place); what is late is marked red on its tile.
+  var PART_GROUPS = [
+    ["Setiap minggu", [["semasa", "Progress"], ["mingguan", "Mingguan"], ["crm", "CRM"], ["halaqah", "Planning Halaqah"]]],
+    ["Urusan Legality", [["pic", "PIC"], ["progress", "Fasa"], ["planning", "Perancangan"], ["program", "Program"]]],
+    ["Rujukan dan tahun depan", [["alumni", "Alumni"], ["analisa", "Analisis"], ["peluang", "Peluang"], ["modul", "Modul"]]]
   ];
+  var PARTS = PART_GROUPS.reduce(function (all, g) { return all.concat(g[1]); }, []).filter(function (p) { return p[0] !== "halaqah"; });
   function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
   function partLabel(key) { var p = PARTS.filter(function (x) { return x[0] === key; })[0]; return p ? p[1] : key; }
   function schoolHash(part) {
@@ -689,8 +693,8 @@
     if (!box) return;
     box.textContent = "";
     box.appendChild(el("p", "sc-tiles-title", "Bahagian sekolah"));
-    var grid = el("div", "sc-tile-grid");
-    partsHere().forEach(function (p) {
+    function tile(p) {
+      if (p[0] === "halaqah") return halaqahTile();
       var t = button("sc-tile", null, function () { location.hash = schoolHash(p[0]); });
       t.dataset.key = p[0];
       var ic = el("span", "sc-tile-ic");
@@ -699,17 +703,27 @@
       t.appendChild(el("span", "sc-tile-label", p[1]));
       t.appendChild(el("span", "sc-tile-sub"));
       t.appendChild(el("span", "sc-tile-flag", "!"));   // needs action: not shown by colour alone
-      grid.appendChild(t);
-    });
+      return t;
+    }
     // Planning mingguan of this school: a page of its own (/planning), not a part of this one
-    var pl = el("a", "sc-tile is-link"), pic = el("span", "sc-tile-ic");
-    pl.href = "/planning" + schoolHash();
-    pic.appendChild(icon("minggu"));
-    pl.appendChild(pic);
-    pl.appendChild(el("span", "sc-tile-label", "Planning Halaqah"));
-    pl.appendChild(el("span", "sc-tile-sub", "Ikut week"));
-    grid.appendChild(pl);
-    box.appendChild(grid);
+    function halaqahTile() {
+      var pl = el("a", "sc-tile is-link"), pic = el("span", "sc-tile-ic");
+      pl.href = "/planning" + schoolHash();
+      pic.appendChild(icon("minggu"));
+      pl.appendChild(pic);
+      pl.appendChild(el("span", "sc-tile-label", "Planning Halaqah"));
+      pl.appendChild(el("span", "sc-tile-sub", "Ikut week"));
+      return pl;
+    }
+    var here = partsHere();
+    PART_GROUPS.forEach(function (g) {
+      var list = g[1].filter(function (p) { return p[0] === "halaqah" || here.indexOf(PARTS.filter(function (x) { return x[0] === p[0]; })[0]) > -1; });
+      if (!list.length) return;
+      box.appendChild(el("p", "sc-tiles-group", g[0]));
+      var grid = el("div", "sc-tile-grid");
+      list.forEach(function (p) { grid.appendChild(tile(p)); });
+      box.appendChild(grid);
+    });
     paintTiles();
   }
   function paintTiles() {
