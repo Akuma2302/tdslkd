@@ -205,8 +205,9 @@
     }
 
     function openRow(row, isNew) {
-      var modal;
+      var modal, was = row.w.slice(), touched = false, kept = false;
       function ch() {
+        touched = true;
         var sm = summaryOf(row);
         modal.setTitle(sm.name, sm.empty);
         modal.setSubtitle(sm.meta);
@@ -268,8 +269,21 @@
       modal = window.YoshModal.open({
         title: sm.name, titleEmpty: sm.empty, subtitle: sm.meta,
         body: form, focusFirst: isNew,
-        actions: [{ label: "Simpan", primary: true, onClick: function (m) { m.close(); save.click(); } }],
-        onClose: function () { drawList(); if (state.dirty) save.click(); }   // saved automatically when closed
+        actions: [{ label: "Simpan", primary: true, onClick: function (m) { kept = true; m.close(); save.click(); } }],
+        // like CRM: closing the form any other way keeps nothing
+        canClose: function () {
+          if (!touched) return true;
+          window.YoshModal.confirm({ title: "Tutup tanpa simpan?", text: "Apa yang anda isi belum disimpan dan akan hilang.",
+                                     ok: "Buang perubahan", cancel: "Teruskan isi", danger: true })
+            .then(function (yes) { if (yes) modal.close(); });
+          return false;
+        },
+        onClose: function () {
+          if (!kept) row.w = was;
+          if (row.r == null && !hasContent(row.w)) state.rows = state.rows.filter(function (x) { return x !== row; });
+          markDirty();
+          drawList();
+        }
       });
     }
 
@@ -329,9 +343,11 @@
           if (e.kod) return fail(e);
           status.hidden = false;
           status.textContent = "Belum disimpan. " + YoshErr(e);
-          save.disabled = false; save.textContent = "Simpan";
+          save.disabled = false; save.textContent = "Cuba simpan semula";
+          save.hidden = false;
         });
     });
+    save.hidden = true;   // pressed by the form's Simpan; shown only when a save has failed
     var actions = el("div", "lg-actions");
     actions.appendChild(status);
     actions.appendChild(save);

@@ -66,8 +66,8 @@
       ]
     },
     {
-      id: "planning", label: "Planning", status: "Aktif",
-      title: "Planning", href: "/planning",
+      id: "planning", label: "Planning Halaqah", status: "Aktif",
+      title: "Planning Halaqah", href: "/planning",
       short: "Planning mingguan setiap sekolah.",
       desc: "Planning mingguan ikut sekolah: tarikh, PIC, pengisi, tema, tanam pancang, game dan CTA setiap week.",
       source: "Tab PLANNING SEKOLAH dalam sheet Database Profil Pengguna",
@@ -176,7 +176,7 @@
     { id: "sekolah", label: "Sekolah", icon: "sekolah", href: "/legality/database", pages: ["legality", "program"] },
     { id: "mutarobbi", label: "Mutarobbi", icon: "cikgu", href: "/pentajmikan", pages: ["pentajmikan", "pembinaan"] },
     { id: "utama", label: "Utama", icon: "home", href: "/", pages: ["utama"], center: true },
-    { id: "planning", label: "Planning", icon: "minggu", href: "/planning", pages: ["planning"] },
+    { id: "planning", label: "Planning Halaqah", icon: "minggu", href: "/planning", pages: ["planning"] },
     // Profil also holds Alumni, Pembinaan, Panduan Legality and Log keluar
     { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "alumni", "legality-panduan"] }
   ];

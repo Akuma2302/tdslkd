@@ -151,7 +151,7 @@
   function showStart() {
     shell(null);
     root.textContent = "";
-    root.appendChild(el("h1", "app-h1", "Planning"));
+    root.appendChild(el("h1", "app-h1", "Planning Halaqah"));
     root.appendChild(el("p", "app-lead", "Planning mingguan ikut sekolah"));
     var mine = el("div");
     root.appendChild(mine);
@@ -185,7 +185,7 @@
     var caw = state.cawangan;
     shell(cawName(caw), "#/");
     root.textContent = "";
-    root.appendChild(el("h1", "app-h1", "Planning"));
+    root.appendChild(el("h1", "app-h1", "Planning Halaqah"));
     root.appendChild(el("p", "app-lead", cawName(caw) + " · pilih sekolah"));
     var search = el("input", "borang-input lg-search pn-find"), list = el("div", "app-list");
     search.type = "search"; search.placeholder = "Cari sekolah"; search.setAttribute("aria-label", "Cari sekolah");
@@ -212,7 +212,7 @@
     shell(name, hashOf(caw));
     root.textContent = "";
     var head = el("div", "pn-head"), txt = el("div");
-    txt.appendChild(el("h1", "app-h1", "Planning"));
+    txt.appendChild(el("h1", "app-h1", "Planning Halaqah"));
     txt.appendChild(el("p", "app-lead", [name, cawName(caw)].join(" · ")));
     head.appendChild(txt);
     root.appendChild(head);

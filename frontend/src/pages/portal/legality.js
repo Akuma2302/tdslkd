@@ -343,7 +343,18 @@
   }
 
   // moving between a school's menu and its parts keeps what was typed; leaving the school does not
-  window.addEventListener("hashchange", function () { if (!sameSchoolShown()) state.dirty = {}; route(); });
+  window.addEventListener("hashchange", function () {
+    if (!sameSchoolShown()) {
+      if (anyDirty() && document.getElementById("sc-head")) {   // e.g. the browser's Back: ask first
+        var to = location.hash;
+        history.replaceState(null, "", schoolHash(state.part));
+        leaveAsk().then(function (yes) { if (yes) { state.dirty = {}; location.hash = to; } });
+        return;
+      }
+      state.dirty = {};
+    }
+    route();
+  });
   window.addEventListener("beforeunload", function (e) {
     if (anyDirty() || pendingSaves) { e.preventDefault(); e.returnValue = ""; }   // edits, or a save still being sent
   });
@@ -693,7 +704,7 @@
     pl.href = "/planning" + schoolHash();
     pic.appendChild(icon("minggu"));
     pl.appendChild(pic);
-    pl.appendChild(el("span", "sc-tile-label", "Planning"));
+    pl.appendChild(el("span", "sc-tile-label", "Planning Halaqah"));
     pl.appendChild(el("span", "sc-tile-sub", "Ikut week"));
     grid.appendChild(pl);
     box.appendChild(grid);
@@ -720,10 +731,6 @@
   function showView() {
     if (!document.getElementById("sc-head")) return;
     var part = state.part && document.getElementById("sec-" + state.part) ? state.part : null;
-    if (shownPart && shownPart !== part) {   // leaving a part saves what was typed in it
-      var was = document.getElementById("sec-" + shownPart);
-      if (was) was.dispatchEvent(new Event("yc-leave"));
-    }
     var person = part === "crm" ? state.person : null, back = !person && !document.getElementById("sc-person").hidden && part === "crm";
     if (person && shownPart === "crm") listY = window.scrollY;   // so "back" returns to the same place in the list
     shownPart = part;
@@ -773,6 +780,9 @@
                    planning: "rancangan", analisa: "cari", program: "hantar", modul: "panduan", peluang: "pin" };
 
   // ---------- Floating save bar: shown while any part has unsaved changes ----------
+  // Nothing is saved by itself. Lists (CRM, Alumni, Perancangan, Program, Modul, Peluang) are saved with Simpan in the
+  // entry's own form; Progress, Fasa and Analisis with this bar. Each part's own Simpan button is not shown (style.css):
+  // the bar and the forms press it.
   var SAVE_LABELS = { semasa: "Progress semasa", progress: "Fasa", pic: "PR Officer", crm: "CRM", alumni: "Alumni",
                       program: "Program", analisa: "Analisis", planning: "Perancangan", modul: "Modul", peluang: "Peluang" };
   var saveBar = null;
@@ -810,6 +820,7 @@
       var keys = dirtyKeys().filter(function (k) { var c = document.getElementById("sec-" + k); return !c || !c.classList.contains("is-saving"); });
       saveBar.classList.toggle("is-on", keys.length > 0);
       document.body.classList.toggle("has-savebar", keys.length > 0);
+      all.textContent = keys.length > 1 ? "Simpan semua" : "Simpan";
       text.textContent = keys.length + " bahagian belum disimpan · " + keys.map(function (k) { return SAVE_LABELS[k] || k; }).join(", ");
     };
     document.body.appendChild(saveBar);
@@ -1113,11 +1124,8 @@
       h2.insertBefore(ic, h2.firstChild);
     }
     function set(open) {
-      var was = card.classList.contains("is-open");
       card.classList.toggle("is-open", open);
       head.setAttribute("aria-expanded", open ? "true" : "false");
-      // folding a part shut saves what was typed in it (as leaving a tab did before)
-      if (was && !open) card.dispatchEvent(new Event("yc-leave"));
       if (open && card.paintFold) card.paintFold();
     }
     card.openFold = function () { set(true); };
@@ -1176,62 +1184,24 @@
       var d = isDirty(model);
       state.dirty[info.key] = d;
       badge.hidden = !d;
-            if (d) scheduleAuto();
     }
-    // Saved automatically: 2.5 s after the last change, once the cursor is no longer in a text box of this part
-    // (so nothing being typed is redrawn away), or as soon as focus leaves the part. The part is locked while
-    // the save is on its way. The Simpan button still works too.
-    // Not for CRM: a person is saved only when Simpan CRM is pressed in their form.
-    var autoT = 0, auto = false;
-    function typingHere() {
-      if (document.querySelector("dialog.ym[open]")) return true;   // a pop-up editor (CRM person…) is still open
-      var a = document.activeElement;
-      return a && card.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox";
-    }
-    function scheduleAuto(ms) {
-      clearTimeout(autoT);
-      if (info.key === "crm") return;
-      autoT = setTimeout(function tryAuto() {
-        if (!state.dirty[info.key] || save.disabled || !document.body.contains(card)) return;
-        if (typingHere()) { autoT = setTimeout(tryAuto, 2500); return; }
-        auto = true;
-        save.click();
-      }, ms == null ? 2500 : ms);
-    }
-    card.addEventListener("focusout", function (e) {
-      if (state.dirty[info.key] && !card.contains(e.relatedTarget)) scheduleAuto(400);
-    });
-    // Folding this part shut saves it straight away (closing it is "I'm done here")
-    card.addEventListener("yc-leave", function () { if (state.dirty[info.key]) scheduleAuto(0); });
-    actions.insertBefore(el("span", "lg-autosave-hint", "Disimpan automatik"), save);
     function draw() {
       body.textContent = "";
       headTools.textContent = "";
       RENDER[info.key](body, model, markDirty, draw, function () { save.click(); });
-      // Move the section's "+ Tambah …" button up beside the title, and show the new entry once added.
+      // Move the section's "+ Tambah …" button up beside the title.
       var add = body.querySelector(":scope > .lg-add");
       if (add) {
         add.className = "lg-add-btn";
         headTools.appendChild(add);
-        add.addEventListener("click", function () {
-          var items = body.querySelectorAll(".lg-row");
-          var last = items[items.length - 1];
-          if (!last) return;
-          last.scrollIntoView({ behavior: "smooth", block: "center" });
-          var first = last.querySelector("input:not([type=checkbox]), textarea, select");
-          if (first) first.focus({ preventScroll: true });
-        });
       }
       markDirty();
     }
     draw();
 
     save.addEventListener("click", function () {
-      var wasAuto = auto;
-      auto = false;
-      clearTimeout(autoT);
       var payload = diff(info.key, model);
-      if (!payload.edits.length && !payload.adds.length) { if (!wasAuto) toast("Tiada perubahan untuk disimpan."); return; }
+      if (!payload.edits.length && !payload.adds.length) { toast("Tiada perubahan untuk disimpan."); return; }
       status.hidden = true;
       save.disabled = true; save.textContent = "Menyimpan…";
       card.classList.add("is-saving");
@@ -1244,7 +1214,7 @@
           draw();
           schoolChanged();
           saved(schoolQ(), state.school);
-          toast(info.short + (wasAuto ? " disimpan automatik." : " disimpan."), "ok");
+          toast(info.short + " disimpan.", "ok");
         })
         .catch(function (e) {
           status.hidden = false;
@@ -1360,36 +1330,18 @@
     }
     showWhen(note.updated);
     card.appendChild(when);
-    var origShowWhen = showWhen;
-    showWhen = function (iso) { origShowWhen(iso); if (typeof autoNote !== "undefined" && autoNote) when.appendChild(autoNote); };
 
     function markDirty() {
       var d = ta.value.trim() !== orig.text.trim();
       state.dirty.semasa = d;
       badge.hidden = !d;
     }
-    // Saved automatically 2.5 s after the PIC stops typing (the button still works too).
-    var autoTimer = 0, auto = false;
-    var autoNote = el("span", "lg-autosave");
-    when.appendChild(autoNote);
-    ta.addEventListener("input", function () {
-      markDirty();
-      clearTimeout(autoTimer);
-      autoNote.textContent = state.dirty.semasa ? " · menunggu untuk simpan automatik…" : "";
-      if (state.dirty.semasa) autoTimer = setTimeout(function () {
-        if (!state.dirty.semasa || save.disabled || !ta.value.trim()) return;
-        auto = true;
-        save.click();
-      }, 2500);
-    });
+    ta.addEventListener("input", markDirty);
 
     var status = el("p", "borang-error-summary");
     status.hidden = true;
     var save = button("borang-submit lg-btn-sm", "Simpan progress", function () {
-      clearTimeout(autoTimer);
-      if (!state.dirty.semasa) { auto = false; toast("Tiada perubahan untuk disimpan."); return; }
-      var wasAuto = auto;
-      auto = false;
+      if (!state.dirty.semasa) { toast("Tiada perubahan untuk disimpan."); return; }
       status.hidden = true;
       // One save at a time (the server checks "old" against what it has): typed during a save → sent right after.
       if (sending) { again = true; return; }
@@ -1402,9 +1354,7 @@
       if (state.school.progress) state.school.progress.note = { text: sent.trim(), updated: new Date().toISOString(),
         jenis: (note.jenis || ""), status: (note.status || "") };
       schoolChanged();
-      if (!when.contains(autoNote)) when.appendChild(autoNote);
-      autoNote.textContent = wasAuto ? " · disimpan automatik ✓" : "";
-      if (!wasAuto) toast("Progress semasa disimpan.", "ok");
+      toast("Progress semasa disimpan.", "ok");
       bgSave({ action: "saveProgressNote", cawangan: state.cawangan, sekolah: state.sekolah, note: sent, old: before.text }, function (d) {
         orig = { text: d.note.text };
         if (state.school.progress) state.school.progress.note = d.note;
@@ -1414,7 +1364,6 @@
         orig = before;
         if (state.school.progress) state.school.progress.note = note;
         markDirty();
-        autoNote.textContent = "";
         status.hidden = false; status.textContent = "Belum disimpan. " + YoshErr(e);
         schoolChanged();
         again = false;
@@ -2248,30 +2197,33 @@
 
     // One cell in the sheet holds every alumni, one per line: "1. Adam Harith (SPM 2019)".
     // The form edits them as Nama + Tahun SPM pairs and writes the lines back.
-    alumni: function (body, model, changed, redraw) {
+    alumni: function (body, model, changed, redraw, saveNow) {
       var row = model.rows[0];
       if (!row) return body.appendChild(el("p", "lg-empty", "Bahagian ini tiada dalam tab sekolah."));
       if (row.lock[0]) return body.appendChild(el("p", "lg-empty", "Sel alumni bercantum dalam sheet — kemas kini terus di sheet."));
       if (!model.alumni || alumniText(model.alumni) !== String(row.w[0] || "")) model.alumni = parseAlumni(row.w[0]);
       var list = model.alumni;
       function sync() { row.w[0] = alumniText(list); changed(); }
-      list.forEach(function (a, n) {
-        var card = el("div", "lg-row");
-        card.appendChild(el("span", "lg-row-num", String(n + 1)));
-        var f = el("div", "lg-fields lg-alumni-fields");
-        f.appendChild(plainField("Nama", a.nama, {}, function (v) { a.nama = v; sync(); }));
-        f.appendChild(plainField("Tahun SPM", a.tahun, { inputmode: "numeric", maxlength: 4, placeholder: "cth. 2019" },
-          function (v) { a.tahun = v.replace(/\D/g, ""); sync(); }));
-        card.appendChild(f);
-        card.appendChild(button("link-btn lg-remove", "Buang", function () {
-          list.splice(list.indexOf(a), 1); sync(); redraw();
-        }));
-        body.appendChild(card);
-      });
-      if (!list.length) body.appendChild(el("p", "lg-empty", "Belum ada alumni direkodkan."));
-      body.appendChild(button("lg-add", "+ Tambah alumni", function () {
-        list.push({ nama: "", tahun: "" }); redraw();
-      }));
+      function open(a, isNew) {
+        var e = { nama: a.nama, tahun: a.tahun };
+        itemForm({
+          title: isNew ? "Alumni baru" : a.nama || "Alumni", isNew: isNew,
+          build: function (f, ch) {
+            f.appendChild(plainField("Nama", e.nama, {}, function (v) { e.nama = v; ch(); }));
+            f.appendChild(plainField("Tahun SPM", e.tahun, { inputmode: "numeric", maxlength: 4, placeholder: "cth. 2019" },
+              function (v) { e.tahun = v.replace(/\D/g, ""); ch(); }));
+          },
+          problem: function () { return e.nama.trim() ? "" : "Isi nama alumni dahulu."; },
+          keep: function () { a.nama = e.nama; a.tahun = e.tahun; if (isNew) list.push(a); sync(); },
+          remove: isNew ? null : function () { list.splice(list.indexOf(a), 1); sync(); },
+          redraw: redraw, save: saveNow
+        });
+      }
+      var items = el("div", "lg-items");
+      list.forEach(function (a) { items.appendChild(appRow(a.nama || "Tanpa nama", a.tahun ? "SPM " + a.tahun : "", function () { open(a, false); })); });
+      if (list.length) body.appendChild(items);
+      else body.appendChild(el("p", "lg-empty", "Belum ada alumni direkodkan."));
+      body.appendChild(button("lg-add", "+ Tambah alumni", function () { open({ nama: "", tahun: "" }, true); }));
     },
 
     analisa: function (body, model, changed) {
@@ -2333,45 +2285,98 @@
   // Rows with content are shown as editable cards; empty rows stay hidden until "Tambah" is used.
   // opts.removable: saved rows get "Buang" too; it empties the row in the sheet on Simpan (the empty row is
   // then reused by the next "Tambah").
+  // The pop-up form of one entry in a list. Like CRM: nothing is kept until Simpan is pressed.
+  // o: title, isNew, build(grid, changed), problem() → text or "", keep(), cancel(), remove (or null), redraw, save
+  function itemForm(o) {
+    var modal, touched = false, kept = false;
+    var inner = el("div", "ym-form"), grid = el("div", "lg-fields"), err = el("p", "borang-error-summary");
+    err.setAttribute("role", "alert");
+    err.hidden = true;
+    o.build(grid, function () { touched = true; err.hidden = true; });
+    inner.appendChild(grid);
+    inner.appendChild(err);
+    function finish(act) { kept = true; act(); modal.close(); o.save(); }
+    if (o.remove) inner.appendChild(button("link-btn lg-remove", "Buang", function () {
+      window.YoshModal.confirm({ title: "Buang " + o.title + "?", text: "Ia dibuang daripada senarai sekolah ini.",
+                                 ok: "Buang", cancel: "Batal", danger: true })
+        .then(function (yes) { if (yes) finish(o.remove); });
+    }));
+    modal = window.YoshModal.open({
+      title: o.title, subtitle: state.sekolah, body: inner, focusFirst: o.isNew,
+      actions: [{ label: "Simpan", primary: true, onClick: function () {
+        var p = o.problem();
+        if (p) { err.textContent = p; err.hidden = false; return; }
+        finish(o.keep);
+      } }],
+      canClose: function () {
+        if (!touched) return true;
+        window.YoshModal.confirm({ title: "Tutup tanpa simpan?", text: "Apa yang anda isi belum disimpan dan akan hilang.",
+                                   ok: "Buang perubahan", cancel: "Teruskan isi", danger: true })
+          .then(function (yes) { if (yes) modal.close(); });
+        return false;
+      },
+      onClose: function () {
+        if (!kept && o.cancel) o.cancel();
+        o.redraw();
+        paintSaveBar();
+      }
+    });
+  }
+
+  // A list of entries (one sheet row each): a line per entry, tapped to open its form
   function tableSection(fields, addLabel, emptyText, opts) {
     opts = opts || {};
-    return function (body, model, changed, redraw) {
+    return function (body, model, changed, redraw, saveNow) {
       var key = model.key;
       var rows = model.rows.filter(function (row) {
         return !row.removed && (row.r == null || row.shown || hasContent(row.v, key));
       });
-      rows.forEach(function (row, n) {
-        var card = el("div", "lg-row");
-        card.appendChild(el("span", "lg-row-num", String(n + 1)));
-        var f = el("div", "lg-fields");
-        fields.forEach(function (fd) {
-          if (fd.check) f.appendChild(checkField(fd.label, row, fd.i, changed, "is-solo"));
-          else f.appendChild(textField(fd.label, row, fd.i, { long: fd.long, wide: fd.wide, rows: 2, type: fd.type }, changed));
-        });
-        card.appendChild(f);
-        if (row.r == null) {
-          card.appendChild(button("link-btn lg-remove", "Buang", function () {
-            model.rows.splice(model.rows.indexOf(row), 1);
-            redraw();
-          }));
-        } else if (opts.removable && !row.lock.some(Boolean)) {
-          card.appendChild(button("link-btn lg-remove", "Buang", function () {
-            row.w = row.w.map(function (v) { return v === true || v === false ? false : ""; });
-            row.removed = true; row.shown = false;
+      function open(row, isNew) {
+        var was = row.w.slice();
+        itemForm({
+          title: isNew ? addLabel.replace(/^\+ Tambah (.)(.*)$/, function (m, a, b) { return a.toUpperCase() + b + " baru"; }) : String(row.w[0] || "").trim() || "Tanpa nama",
+          isNew: isNew,
+          build: function (f, ch) {
+            fields.forEach(function (fd) {
+              if (fd.check) f.appendChild(checkField(fd.label, row, fd.i, ch, "is-solo"));
+              else f.appendChild(textField(fd.label, row, fd.i, { long: fd.long, wide: fd.wide, rows: 3, type: fd.type }, ch));
+            });
+          },
+          problem: function () { return isNew && !hasContent(row.w, key) ? "Isi sekurang-kurangnya satu ruangan dahulu." : ""; },
+          keep: function () {
+            if (isNew && row.r == null) model.rows.push(row);
+            if (isNew) row.shown = true;
             changed();
-            redraw();
-          }));
-        }
-        body.appendChild(card);
+          },
+          cancel: function () { row.w = was; },
+          remove: !isNew && (row.r == null || (opts.removable && !row.lock.some(Boolean))) ? function () {
+            if (row.r == null) model.rows.splice(model.rows.indexOf(row), 1);
+            else {
+              row.w = row.w.map(function (v) { return v === true || v === false ? false : ""; });
+              row.removed = true; row.shown = false;
+            }
+            changed();
+          } : null,
+          redraw: redraw, save: saveNow
+        });
+      }
+      var items = el("div", "lg-items");
+      rows.forEach(function (row) {
+        var sub = fields.filter(function (fd) { return fd.i && !fd.long && !fd.check && filled(row.w[fd.i]); }).map(function (fd) {
+          var d = fd.type === "date" && String(row.w[fd.i]).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          return d ? +d[3] + "/" + +d[2] + "/" + d[1] : row.w[fd.i];
+        }).join(" · ");
+        var tick = fields.filter(function (fd) { return fd.check && row.w[fd.i] === true; })[0];
+        items.appendChild(appRow(String(row.w[0] || "").trim() || "Tanpa nama", sub, function () { open(row, false); }, { tag: tick ? tick.label + " ✓" : "" }));
       });
-      if (!rows.length) body.appendChild(el("p", "lg-empty", emptyText));
+      if (rows.length) body.appendChild(items);
+      else body.appendChild(el("p", "lg-empty", emptyText));
       body.appendChild(button("lg-add", addLabel, function () {
         // Reuse an empty row of the sheet first so the tab doesn't grow needlessly.
         var spare = model.rows.filter(function (row) {
           return row.r != null && !row.shown && !hasContent(row.v, key) && !row.lock.some(Boolean);
         })[0];
-        if (spare) spare.shown = true; else model.rows.push(blankRow(key));
-        redraw();
+        open(spare || blankRow(key), true);
       }));
     };
   }

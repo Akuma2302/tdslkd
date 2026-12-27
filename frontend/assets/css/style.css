@@ -788,9 +788,6 @@ input, select, textarea, button { font-family: inherit; }
 .lg-check.is-solo { grid-column: 1 / -1; margin-top: 0.6rem; padding-left: 0; }
 .lg-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.15rem 0.5rem; }
 
-.lg-row { position: relative; padding: 0.9rem 1rem 1rem 2.6rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); margin-bottom: 0.6rem; }
-.lg-row .lg-fields { margin-top: 0; }
-.lg-row-num { position: absolute; left: 0.9rem; top: 1rem; color: var(--accent); font-family: var(--display); font-weight: 800; }
 .lg-add {
   width: 100%; margin-top: 0.4rem; padding: 0.75rem; border: 1px dashed var(--line-2); border-radius: 12px;
   background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
@@ -821,8 +818,6 @@ input, select, textarea, button { font-family: inherit; }
 
 @media (max-width: 560px) {
   .lg-fields, .lg-checklist { grid-template-columns: 1fr; }
-  .lg-row { padding-left: 1rem; padding-top: 2.2rem; }
-  .lg-row-num { top: 0.8rem; left: 1rem; }
 }
 
 /* Progress steps (user form) */
@@ -1487,7 +1482,6 @@ body.has-savebar main { padding-bottom: 6rem; }
   .lg-savebar-btns { width: 100%; }
   .lg-savebar-btns button { flex: 1; }
 }
-.lg-autosave { color: var(--muted); }
 
 .lg-crm-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
 .lg-crm-search { flex: 1 1 14rem; min-width: 0; }
@@ -2173,7 +2167,6 @@ select.yc-hidden { display: none !important; }
 .yc-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Autosave: hint beside the Simpan button, and the part locked while its save is on the way */
-.lg-autosave-hint { margin-right: auto; color: var(--muted); font-size: 0.78rem; }
 .lg-section.is-saving { pointer-events: none; }
 .lg-section.is-saving .lg-section-body { opacity: 0.6; transition: opacity 0.15s; }
 
@@ -3108,9 +3101,9 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .sc-partnav-school { margin-left: 0.3em; }
 @media (max-width: 560px) { .sc-partnav-school { display: none; } }
 /* CRM is saved from the form of each person: only an error message is shown here */
-#sec-crm .lg-actions { margin: 0; }
-#sec-crm .lg-actions > .borang-submit, #sec-crm .lg-actions > .lg-autosave-hint { display: none; }
-#sec-crm .lg-actions > .borang-error-summary { margin: 1rem 0 0; }
+.sc-secs .lg-actions { margin: 0; }
+.sc-secs .lg-actions > .borang-submit, .lg-actions > .borang-submit[hidden] { display: none; }
+.sc-secs .lg-actions > .borang-error-summary { margin: 1rem 0 0; }
 .lg-crm-searchbox { position: relative; flex: 1 1 16rem; min-width: 0; }
 .lg-crm-searchbox .ab-icon { position: absolute; left: 0.9rem; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .lg-crm-searchbox .lg-crm-search { width: 100%; min-height: 48px; padding: 0 0.9rem 0 2.6rem; font-size: 16px; }
@@ -3198,3 +3191,8 @@ a.sc-tile { color: inherit; text-decoration: none; }
 .pn-more[open] { padding-bottom: 0.9rem; }
 .pn-more .lg-fields { margin-top: 0; }
 @media (max-width: 620px) { .ym-form .pn-form-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lg-items { display: grid; gap: 0.5rem; }
+.lg-items .app-row { border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
+.lg-items .app-row:hover { border-color: rgba(255, 195, 0, 0.45); }
+.lg-items .app-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.ab-tabbar .ab-tab-label { white-space: normal; text-align: center; line-height: 1.1; overflow: visible; }   /* "Planning Halaqah" takes two lines */
