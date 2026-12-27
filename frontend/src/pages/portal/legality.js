@@ -1772,24 +1772,6 @@
     }).join("\n");
   }
 
-  function selectField(label, row, i, options, onChange) {
-    var box = el("div", "lg-field borang-field");
-    var id = "f" + (++uid);
-    var lab = el("label", "lg-label", label);
-    lab.htmlFor = id;
-    var s = el("select");
-    s.id = id;
-    var all = options.slice();
-    if (row.w[i] && all.indexOf(row.w[i]) < 0) all.unshift(row.w[i]);
-    s.appendChild(new Option("—", ""));
-    all.forEach(function (o) { s.appendChild(new Option(o, o)); });
-    s.value = row.w[i] || "";
-    s.addEventListener("change", function () { row.w[i] = s.value; onChange(); });
-    box.appendChild(lab);
-    box.appendChild(s);
-    if (window.YoshChips) window.YoshChips(s);   // up to 6 choices: tap chips instead of a dropdown
-    return box;
-  }
 
   // Entiti: a real dropdown with the sheet's choices; "Lain-lain" opens a box to type one that is not listed
   var OTHER = "\u0000lain";
@@ -1999,9 +1981,10 @@
         var born = isoDate(row.w[C.lahir]).split("-");
         var dl = el("dl", "pj-pairs");
         [["Nombor telefon", row.w[C.tel]], ["Tarikh lahir", born.length === 3 ? +born[2] + "/" + +born[1] + "/" + born[0] : row.w[C.lahir]],
-         ["PIC CRM", row.w[C.pic]], ["Nota", row.w[C.nota]], [kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]]].concat(
-         filled(row.w[C.perm]) ? [["Pemanfaatan", row.w[C.perm]]] : []).forEach(function (p) {   // only where the sheet has an old one
-
+         ["PIC CRM", row.w[C.pic]], ["Nota", row.w[C.nota]]]
+          // no longer asked: shown only where the sheet has an old value
+          .concat([[kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]], ["Pemanfaatan", row.w[C.perm]]].filter(function (p) { return filled(p[1]); }))
+          .forEach(function (p) {
           var v = String(p[1] == null ? "" : p[1]).trim(), dd = el("dd", v ? null : "is-empty", v || "–");
           if (/^https?:\/\/\S+$/i.test(v)) {
             var link = el("a", null, "Buka pautan ↗");
@@ -2051,7 +2034,7 @@
           paintTabs();
           changed();
         }
-        // One icon per part of the form (Maklumat, KPI, 6 Sigma, Checklist): tapping it shows that part only.
+        // One icon per part of the form (Maklumat, 6 Sigma, Checklist): tapping it shows that part only.
         // Every part stays in the page, so Simpan CRM saves them all.
         var inner = el("div", "ym-form crm-form"), nav = el("nav", "crm-tabs"), tabs = [], pane;
         nav.setAttribute("aria-label", "Bahagian borang");
@@ -2110,11 +2093,7 @@
         basic.appendChild(withIc(textField("Nota (suka apa dan sebagainya)", row, C.nota, {}, ch), "panduan"));
         pane.appendChild(basic);
 
-        // Phase, Plan Tarikh Kelas Tambahan and Collect Video Feedback are no longer asked (their sheet columns are left as they are).
-        pane = part("KPI CRM", "kategori", function () { return filledOf([C.kat]); });
-        var k = el("div", "lg-fields");
-        k.appendChild(withIc(selectField(kpi.headers[0] || "Kategori Cikgu", row, C.kat, kpi.kategori, ch), "kategori"));
-        pane.appendChild(k);
+        // Kategori Cikgu, Phase, Plan Tarikh Kelas Tambahan and Collect Video Feedback are no longer asked (their sheet columns are left as they are).
 
         if (kpi.sigma) {
           pane = part("6 Sigma", "mutarobbi", function () { return filled(row.w[C.sigma]) ? "Diisi" : "Kosong"; });

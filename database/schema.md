@@ -45,7 +45,7 @@ Satu tab mengandungi beberapa bahagian, disusun menegak. Setiap bahagian bermula
 | E | Nombor telefon | teks |
 | F | Permanfaatan — tidak ditanya lagi sejak 2026-12-28 (nilai lama dibiarkan) | teks |
 | G | PIC CRM | teks |
-| H | Kategori cikgu (KPI) | senarai |
+| H | Kategori cikgu (KPI) — tidak ditanya lagi sejak 2026-12-28 (nilai lama dibiarkan) | senarai |
 | I | Phase — tidak ditanya lagi sejak 006 (nilai lama dibiarkan) | senarai |
 | J | Level CRM — **dikira dari checklist** (L1–L5, atau BLACKLIST ditanda sendiri), lihat 006 | senarai |
 | K | Plan tarikh kelas tambahan — tidak ditanya lagi sejak 006 | tarikh |
