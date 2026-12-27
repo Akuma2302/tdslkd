@@ -19,7 +19,7 @@
   ];
   var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
   var CAW_NAME = { TENGAH: "Tengah", UTARA: "Utara", PT: "Pantai Timur", INDONESIA: "Indonesia", BORNEO: "Borneo", MEA: "MEA (EG/JO)" };
-  var state = { cawangan: null, sekolah: "", rows: null, schools: null }, opened = {}, toastTimer;
+  var state = { cawangan: null, sekolah: "", rows: null, schools: null, murabbi: null }, opened = {}, toastTimer;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -72,7 +72,7 @@
 
   function route() {
     var r = parse();
-    if (r.cawangan !== state.cawangan) { state.rows = null; state.schools = null; }
+    if (r.cawangan !== state.cawangan) { state.rows = null; state.schools = null; state.murabbi = null; }
     state.cawangan = r.cawangan; state.sekolah = r.sekolah;
     window.scrollTo(0, 0);
     if (!r.cawangan) return showStart();
@@ -102,6 +102,10 @@
     Api.fresh({ action: "schoolList", cawangan: caw }, function (d) {
       if (state.cawangan === caw) { state.schools = { names: d.schools || [], penuh: d.penuh || {} }; ready(); }
     }).catch(bad);
+    // names for the PIC list; without them (or before they arrive) PIC can still be typed
+    Api.fresh({ action: "murabbiList", cawangan: caw }, function (d) {
+      if (state.cawangan === caw) { state.murabbi = d.murabbi || []; if (picFill) picFill(); }
+    }).catch(function () {});
   }
 
   // ---------- Step 1: my schools, or a cawangan ----------
@@ -248,6 +252,48 @@
 
   // ---------- Form ----------
 
+  // PIC: the members who are Murabbi Sekolah — this school's first, then the rest of the cawangan — or a typed name.
+  // A saved name that is not in the list stays as it is, under "Lain".
+  var picFill = null;   // redraws the open form's list when the names arrive late
+  function picField(w, school, onChange) {
+    var box = el("div", "lg-field"), lab = el("label", "lg-label", "PIC"), sel = el("select", "pf-select"), txt = el("input", "borang-input pn-pic-other");
+    sel.id = "pn-pic"; lab.htmlFor = sel.id;
+    txt.type = "text"; txt.placeholder = "Taip nama PIC"; txt.setAttribute("aria-label", "Nama PIC lain");
+    var typing = false;
+    function short(m) { return m.singkatan || m.nama; }
+    function fill() {
+      var list = state.murabbi || [], mine = list.filter(function (m) { return m.sekolah.indexOf(school) > -1; });
+      var norm = function (s) { return String(s || "").trim().toLowerCase(); };
+      var hit = list.filter(function (m) { return norm(w.pic) && (norm(m.singkatan) === norm(w.pic) || norm(m.nama) === norm(w.pic)); })[0];
+      sel.textContent = "";
+      sel.appendChild(new Option("Pilih murabbi", ""));
+      [["Murabbi " + school, mine], ["Lain-lain dalam " + cawName(state.cawangan), list.filter(function (m) { return mine.indexOf(m) < 0; })]].forEach(function (g) {
+        if (!g[1].length) return;
+        var og = document.createElement("optgroup");
+        og.label = g[0];
+        g[1].forEach(function (m) { var o = new Option(short(m), short(m)); o.title = m.nama; og.appendChild(o); });
+        sel.appendChild(og);
+      });
+      sel.appendChild(new Option("Lain (taip nama)…", "__other"));
+      var other = typing || (!!w.pic && !hit);
+      sel.value = other ? "__other" : hit ? short(hit) : "";
+      txt.hidden = !other;
+      if (other && document.activeElement !== txt) txt.value = w.pic;
+    }
+    sel.addEventListener("change", function () {
+      typing = sel.value === "__other";
+      w.pic = typing ? "" : sel.value;
+      txt.hidden = !typing;
+      if (typing) { txt.value = ""; txt.focus(); }
+      onChange();
+    });
+    txt.addEventListener("input", function () { typing = true; w.pic = txt.value; onChange(); });
+    fill();
+    picFill = function () { if (box.isConnected) fill(); };
+    [lab, sel, txt].forEach(function (n) { box.appendChild(n); });
+    return box;
+  }
+
   function openForm(r) {
     var caw = state.cawangan, school = state.sekolah, last = rowsOf(school).sort(byDate).pop();
     var w = { week: r ? r.week : last ? last.week + 1 : 1, tarikh: r ? r.tarikh : "", done: r ? r.done : false };
@@ -272,7 +318,10 @@
     var wk = field("week", "Week", "number");
     wk.min = 1; wk.max = 99; wk.inputMode = "numeric";
     var dt = field("tarikh", "Tarikh", "date");
-    FIELDS.forEach(function (f) { field(f.key, f.label, f.list ? "textarea" : "text", !!f.list, f.hint); });
+    FIELDS.forEach(function (f) {
+      if (f.key === "pic") { grid.appendChild(picField(w, school, function () { err.hidden = true; })); return; }
+      field(f.key, f.label, f.list ? "textarea" : "text", !!f.list, f.hint);
+    });
     form.appendChild(grid);
     var tick = el("label", "pn-tick"), box = el("input");
     box.type = "checkbox"; box.checked = w.done;
