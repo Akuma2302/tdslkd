@@ -54,7 +54,36 @@
   var MAX_SEKOLAH = 5;
   function cawName(c) { return CAW_NAME[c] || c || ""; }
   function join(parts) { return parts.filter(Boolean).join(" · "); }
-  function blankSchool() { return { cawangan: "", penuh: "", singkatan: "", tugas: "", peranan: "" }; }
+  function blankSchool() { return { cawangan: "", penuh: "", singkatan: "", tugas: [], peranan: "" }; }
+  // The profile keeps one row per school AND tugas. In the pop-up and the list a school is one card that can hold both
+  // (tugas is an array there): grouped joins the rows, flat splits them again to be saved.
+  function grouped(rows) {
+    var out = [], at = {};
+    rows.forEach(function (s) {
+      var k = s.singkatan ? s.cawangan + "|" + s.singkatan : "", g = k && at[k];
+      if (!g) {
+        g = { cawangan: s.cawangan, penuh: s.penuh, singkatan: s.singkatan, tugas: [], peranan: "" };
+        out.push(g);
+        if (k) at[k] = g;
+      }
+      if (s.tugas && g.tugas.indexOf(s.tugas) < 0) g.tugas.push(s.tugas);
+      if (s.peranan) g.peranan = s.peranan;
+    });
+    out.forEach(function (g) { g.tugas.sort(function (a, b) { return TUGAS.indexOf(a) - TUGAS.indexOf(b); }); });
+    return out;
+  }
+  function flat(cards) {
+    var out = [], seen = {};
+    cards.forEach(function (g) {
+      (g.tugas.length ? g.tugas : [""]).forEach(function (t) {
+        var k = [g.cawangan, g.singkatan, t].join("|");
+        if (g.singkatan && seen[k]) return;   // the same school picked on two cards
+        seen[k] = true;
+        out.push({ cawangan: g.cawangan, penuh: g.penuh, singkatan: g.singkatan, tugas: t, peranan: t === "Murabbi Sekolah" ? g.peranan : "" });
+      });
+    });
+    return out;
+  }
   function normalise(d) {
     d = d || {};
     var a = d.alumni || {};
@@ -104,8 +133,8 @@
         sub: a.penuh || a.singkatan ? join([a.singkatan || a.penuh, cawName(a.cawangan)]) : empty }));
       var r = row({ icon: "sekolah", title: "Sekolah yang diamanahkan", onClick: function () { openEditor("sekolah"); },
         sub: d.sekolah.length ? null : empty });
-      addLines(r, d.sekolah.map(function (s) {
-        return join([s.singkatan || s.penuh, s.tugas, s.peranan, cawName(s.cawangan)]);
+      addLines(r, grouped(d.sekolah).map(function (s) {
+        return join([s.singkatan || s.penuh, s.tugas.join(" + "), s.peranan, cawName(s.cawangan)]);
       }));
       list.appendChild(r);
     }
@@ -133,23 +162,29 @@
       s.addEventListener("change", function () { obj.cawangan = s.value; });
       return s;
     }
+    // One choice, or several when obj[key] is an array
     function chips(obj, key, options, label, onPick) {
+      var many = Array.isArray(obj[key]);
+      function has(o) { return many ? obj[key].indexOf(o) > -1 : obj[key] === o; }
       var box = el("div", "lg-field is-wide");
       box.appendChild(el("span", "lg-label", label));
       var g = el("div", "yc-chips pf-chips");
-      g.setAttribute("role", "radiogroup");
+      g.setAttribute("role", many ? "group" : "radiogroup");
       g.setAttribute("aria-label", label);
       function paint() {
         Array.prototype.forEach.call(g.children, function (b) {
-          var on = b.dataset.value === obj[key];
+          var on = has(b.dataset.value);
           b.classList.toggle("is-on", on);
           b.setAttribute("aria-checked", on ? "true" : "false");
         });
       }
       options.forEach(function (o) {
         var b = el("button", "yc-chip", o);
-        b.type = "button"; b.setAttribute("role", "radio"); b.dataset.value = o;
-        b.addEventListener("click", function () { obj[key] = obj[key] === o ? "" : o; paint(); if (onPick) onPick(); });
+        b.type = "button"; b.setAttribute("role", many ? "checkbox" : "radio"); b.dataset.value = o;
+        b.addEventListener("click", function () {
+          if (many) obj[key] = options.filter(function (x) { return x === o ? !has(o) : has(x); });
+          else obj[key] = has(o) ? "" : o;
+          paint(); if (onPick) onPick(); });
         g.appendChild(b);
       });
       paint();
@@ -177,6 +212,7 @@
     function openEditor(part) {
       if (!data || !window.YoshModal) return;
       var draft = JSON.parse(JSON.stringify(data));
+      draft.sekolah = grouped(draft.sekolah);
       var form = el("div", "ym-form pf-edit");
 
       if (part === "nama") {
@@ -269,13 +305,13 @@
           // PR Officer = PIC Legality of that school (filled in automatically when saved)
           var prNote = el("p", "pf-hint pf-school-full pf-pr-note");
           var showPer = function () {
-            per.hidden = s.tugas !== "Murabbi Sekolah";
+            per.hidden = s.tugas.indexOf("Murabbi Sekolah") < 0;
             if (per.hidden) s.peranan = "";
-            prNote.textContent = s.tugas !== "PR Officer" ? "" : draft.telegram
+            prNote.textContent = s.tugas.indexOf("PR Officer") < 0 ? "" : draft.telegram
               ? "Anda akan disenaraikan sebagai PR Officer sekolah ini."
               : "Anda akan disenaraikan sebagai PR Officer sekolah ini. Isi Username Telegram di bahagian Nama supaya bot boleh tag anda.";
           };
-          g.appendChild(chips(s, "tugas", TUGAS, "Tugas", function () {
+          g.appendChild(chips(s, "tugas", TUGAS, "Tugas (boleh pilih dua-dua)", function () {
             showPer();
             Array.prototype.forEach.call(per.querySelectorAll(".yc-chip"), function (b) {
               var on = b.dataset.value === s.peranan;
@@ -294,7 +330,7 @@
       }
       if (part === "sekolah") {
         drawSchools();
-        form.appendChild(el("p", "pf-hint pf-school-full", "PR Officer dan Murabbi Sekolah ialah dua amanah berbeza. Kalau pegang kedua-duanya di sekolah yang sama, tambah sekolah itu dua kali, sekali untuk setiap tugas."));
+        form.appendChild(el("p", "pf-hint pf-school-full", "PR Officer dan Murabbi Sekolah ialah dua amanah berbeza. Kalau pegang kedua-duanya di sekolah yang sama, pilih dua-dua di bahagian Tugas."));
       }
 
       var msg = el("p", "pf-msg");
@@ -304,7 +340,13 @@
         actions: [{ label: "Simpan", primary: true, onClick: function (m, btn) {
           btn.disabled = true; btn.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
           var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan, telegram: draft.telegram,
-                       alumni: draft.alumni, sekolah: draft.sekolah };
+                       alumni: draft.alumni, sekolah: flat(draft.sekolah) };
+          if (body.sekolah.length > MAX_SEKOLAH) {
+            msg.textContent = "Maksimum " + MAX_SEKOLAH + " amanah. Sekolah dengan dua tugas dikira dua; anda ada " + body.sekolah.length + ".";
+            msg.className = "pf-msg is-bad";
+            btn.disabled = false; btn.textContent = "Simpan";
+            return;
+          }
           Api.post(body)
             .then(function (d) { Api.memoPut(PROFILE_Q, d); data = normalise(d); paintList(); m.close(); })
             .catch(function (e) {

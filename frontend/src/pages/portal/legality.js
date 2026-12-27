@@ -1415,7 +1415,7 @@
     var how = el("div", "lg-pr-how");
     how.appendChild(el("p", "lg-pr-how-title", "Nama anda tiada? Kemas kini amanah di Profil"));
     how.appendChild(el("p", "lg-pr-how-text", "Buka Profil → Sekolah yang diamanahkan → tambah " + state.sekolah + " (" + state.cawangan +
-      "), kemudian pilih Tugas: PR Officer atau Murabbi Sekolah. Kalau pegang kedua-duanya, tambah sekolah ini dua kali, sekali untuk setiap tugas. PR Officer perlu isi Username Telegram juga."));
+      "), kemudian pilih Tugas: PR Officer atau Murabbi Sekolah. Kalau pegang kedua-duanya, pilih dua-dua. PR Officer perlu isi Username Telegram juga."));
     var go = el("a", "lg-add-btn lg-pr-go", "Buka Profil");
     go.href = "/profil";
     how.appendChild(go);

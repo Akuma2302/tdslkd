@@ -185,6 +185,18 @@
   }
   var showAllTasks = false, mtOpen = false;
   var HARI_PENDEK = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"];
+  // A school where the member is both PR Officer and Murabbi comes as two rows: here it is one, with both roles
+  // (the PR row is kept, it has the to-dos), so it is not shown or counted twice.
+  function schoolsOnce(list) {
+    var out = [], at = {};
+    list.forEach(function (s) {
+      var k = s.cawangan + "|" + s.sekolah, i = at[k];
+      if (i === undefined) { at[k] = out.length; out.push({ s: s, roles: [s] }); return; }
+      out[i].roles.push(s);
+      if (s.tugas === "PR Officer") out[i].s = s;
+    });
+    return out;
+  }
   // Dashboard on Utama: Tugas · Hari progress · CRM · Mutarobbi, then this week's cikgu birthdays
   function drawDash() {
     if (!me().email || !mine || !mine.schools.length) return;
@@ -197,8 +209,9 @@
       var x = a.progressDays < 0 ? 1e9 : a.progressDays, y = b.progressDays < 0 ? 1e9 : b.progressDays;
       return y - x;
     })[0];
-    var crmP = sch.reduce(function (t, s) { return t + ((s.crm && s.crm.people) || 0); }, 0);
-    var crmA = sch.reduce(function (t, s) { return t + ((s.crm && s.crm.aktif) || 0); }, 0);
+    var once = schoolsOnce(sch).map(function (x) { return x.s; });
+    var crmP = once.reduce(function (t, s) { return t + ((s.crm && s.crm.people) || 0); }, 0);
+    var crmA = once.reduce(function (t, s) { return t + ((s.crm && s.crm.aktif) || 0); }, 0);
     var mt = mine.mutarobbi;
     var firstM = sch.filter(function (s) { return s.tugas === "Murabbi Sekolah"; })[0];
     var cards = [
@@ -238,7 +251,7 @@
 
     // 🎂 cikgu in my schools' CRM with a birthday this week
     var bd = [];
-    sch.forEach(function (s) { (s.birthdays || []).forEach(function (b) { bd.push({ s: s, b: b }); }); });
+    once.forEach(function (s) { (s.birthdays || []).forEach(function (b) { bd.push({ s: s, b: b }); }); });
     if (bd.length) {
       bd.sort(function (x, y) { return x.b.day - y.b.day; });
       var today = (new Date().getDay() + 6) % 7;
@@ -321,7 +334,8 @@
     sec.id = "hm-schools";
     sec.appendChild(sectionHead("Sekolah saya", "Semua →", "/legality/database"));
     var row = el("div", "hm-school-row");
-    mine.schools.forEach(function (s) {
+    schoolsOnce(mine.schools).forEach(function (one) {
+      var s = one.s;
       var a = link("hm-scard", schoolHref(s));
       var top = el("span", "hm-scard-top");
       top.appendChild(el("span", "hm-school-mark", String(s.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
@@ -331,7 +345,9 @@
       a.appendChild(el("span", "hm-school-name", s.sekolah));
       a.appendChild(el("span", "hm-school-sub", s.penuh || CAW_NAME[s.cawangan] || s.cawangan));
       var tags = el("span", "hm-school-tags");
-      tags.appendChild(el("span", "hm-chip is-role", s.tugas === "Murabbi Sekolah" ? "Murabbi" + (s.peranan ? " · " + s.peranan : "") : s.tugas || "—"));
+      one.roles.forEach(function (x) {
+        tags.appendChild(el("span", "hm-chip is-role", x.tugas === "Murabbi Sekolah" ? "Murabbi" + (x.peranan ? " · " + x.peranan : "") : x.tugas || "—"));
+      });
       if (s.fasa != null) tags.appendChild(el("span", "hm-chip", "Fasa " + s.fasa + "/" + s.fasaMax));
       if (s.status) tags.appendChild(el("span", "hm-chip" + (/^Legal/.test(s.status) ? " is-ok" : " is-no"), s.status));
       a.appendChild(tags);
