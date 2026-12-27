@@ -43,7 +43,7 @@ Satu tab mengandungi beberapa bahagian, disusun menegak. Setiap bahagian bermula
 | C | Ada / Tiada (CRM aktif) | tick |
 | D | Nama | teks |
 | E | Nombor telefon | teks |
-| F | Permanfaatan | teks |
+| F | Permanfaatan — tidak ditanya lagi sejak 2026-12-28 (nilai lama dibiarkan) | teks |
 | G | PIC CRM | teks |
 | H | Kategori cikgu (KPI) | senarai |
 | I | Phase — tidak ditanya lagi sejak 006 (nilai lama dibiarkan) | senarai |

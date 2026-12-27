@@ -1999,8 +1999,9 @@
         var born = isoDate(row.w[C.lahir]).split("-");
         var dl = el("dl", "pj-pairs");
         [["Nombor telefon", row.w[C.tel]], ["Tarikh lahir", born.length === 3 ? +born[2] + "/" + +born[1] + "/" + born[0] : row.w[C.lahir]],
-         ["PIC CRM", row.w[C.pic]], ["Pemanfaatan", row.w[C.perm]], [kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]],
-         [kpi.headers[4] || "Nota", row.w[C.nota]]].forEach(function (p) {
+         ["PIC CRM", row.w[C.pic]], ["Nota", row.w[C.nota]], [kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]]].concat(
+         filled(row.w[C.perm]) ? [["Pemanfaatan", row.w[C.perm]]] : []).forEach(function (p) {   // only where the sheet has an old one
+
           var v = String(p[1] == null ? "" : p[1]).trim(), dd = el("dd", v ? null : "is-empty", v || "–");
           if (/^https?:\/\/\S+$/i.test(v)) {
             var link = el("a", null, "Buka pautan ↗");
@@ -2088,7 +2089,7 @@
           return box;
         }
 
-        var basicCols = [C.entiti, C.nama, C.tel, C.pic, C.perm];
+        var basicCols = [C.entiti, C.nama, C.tel, C.pic, C.nota];
         pane = part("Maklumat", "profil", function () { return filledOf(basicCols); });
         var basic = el("div", "lg-fields");
         basic.appendChild(withIc(entitiField(row, kpi.entiti || [], ch), "cikgu"));
@@ -2105,14 +2106,14 @@
           basic.appendChild(withIc(textField("Tarikh lahir", row, C.lahir, { type: "date", forceDate: true }, ch), "minggu"));
         }
         basic.appendChild(withIc(textField("PIC CRM", row, C.pic, {}, ch), "pr"));
-        basic.appendChild(withIc(textField("Pemanfaatan", row, C.perm, {}, ch), "rancangan"));
+        // Nota (L) took the place of Pemanfaatan (F), which is no longer asked; old values stay in the sheet
+        basic.appendChild(withIc(textField("Nota (suka apa dan sebagainya)", row, C.nota, {}, ch), "panduan"));
         pane.appendChild(basic);
 
         // Phase, Plan Tarikh Kelas Tambahan and Collect Video Feedback are no longer asked (their sheet columns are left as they are).
-        pane = part("KPI CRM", "kategori", function () { return filledOf([C.kat, C.nota]); });
+        pane = part("KPI CRM", "kategori", function () { return filledOf([C.kat]); });
         var k = el("div", "lg-fields");
         k.appendChild(withIc(selectField(kpi.headers[0] || "Kategori Cikgu", row, C.kat, kpi.kategori, ch), "kategori"));
-        k.appendChild(withIc(textField(kpi.headers[4] || "Nota", row, C.nota, {}, ch), "panduan"));
         pane.appendChild(k);
 
         if (kpi.sigma) {
