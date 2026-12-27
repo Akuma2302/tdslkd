@@ -165,7 +165,7 @@ setiap week. Tab dibuat sendiri pada simpanan pertama, jadi tiada fungsi yang pe
 | C | Sekolah (nama tab sekolah) |
 | D | Week (nombor) |
 | E | Tarikh |
-| F–K | PIC · Tema · Pengisi · Tanam pancang · Game · CTA |
+| F–K | PIC · Tema · Pengisi · Tanam pancang (`1. …` sebaris satu) · Game · CTA (`- …` belum, `✓ …` siap) |
 | L | Update (tick) |
 | M | Dikemas kini oleh |
 | N | Dikemas kini |
