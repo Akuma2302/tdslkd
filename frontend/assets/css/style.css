@@ -3201,3 +3201,37 @@ a.sc-tile { color: inherit; text-decoration: none; }
 .sc-tiles-group { margin: 1.1rem 0 0; color: var(--accent); font-size: 0.92rem; font-weight: 700; }
 .sc-tiles-when { margin: 0.1rem 0 0.5rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 .sc-tiles-title + .sc-tiles-group { margin-top: 0; }
+/* School dashboard: who holds the school, four numbers, to-do list, Planning Halaqah and CRM cards */
+.sc-who { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.7rem; }
+.sc-who-line { display: flex; gap: 0.6rem; margin: 0; font-size: 0.88rem; line-height: 1.45; }
+.sc-who-label { flex: none; width: 5.2rem; color: var(--muted); }
+.sc-who-names { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sc-who-names a { color: var(--accent); }
+.sc-who-none { padding: 0; border: 0; background: none; color: #ffa66b; font: inherit; text-decoration: underline; cursor: pointer; }
+.sc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin: 0 0 0.9rem; }
+.sc-stats[hidden], .sc-cards[hidden] { display: none; }
+.sc-stat { display: flex; flex-direction: column; min-width: 0; padding: 0.7rem 0.65rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sc-stat:hover, .sc-card:hover { border-color: var(--line-2); }
+.sc-stat-label { color: var(--muted); font-size: 0.75rem; }
+.sc-stat-n { font-family: var(--display); font-weight: 900; font-size: clamp(1.15rem, 5.4vw, 1.6rem); line-height: 1.25; white-space: nowrap; }
+.sc-stat-sub { color: var(--muted); font-size: 0.72rem; line-height: 1.25; }
+.sc-stat.is-accent .sc-stat-n { color: var(--accent); }
+.sc-stat.is-ok .sc-stat-n { color: #5be08f; }
+.sc-stat.is-bad { border-color: rgba(255, 107, 107, 0.55); }
+.sc-stat.is-bad .sc-stat-n, .sc-stat.is-bad .sc-stat-sub { color: #ff8c8c; }
+.sc-todo-head { padding: 0.8rem 0.95rem 0.6rem; }
+.sc-todo .sc-todo-list { display: flex; gap: 0.4rem; }
+.sc-todo-more { display: block; width: 100%; min-height: 44px; margin-top: -0.3rem; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.sc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0.7rem; margin: 0 0 1.2rem; }
+.sc-card { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.sc-card-title { margin-bottom: 0.25rem; font-weight: 700; font-size: 0.95rem; }
+.sc-card-sub { color: var(--muted); font-size: 0.83rem; }
+.sc-card-main { font-weight: 700; font-size: 1.15rem; }
+.sc-card-go { margin-top: auto; padding-top: 0.5rem; color: var(--accent); font-size: 0.85rem; font-weight: 700; }
+.sc-lv-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; }
+.sc-lv-name { flex: none; width: 4rem; color: var(--muted); }
+.sc-lv-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.sc-lv-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.sc-lv-n { flex: none; width: 1.4rem; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-lv-row.is-zero .sc-lv-n { color: var(--muted); font-weight: 400; }
+.sc-stat:focus-visible, .sc-card:focus-visible, .sc-todo-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

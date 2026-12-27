@@ -313,7 +313,7 @@
     state.person = parts[2] === "crm" && parts[3] ? parts[3] : null;   // #/CAW/SEKOLAH/crm/<row>: profile of one cikgu
     if (sameSchoolShown()) { state.part = parts[2] || null; return showView(); }
     state.cawangan = parts[0] || null;
-    if ((parts[1] || null) !== state.sekolah) state.todoOpen = false;   // a new school starts with Perlu tindakan closed
+    if ((parts[1] || null) !== state.sekolah) state.todoOpen = false;   // a new school shows the first three of Perlu tindakan
     state.sekolah = parts[1] || null;
     state.part = parts[2] || null;
     renderCrumbs();
@@ -616,12 +616,15 @@
       var head = el("header", "sc-head");
       head.id = "sc-head";
       root.appendChild(head);
-      var prog = button("sc-progress", null, function () { goTo("progress"); });
-      prog.id = "sc-progress";
-      root.appendChild(prog);
+      var stats = el("div", "sc-stats");
+      stats.id = "sc-stats";
+      root.appendChild(stats);
       var summary = el("section", "sc-todo");
       summary.id = "sec-ringkasan";
       root.appendChild(summary);
+      var cards = el("div", "sc-cards");
+      cards.id = "sc-cards";
+      root.appendChild(cards);
       var tiles = el("section", "sc-tiles");
       tiles.id = "sc-tiles";
       root.appendChild(tiles);
@@ -655,6 +658,7 @@
       schoolChanged();
       showView();
       loadMurabbi();
+      loadHalaqah();
     });
   }
 
@@ -752,7 +756,7 @@
     var person = part === "crm" ? state.person : null, back = !person && !document.getElementById("sc-person").hidden && part === "crm";
     if (person && shownPart === "crm") listY = window.scrollY;   // so "back" returns to the same place in the list
     shownPart = part;
-    ["sc-head", "sc-progress", "sec-ringkasan", "sc-tiles", "sc-schoolnav"].forEach(function (id) {
+    ["sc-head", "sc-stats", "sec-ringkasan", "sc-cards", "sc-tiles", "sc-schoolnav"].forEach(function (id) {
       var n = document.getElementById(id); if (n) n.hidden = !!part;
     });
     var secs = root.querySelector(".sc-secs");
@@ -926,6 +930,7 @@
     Api.fresh({ action: "murabbiList", cawangan: caw }, function (d) {
       state.murabbi = { cawangan: caw, list: d.murabbi || [] };
       if (state.cawangan !== caw || !document.getElementById("sc-tiles")) return;
+      renderSummary();
       paintTiles();
       if (paintMurabbi) paintMurabbi();
     }).catch(function () { if (paintMurabbi) paintMurabbi(true); });
@@ -993,7 +998,86 @@
     location.hash = schoolHash(key);
   }
 
-  // Compact header (name, cawangan, Fasa · Jenis/Status · PIC) and the "perlu dibuat" strip of Minggu ini.
+  // Planning Halaqah of the open cawangan (the /planning page's data), for the card with the coming week
+  function loadHalaqah() {
+    var caw = state.cawangan, sek = state.sekolah;
+    function paint(rows) {
+      state.halaqah = { cawangan: caw, rows: rows };
+      if (state.cawangan === caw && state.sekolah === sek) paintCards();
+    }
+    Api.fresh({ action: "planning", cawangan: caw }, function (d) { paint(d.rows || []); })
+      .catch(function () { if (!state.halaqah || state.halaqah.cawangan !== caw) paint(null); });
+  }
+  function halaqahCard() {
+    var a = el("a", "sc-card sc-hq");
+    a.href = "/planning" + schoolHash();
+    a.appendChild(el("span", "sc-card-title", "Planning Halaqah"));
+    var h = state.halaqah && state.halaqah.cawangan === state.cawangan ? state.halaqah : null;
+    if (!h || !h.rows) {
+      a.appendChild(el("span", "sc-card-sub", h ? "Tidak dapat dimuatkan." : "Memuatkan…"));
+      a.appendChild(el("span", "sc-card-go", "Buka planning ›"));
+      return a;
+    }
+    var now = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
+    var today = now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate());
+    var rows = h.rows.filter(function (r) { return r.sekolah === state.sekolah; })
+      .sort(function (x, y) { return x.tarikh.localeCompare(y.tarikh) || x.week - y.week; });
+    // the coming week, else the latest: the same one the Planning page opens on
+    var next = rows.filter(function (r) { return r.tarikh >= today; })[0], r = next || rows[rows.length - 1];
+    if (!r) {
+      a.appendChild(el("span", "sc-card-main", "Belum ada planning"));
+      a.appendChild(el("span", "sc-card-go", "Tambah week pertama ›"));
+      return a;
+    }
+    var m = r.tarikh.match(/^(\d{4})-(\d{2})-(\d{2})$/), day = m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    var left = day ? Math.round((day - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000) : 0;
+    a.appendChild(el("span", "sc-card-sub", "Week " + r.week + " · " + (!next ? "sudah lepas" : left === 0 ? "hari ini" : left === 1 ? "esok" : "lagi " + left + " hari")));
+    a.appendChild(el("span", "sc-card-main", !day ? "Tiada tarikh" : ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"][day.getDay()] + ", " + day.getDate() + " " +
+      ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"][day.getMonth()]));
+    var cta = String(r.cta || "").split(/\n/).filter(function (l) { return l.trim(); });
+    a.appendChild(el("span", "sc-card-sub", [r.pic ? "PIC " + r.pic : "PIC belum diisi",
+      cta.length ? "CTA " + cta.filter(function (l) { return /^\s*✓/.test(l); }).length + "/" + cta.length + " siap" : ""].filter(Boolean).join(" · ")));
+    a.appendChild(el("span", "sc-card-go", next ? "Buka week " + r.week + " ›" : "Tambah week seterusnya ›"));
+    return a;
+  }
+  // How many cikgu stand at each CRM level (blacklisted ones are counted apart)
+  function crmCard() {
+    var c = button("sc-card sc-lv", null, function () { goTo("crm"); });
+    c.appendChild(el("span", "sc-card-title", "Tahap CRM cikgu"));
+    var at = {}, black = 0, total = 0;
+    rowsOf("crm").forEach(function (r) {
+      if (!filled(r.v[C.nama])) return;
+      if (/blacklist/i.test(r.v[C.level] || "")) { black++; return; }
+      var n = crmLevelOf(ticksOf({ w: r.v, v: r.v }));
+      at[n] = (at[n] || 0) + 1; total++;
+    });
+    if (!total && !black) {
+      c.appendChild(el("span", "sc-card-main", "Belum ada cikgu"));
+      c.appendChild(el("span", "sc-card-go", "Tambah cikgu ›"));
+      return c;
+    }
+    [{ n: 0 }].concat(crmLevels()).forEach(function (L) {
+      var k = at[L.n] || 0, row = el("span", "sc-lv-row" + (k ? "" : " is-zero"));
+      row.appendChild(el("span", "sc-lv-name", L.n ? "L" + L.n : "Belum L1"));
+      var bar = el("span", "sc-lv-bar"), fill = el("i");
+      fill.style.width = (total ? k / total * 100 : 0) + "%";
+      bar.appendChild(fill);
+      row.appendChild(bar);
+      row.appendChild(el("span", "sc-lv-n", String(k)));
+      c.appendChild(row);
+    });
+    if (black) c.appendChild(el("span", "sc-card-sub", black + " blacklist tidak dikira"));
+    return c;
+  }
+  function paintCards() {
+    var box = document.getElementById("sc-cards");
+    if (!box || !state.school) return;
+    box.textContent = "";
+    box.appendChild(halaqahCard());
+    if (document.getElementById("sec-crm")) box.appendChild(crmCard());
+  }
+
+  // The school's dashboard: header (name, status, who holds it), four numbers, what to do now, and the two cards.
   function renderSummary() {
     var d = state.school;
     var head = document.getElementById("sc-head");
@@ -1002,8 +1086,6 @@
     if (head) {
       head.textContent = "";
       head.className = "sc-head pj-hero sc-hero";
-      // round mark with the yellow ring, like the avatar on Profil Mutarobbi
-      head.appendChild(el("div", "pj-avatar sc-avatar", (d.sekolah || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase()));
       var ht = el("div", "pj-hero-text sc-hero-text");
       head.appendChild(ht);
       ht.appendChild(el("h1", "sc-name", d.sekolah));
@@ -1013,9 +1095,6 @@
       ht.appendChild(full);
       ht.appendChild(el("p", "sc-sub", "Cawangan " + d.cawangan));
       var tags = el("div", "sc-tags");
-      var ft = button("sc-tag is-fasa", "Fasa " + level + "/" + fz.phases.length, function () { goTo("progress"); });
-      ft.title = fz.phases[level] ? "Seterusnya: " + fz.phases[level].name : "Semua fasa selesai";
-      tags.appendChild(ft);
       var n = (d.progress && d.progress.note) || {};
       var st = n.status || "";
       var stTag = el("span", "sc-tag " + (st === "Legal with B&W" ? "is-ok" : st === "Legal w/o B&W" ? "is-mid" : st === "Tidak Legal" ? "is-no" : "is-empty"),
@@ -1023,32 +1102,53 @@
       stTag.title = "Jenis dan Status Legality ditetapkan oleh admin";
       stTag.insertBefore(el("span", "sc-lock", "🔒"), stTag.firstChild);
       tags.appendChild(stTag);
-      var pics = (d.pic || []).filter(function (p) { return p.username; });
-      if (!prPeople().length) tags.appendChild(button("sc-tag is-warn", "PR Officer belum ditetapkan", function () { goTo("pic"); }));
-      pics.forEach(function (p) {
-        var a = el("a", "sc-tag is-tg", "@" + p.username);
-        a.href = "https://t.me/" + encodeURIComponent(p.username); a.target = "_blank"; a.rel = "noopener";
-        a.title = (p.nama ? p.nama + " · " : "") + "Buka Telegram";
-        tags.appendChild(a);
-      });
       ht.appendChild(tags);
+      // who holds the school: PR Officer (opens Telegram) and Murabbi
+      var who = el("div", "sc-who");
+      var line = function (label, nodes, none) {
+        var l = el("p", "sc-who-line");
+        l.appendChild(el("span", "sc-who-label", label));
+        var v = el("span", "sc-who-names");
+        if (nodes.length) nodes.forEach(function (x, i) { if (i) v.appendChild(document.createTextNode(", ")); v.appendChild(x); });
+        else v.appendChild(button("sc-who-none", none, function () { goTo("pic"); }));
+        l.appendChild(v);
+        who.appendChild(l);
+      };
+      line("PR Officer", prPeople().map(function (p) {
+        if (!p.username) return el("span", null, p.nama);
+        var a = el("a", null, p.nama || "@" + p.username);
+        a.href = "https://t.me/" + encodeURIComponent(p.username); a.target = "_blank"; a.rel = "noopener";
+        a.title = "@" + p.username + " · Buka Telegram";
+        return a;
+      }), "Belum ada");
+      var mus = schoolMurabbi();
+      if (mus) line("Murabbi", mus.map(function (p) { return el("span", null, p.singkatan || p.nama); }), "Belum ada");
+      ht.appendChild(who);
     }
 
 
-    // Progress keseluruhan: fasa reached, as a bar of one block per fasa
-    var prog = document.getElementById("sc-progress");
-    if (prog && fz.phases.length) {
-      prog.textContent = "";
-      prog.appendChild(el("span", "sc-progress-label", "Progress keseluruhan"));
-      var line = el("span", "sc-progress-line");
-      line.appendChild(el("span", "sc-progress-n", level + " / " + fz.phases.length));
-      line.appendChild(el("span", "sc-progress-of", level ? "Fasa " + level + " · " + fz.phases[level - 1].name : "Belum bermula"));
-      prog.appendChild(line);
-      var bar = el("span", "sc-progress-bar");
-      fz.phases.forEach(function (f, i) { bar.appendChild(el("i", i < level ? "is-done" : "")); });
-      prog.appendChild(bar);
-      prog.title = fz.phases[level] ? "Seterusnya: Fasa " + fz.phases[level].n + " · " + fz.phases[level].name : "Semua fasa dicapai";
-    } else if (prog) prog.hidden = true;
+    // Four numbers, each opening its part
+    var stats = document.getElementById("sc-stats");
+    if (stats) {
+      stats.textContent = "";
+      var stat = function (key, label, value, sub, tone) {
+        if (!document.getElementById("sec-" + key)) return;
+        var b = button("sc-stat" + (tone ? " " + tone : ""), null, function () { goTo(key); });
+        b.appendChild(el("span", "sc-stat-label", label));
+        b.appendChild(el("span", "sc-stat-n", value));
+        b.appendChild(el("span", "sc-stat-sub", sub));
+        stats.appendChild(b);
+        return b;
+      };
+      var fb = stat("progress", "Fasa", level + "/" + fz.phases.length, "dicapai", "is-accent");
+      if (fb && level) fb.title = "Fasa " + level + " · " + fz.phases[level - 1].name;
+      var ni = noteInfo();
+      stat("semasa", "Progress", !ni.has ? "–" : ni.days < 1 ? "Baru" : String(ni.days), !ni.has ? "belum ditulis" : ni.days < 1 ? "hari ini" : "hari lepas", ni.stale ? "is-bad" : "");
+      var wk = d.weekly;
+      if (wk) stat("mingguan", "Mingguan", wk.items.filter(function (it) { return it.done; }).length + "/" + wk.items.length, "ditanda", weeklyDone() ? "is-ok" : "");
+      stat("crm", "CRM", String(crmCounts().people), "orang");
+    }
+    paintCards();
 
     var box = document.getElementById("sec-ringkasan");
     if (!box) return;
@@ -1059,21 +1159,14 @@
       box.appendChild(el("p", "sc-todo-title", "✓ Semua tugasan minggu ini selesai"));
       return;
     }
-    // A dropdown: the title and how many, tap to see the list (stays as it was left while on this school)
-    box.classList.toggle("is-open", !!state.todoOpen);
-    var th = button("sc-todo-title sc-todo-toggle", null, function () {
-      state.todoOpen = !state.todoOpen;
-      box.classList.toggle("is-open", state.todoOpen);
-      th.setAttribute("aria-expanded", state.todoOpen ? "true" : "false");
-    });
-    th.setAttribute("aria-expanded", state.todoOpen ? "true" : "false");
+    var th = el("p", "sc-todo-title sc-todo-head");
     th.appendChild(el("span", "sc-todo-bang", "!"));
     th.appendChild(el("span", "sc-todo-label", "Perlu tindakan"));
     th.appendChild(el("span", "sc-todo-n", String(todo.length)));
-    th.appendChild(el("span", "sc-todo-chev"));
     box.appendChild(th);
     var list = el("div", "sc-todo-list");
-    todo.forEach(function (t) {
+    // the first three; the rest behind "Lihat semua" (stays open while on this school)
+    (state.todoOpen ? todo : todo.slice(0, 3)).forEach(function (t) {
       var row = button("sc-todo-row", null, function () { goTo(t.key); });
       var ic = el("span", "sc-todo-ic");
       ic.appendChild(icon(SEC_ICON[t.key] || "panduan"));
@@ -1086,6 +1179,10 @@
       list.appendChild(row);
     });
     box.appendChild(list);
+    if (todo.length > 3) box.appendChild(button("sc-todo-more", state.todoOpen ? "Tunjuk kurang" : "Lihat semua (" + todo.length + ")", function () {
+      state.todoOpen = !state.todoOpen;
+      renderSummary();
+    }));
   }
 
   // The one-line summary of every folded part (and the save bar), refreshed every second and after saves.
