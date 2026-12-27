@@ -50,9 +50,10 @@ Satu tab mengandungi beberapa bahagian, disusun menegak. Setiap bahagian bermula
 | J | Level CRM — **dikira dari checklist** (L1–L5, atau BLACKLIST ditanda sendiri), lihat 006 | senarai |
 | K | Plan tarikh kelas tambahan — tidak ditanya lagi sejak 006 | tarikh |
 | L | Nota | teks |
-| M | Video | teks |
+| M | Video feedback — tidak ditanya lagi sejak 009 (nilai lama dibiarkan) | teks |
 | N..AG | Checklist hubungan (20 tick sejak [007](migrations/007-crm-checklist-20.md), tajuk dalam baris 2). Mengikut urutan: L1 = 1–4, L2 = 5–7, L3 = 8–12, L4 = 13–16, L5 = 17–20 | tick |
 | AH | Tarikh lahir cikgu (sejak [008](migrations/008-crm-tarikh-lahir.md)) | tarikh |
+| AI | 6 Sigma: networking cikgu dan background mereka (sejak [009](migrations/009-crm-6-sigma.md)) | teks |
 
 ### `Progress` *(dibuat sendiri)*
 

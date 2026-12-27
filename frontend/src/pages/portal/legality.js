@@ -11,7 +11,7 @@
 
   // Column order of each section, matching SECTIONS in backend/apps-script/legality/Legality.gs.
   var COLS = {
-    crm: [2, 3, 4, 5, 6, 7].concat(seq(8, 33), [34]),   // B..G, H..AG (KPI + 20 ticks), AH Tarikh Lahir
+    crm: [2, 3, 4, 5, 6, 7].concat(seq(8, 33), [34, 35]),   // B..G, H..AG (KPI + 20 ticks), AH Tarikh Lahir, AI 6 Sigma
     alumni: [2],
     program: [1, 2, 3, 4, 7],
     analisa: [1],
@@ -20,8 +20,9 @@
     peluang: [1, 2, 3]
   };
   // CRM value positions.
-  // check..lahir-1 = the 20 checklist ticks (N..AG), lahir = Tarikh Lahir (AH, migration 008).
-  var C = { entiti: 0, ada: 1, nama: 2, tel: 3, perm: 4, pic: 5, kat: 6, phase: 7, level: 8, tarikh: 9, nota: 10, video: 11, check: 12, lahir: 32 };
+  // check..lahir-1 = the 20 checklist ticks (N..AG), lahir = Tarikh Lahir (AH, migration 008), sigma = 6 Sigma (AI, migration 009).
+  var C = { entiti: 0, ada: 1, nama: 2, tel: 3, perm: 4, pic: 5, kat: 6, phase: 7, level: 8, tarikh: 9, nota: 10, video: 11, check: 12, lahir: 32, sigma: 33 };
+  var SIGMA_HINT = "Siapa networking cikgu ini dan apa background mereka";
   function ticksOf(row) { return row.w.slice(C.check, C.lahir); }
   // Level CRM comes from the checklist ("[TEMPLATE] SEKOLAH_PIC", migration 007): the 20 ticks in order belong to
   // L1 = 1–4, L2 = 5–7, L3 = 8–12, L4 = 13–16, L5 = 17–20. A person is at level N once every tick of L1..N is
@@ -1979,7 +1980,7 @@
         var dl = el("dl", "pj-pairs");
         [["Nombor telefon", row.w[C.tel]], ["Tarikh lahir", born.length === 3 ? +born[2] + "/" + +born[1] + "/" + born[0] : row.w[C.lahir]],
          ["PIC CRM", row.w[C.pic]], ["Pemanfaatan", row.w[C.perm]], [kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]],
-         [kpi.headers[4] || "Nota", row.w[C.nota]], [kpi.headers[5] || "Collect Video Feedback", row.w[C.video]]].forEach(function (p) {
+         [kpi.headers[4] || "Nota", row.w[C.nota]]].forEach(function (p) {
           var v = String(p[1] == null ? "" : p[1]).trim(), dd = el("dd", v ? null : "is-empty", v || "–");
           if (/^https?:\/\/\S+$/i.test(v)) {
             var link = el("a", null, "Buka pautan ↗");
@@ -1990,6 +1991,13 @@
           dl.appendChild(dd);
         });
         section("Maklumat", "profil").appendChild(dl);
+
+        if (kpi.sigma) {   // the sheet has the 6 Sigma column (migration 009)
+          var sg = section("6 Sigma", "mutarobbi"), net = String(row.w[C.sigma] || "").trim();
+          sg.classList.add("crm-sigma");
+          sg.appendChild(el("p", "crm-hint", SIGMA_HINT + "."));
+          sg.appendChild(el("p", net ? "crm-sigma-text" : "pj-none", net || "Belum diisi"));
+        }
 
         var cl = section("Checklist hubungan", "simpan", sm.done + "/" + checks.length);
         var at = 0;
@@ -2040,13 +2048,21 @@
         basic.appendChild(textField("Pemanfaatan", row, C.perm, { wide: true }, ch));
         inner.appendChild(basic);
 
-        // Phase and Plan Tarikh Kelas Tambahan are no longer asked (their sheet columns are left as they are).
+        // Phase, Plan Tarikh Kelas Tambahan and Collect Video Feedback are no longer asked (their sheet columns are left as they are).
         inner.appendChild(el("h3", "ym-sec", "KPI CRM"));
         var k = el("div", "lg-fields");
         k.appendChild(selectField(kpi.headers[0] || "Kategori Cikgu", row, C.kat, kpi.kategori, ch));
         k.appendChild(textField(kpi.headers[4] || "Nota", row, C.nota, {}, ch));
-        k.appendChild(textField(kpi.headers[5] || "Collect Video Feedback", row, C.video, { wide: true }, ch));
         inner.appendChild(k);
+
+        if (kpi.sigma) {
+          inner.appendChild(el("h3", "ym-sec", "6 Sigma"));
+          var sigmaBox = el("div", "lg-fields");
+          var sigma = textField(SIGMA_HINT, row, C.sigma, { long: true, rows: 4, wide: true }, ch);
+          sigma.querySelector("textarea").placeholder = "Cth: Rapat dengan YDP PIBG (usahawan, alumni sekolah ini) dan pegawai PPD (bekas guru besar)";
+          sigmaBox.appendChild(sigma);
+          inner.appendChild(sigmaBox);
+        }
 
         // Level CRM: worked out from the checklist below, never typed in
         var levelBox = el("div", "lg-crmlevel");

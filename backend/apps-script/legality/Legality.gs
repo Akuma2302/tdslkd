@@ -16,12 +16,13 @@ var TEMPLATE = "Nama Sekolah *Duplicate";
 var LIST_TAB = "Senarai Sekolah";
 
 // Column numbers in a school tab.
-// N..AG = 20 checklist ticks since migration 007 (was N..AD, 17 ticks); AH = Tarikh Lahir since 008.
-var COL = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, KPI: 8, KPI_N: 26, KPI_DATE: 11, KPI_CHECK: 14, CHECK_LAST: 33, BIRTH: 34, LAST: 34 };
+// N..AG = 20 checklist ticks since migration 007 (was N..AD, 17 ticks); AH = Tarikh Lahir since 008;
+// AI = 6 Sigma (the teacher's network and their background) since 009.
+var COL = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, KPI: 8, KPI_N: 26, KPI_DATE: 11, KPI_CHECK: 14, CHECK_LAST: 33, BIRTH: 34, SIGMA: 35, LAST: 35 };
 
 // Editable columns per section, in the order sent to the form.
 var SECTIONS = {
-  crm:      { cols: [2, 3, 4, 5, 6, 7].concat(range_(8, 33), [34]) },   // B..AG, AH (Tarikh Lahir)
+  crm:      { cols: [2, 3, 4, 5, 6, 7].concat(range_(8, 33), [34, 35]) },   // B..AG, AH (Tarikh Lahir), AI (6 Sigma)
   alumni:   { cols: [2] },                                          // B (merged B:G)
   program:  { cols: [1, 2, 3, 4, 7] },                              // Nama, Tarikh, Niche, Penglibatan, Reporting
   analisa:  { cols: [1] },                                          // A (merged A:G)
@@ -804,7 +805,8 @@ function readSchool(cawangan, sekolah) {
     kategori: dvOptions(kdv[0], memo),
     phase: dvOptions(kdv[1], memo),
     level: dvOptions(kdv[2], memo),
-    entiti: Object.keys(entitiOpts)
+    entiti: Object.keys(entitiOpts),
+    sigma: isSigmaHead_(snap.shown[1])   // the form shows "6 Sigma" only on a tab that has the column
   };
   data.fasa = { phases: FASA, values: readFasa(ss, sh.getName()) };
   data.progress = { items: PROGRESS_ITEMS, values: readProgress(ss, sh.getName()), note: readProgressNote(ss, sh.getName()),
@@ -1219,7 +1221,7 @@ function saveAlumni(body) {
 //  - each school tab is read once (one getValues, markers found from that same block);
 //  - the result is cached for 6 hours and returned at once; after any save it is only marked out of date
 //    ("stale": true) and the admin page fetches a fresh copy in the background.
-var SUMMARY_KEY = "summary11", SUMMARY_STALE = "summaryStale";   // summary11: + Tarikh lahir (AH); summary10: CRM checklist N..AG (20 ticks); summary9: fasa with BnW split
+var SUMMARY_KEY = "summary12", SUMMARY_STALE = "summaryStale";   // summary12: + 6 Sigma (AI); summary11: + Tarikh lahir (AH); summary10: CRM checklist N..AG (20 ticks); summary9: fasa with BnW split
 // The flag holds the time of the last save, so a summary that was already being built before that save does not clear it.
 function markSummaryStale() { CacheService.getScriptCache().put(SUMMARY_STALE, String(Date.now()), 21600); }
 
@@ -1296,11 +1298,12 @@ function summary(fresh) {
         if (!named && r[2] !== true) return;
         people++;
         if (r[2] === true) aktif++;
-        // One person, compact: [Entiti, Nama, Telefon, PIC CRM, Ada 1/0, Kategori, Phase, Level, Tarikh kelas, Nota, Video, "checklist bits", Permanfaatan, Tarikh lahir]
+        // One person, compact: [Entiti, Nama, Telefon, PIC CRM, Ada 1/0, Kategori, Phase, Level, Tarikh kelas, Nota, Video, "checklist bits", Permanfaatan, Tarikh lahir, 6 Sigma]
         crm.push([text(r[1]), text(r[3]), text(r[4]), text(r[6]), r[2] === true ? 1 : 0, text(r[7]), text(r[8]), text(r[9]),
                   r[10] instanceof Date ? iso(r[10]) : text(r[10]), summaryText(r[11]).slice(0, 300), text(r[12]),
                   r.slice(COL.KPI_CHECK - 1, COL.CHECK_LAST).map(function (v) { return v === true ? "1" : "0"; }).join(""),
-                  summaryText(r[5]).slice(0, 200), r[COL.BIRTH - 1] instanceof Date ? iso(r[COL.BIRTH - 1]) : text(r[COL.BIRTH - 1])]);
+                  summaryText(r[5]).slice(0, 200), r[COL.BIRTH - 1] instanceof Date ? iso(r[COL.BIRTH - 1]) : text(r[COL.BIRTH - 1]),
+                  isSigmaHead_(a[1]) ? summaryText(r[COL.SIGMA - 1]).slice(0, 300) : ""]);
         var ph = text(r[COL.KPI]);       // I = Phase
         var kt = text(r[COL.KPI - 1]);   // H = Kategori
         if (ph) phase[ph] = (phase[ph] || 0) + 1;
@@ -3273,6 +3276,45 @@ function crmBirthdayAdd() {
       sh.getRange(2, COL.BIRTH).setValue("Tarikh Lahir");
       if (end > 2) sh.getRange(3, COL.BIRTH, end - 2, 1).setNumberFormat("d/m/yyyy");
       log.push(c + " / " + n + ": siap");
+    });
+  });
+  SpreadsheetApp.flush();
+  bumpData();
+  markSummaryStale();
+  Logger.log(log.join("\n"));
+  return log;
+}
+
+// ---------- CRM: 6 Sigma column (migration 009, 2026-12-28) ----------
+// Inserts one column after AH (Tarikh Lahir) in every school tab and the template: AI = "6 Sigma", free text with
+// the look of L (Nota). The spacer and the "MOM Mingguan" block move one column right (MOM now in AK). Tabs that
+// already have it, or do not have Tarikh Lahir in AH, are skipped. Run once from the editor, BEFORE deploying.
+function isSigmaHead_(row2) { return crmNorm_(row2[COL.SIGMA - 1]) === "6 sigma"; }
+function crmSigmaAdd() {
+  var map = sheetMap(), log = [];
+  Object.keys(map).forEach(function (c) {
+    var ss = SpreadsheetApp.openById(map[c]);
+    crmTabs_(ss).forEach(function (n) {
+      var sh = ss.getSheetByName(n), st, at = c + " / " + n + ": ";
+      if (!sh) { log.push(at + "dilangkau (tab tiada)"); return; }
+      if (crmNorm_(sh.getRange(2, COL.SIGMA).getDisplayValue()) === "6 sigma") { log.push(at + "sudah ada"); return; }
+      if (crmNorm_(sh.getRange(2, COL.BIRTH).getDisplayValue()) !== "tarikh lahir") { log.push(at + "dilangkau (tiada Tarikh Lahir di AH)"); return; }
+      try { st = crmTabState_(sh); } catch (e) { log.push(at + "dilangkau (" + (e.message || e) + ")"); return; }
+      if (st.layout !== "20") { log.push(at + "dilangkau (susunan " + st.layout + ")"); return; }
+      // MOM Mingguan (row 1): AJ = not inserted yet; AK = inserted by a run that stopped half way
+      var wide = sh.getMaxColumns();
+      var aj = wide > COL.SIGMA ? crmNorm_(sh.getRange(1, COL.SIGMA + 1).getDisplayValue()) : "";
+      var ak = wide > COL.SIGMA + 1 ? crmNorm_(sh.getRange(1, COL.SIGMA + 2).getDisplayValue()) : "";
+      if (aj.indexOf("mom mingguan") === 0) sh.insertColumnsAfter(COL.BIRTH, 1);
+      else if (ak.indexOf("mom mingguan") !== 0) { log.push(at + "dilangkau (MOM Mingguan tidak di AJ/AK)"); return; }
+      var end = st.crmEnd, nota = COL.KPI + 4;   // L
+      var cells = sh.getRange(2, COL.SIGMA, end - 1, 1);
+      sh.getRange(2, nota, end - 1, 1).copyTo(cells, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      cells.clearDataValidations();
+      sh.getRange(1, COL.BIRTH).copyTo(sh.getRange(1, COL.SIGMA), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      sh.setColumnWidth(COL.SIGMA, 220);
+      sh.getRange(2, COL.SIGMA).setValue("6 Sigma").setNote("Siapa networking cikgu ini dan apa background mereka");
+      log.push(at + "siap");
     });
   });
   SpreadsheetApp.flush();

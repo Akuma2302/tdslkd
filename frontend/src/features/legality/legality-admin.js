@@ -470,7 +470,7 @@
       (x.s.crm || []).forEach(function (r) {
         // CRM aktif = name filled in (the portal no longer has a separate Ada tick)
         out.push({ cawangan: x.cawangan, sekolah: x.s.name, entiti: r[0], nama: r[1], tel: r[2], pic: r[3], ada: !!String(r[1] || "").trim(),
-                   kat: r[5], level: crmLevelFromBits(r[11], r[7], nChecks), nota: r[9], video: r[10], checks: r[11] || "", perm: r[12] || "" });
+                   kat: r[5], level: crmLevelFromBits(r[11], r[7], nChecks), nota: r[9], checks: r[11] || "", perm: r[12] || "", sigma: r[14] || "" });
       });
     });
     return out;
@@ -491,8 +491,7 @@
   function crmFollowUps(list) {
     return {
       nopic: list.filter(function (p) { return !p.pic; }),
-      awal: list.filter(function (p) { return !p.level; }),
-      video: list.filter(function (p) { return p.ada && !p.video; })
+      awal: list.filter(function (p) { return !p.level; })
     };
   }
   function countBy(list, key) {
@@ -670,8 +669,7 @@
     var w = widget("w-4 lgd-crm-fu", "Perlu follow-up CRM", "");
     var groups = [
       { key: "nopic", label: "Belum ada PIC CRM" },
-      { key: "awal", label: "Belum capai L1 (checklist L1 belum lengkap)", extra: function (p) { return done(p.checks) + " tick"; } },
-      { key: "video", label: "Aktif tetapi video feedback belum dikumpul" }
+      { key: "awal", label: "Belum capai L1 (checklist L1 belum lengkap)", extra: function (p) { return done(p.checks) + " tick"; } }
     ];
     var any = false;
     groups.forEach(function (g) {
@@ -748,8 +746,8 @@
       row(head.kpi[0] || "Kategori Cikgu", p.kat);
       row(head.kpi[2] || "Level CRM", p.level || "Belum L1");
       row(head.kpi[4] || "Nota", p.nota);
-      row(head.kpi[5] || "Collect Video Feedback", p.video);
       row("Pemanfaatan", p.perm);
+      row("6 Sigma", p.sigma);
       body.appendChild(dl);
       if (head.checks.length) {
         var cl = el("ul", "lgd-crm-checks");
