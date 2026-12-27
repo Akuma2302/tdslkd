@@ -1983,7 +1983,7 @@
         [["Nombor telefon", row.w[C.tel]], ["Tarikh lahir", born.length === 3 ? +born[2] + "/" + +born[1] + "/" + born[0] : row.w[C.lahir]],
          ["PIC CRM", row.w[C.pic]], ["Nota", row.w[C.nota]]]
           // no longer asked: shown only where the sheet has an old value
-          .concat([[kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]], ["Pemanfaatan", row.w[C.perm]]].filter(function (p) { return filled(p[1]); }))
+          .concat(filled(row.w[C.perm]) ? [["Pemanfaatan", row.w[C.perm]]] : [])
           .forEach(function (p) {
           var v = String(p[1] == null ? "" : p[1]).trim(), dd = el("dd", v ? null : "is-empty", v || "–");
           if (/^https?:\/\/\S+$/i.test(v)) {
