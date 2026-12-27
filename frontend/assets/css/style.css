@@ -3107,3 +3107,6 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .crm-hint { margin: 0; padding-top: 0.85rem; color: var(--muted); font-size: 0.82rem; }
 .crm-sigma-text { margin: 0.45rem 0 0; font-size: 0.92rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .crm-sigma .pj-none { margin-top: 0.45rem; }
+.ym-form .lg-field select.pf-select { padding: 0 2.4rem 0 0.75rem; font-size: 16px; }
+.lg-entiti-other { margin-top: 0.45rem; }
+.lg-entiti-other[hidden] { display: none; }

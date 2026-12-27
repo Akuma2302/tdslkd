@@ -1723,7 +1723,6 @@
       // in the tooltip and stays in the sheet until a date is picked.
       if (input.type === "date" && !opts.forceDate && row.w[i] && !/^\d{4}-\d{2}-\d{2}$/.test(row.w[i])) input.type = "text";
     }
-    if (opts.list) input.setAttribute("list", opts.list);
     input.id = id;
     input.value = row.w[i] == null ? "" : row.w[i];
     if (opts.forceDate) {
@@ -1792,6 +1791,34 @@
     return box;
   }
 
+  // Entiti: a real dropdown with the sheet's choices; "Lain-lain" opens a box to type one that is not listed
+  var OTHER = "\u0000lain";
+  function entitiField(row, options, onChange) {
+    var box = el("div", "lg-field"), s = el("select", "pf-select"), other = el("input", "borang-input lg-entiti-other");
+    var lab = el("label", "lg-label", "Entiti");
+    s.id = "f" + (++uid);
+    lab.htmlFor = s.id;
+    var now = String(row.w[C.entiti] || ""), all = options.slice();
+    if (now && all.indexOf(now) < 0) all.unshift(now);   // written in the sheet but not one of its choices
+    s.appendChild(new Option("Pilih entiti", ""));
+    all.forEach(function (o) { s.appendChild(new Option(o, o)); });
+    s.appendChild(new Option("Lain-lain (taip sendiri)", OTHER));
+    s.value = now;
+    other.type = "text"; other.placeholder = "Taip entiti"; other.hidden = true;
+    other.setAttribute("aria-label", "Entiti lain");
+    if (row.lock[C.entiti]) { s.disabled = true; s.title = "Sel ini sebahagian sel bercantum dalam sheet."; }
+    s.addEventListener("change", function () {
+      var typed = s.value === OTHER;
+      other.hidden = !typed;
+      row.w[C.entiti] = typed ? other.value.trim() : s.value;
+      if (typed) other.focus();
+      onChange();
+    });
+    other.addEventListener("input", function () { row.w[C.entiti] = other.value.trim(); onChange(); });
+    box.appendChild(lab); box.appendChild(s); box.appendChild(other);
+    return box;
+  }
+
   function checkField(label, row, i, onChange, cls) {
     var lab = el("label", "lg-check" + (cls ? " " + cls : ""));
     var cb = el("input");
@@ -1808,13 +1835,6 @@
   var RENDER = {
     crm: function (body, model, changed, redraw, saveNow) {
       var kpi = state.school.kpi;
-      var listId = "entiti-list";
-      if (!document.getElementById(listId)) {
-        var dl = el("datalist");
-        dl.id = listId;
-        kpi.entiti.forEach(function (o) { dl.appendChild(new Option(o)); });
-        document.body.appendChild(dl);
-      }
       var checks = crmChecks();
 
       // Slots that are completely blank are hidden; "Tambah orang" fills them.
@@ -2034,7 +2054,7 @@
 
         inner.appendChild(el("h3", "ym-sec", "Maklumat"));
         var basic = el("div", "lg-fields");
-        basic.appendChild(textField("Entiti", row, C.entiti, { list: listId }, ch));
+        basic.appendChild(entitiField(row, kpi.entiti || [], ch));
         // CRM aktif (the Ada / Tiada column) follows the name: filled in = aktif. No tick to remember.
         function syncAda() { row.w[C.ada] = filled(row.w[C.nama]); }
         var before = { ada: row.w[C.ada], level: row.w[C.level] };   // to save what opening corrected
