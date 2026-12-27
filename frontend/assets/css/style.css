@@ -3126,3 +3126,27 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .crm-pane[hidden] { display: none; }
 .crm-form .lg-crmlevel { margin-top: 0; }
 .crm-form .lg-label .pj-ic { margin-right: 0.4rem; vertical-align: -0.18em; font-size: 1rem; }
+
+/* School part pages: "+ Tambah …" beside the title when it fits; CRM search + filter in one tidy block */
+.sc-secs.is-single .lg-fold-head .lg-section-title { flex: 1 1 auto; }
+.sc-secs.is-single .lg-fold-head .lg-section-tools { order: 2; flex: 0 1 auto; margin-left: auto; }
+.sc-partnav a { white-space: nowrap; }
+.sc-partnav-school { margin-left: 0.3em; }
+@media (max-width: 560px) { .sc-partnav-school { display: none; } }
+/* CRM is saved from the form of each person: only an error message is shown here */
+#sec-crm .lg-actions { margin: 0; }
+#sec-crm .lg-actions > .borang-submit, #sec-crm .lg-actions > .lg-autosave-hint { display: none; }
+#sec-crm .lg-actions > .borang-error-summary { margin: 1rem 0 0; }
+.lg-crm-searchbox { position: relative; flex: 1 1 16rem; min-width: 0; }
+.lg-crm-searchbox .ab-icon { position: absolute; left: 0.9rem; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.lg-crm-searchbox .lg-crm-search { width: 100%; min-height: 48px; padding: 0 0.9rem 0 2.6rem; font-size: 16px; }
+.lg-crm-tools { gap: 0.6rem; margin: 0.4rem 0 0.2rem; }
+.lg-crm-filter { display: grid; grid-template-columns: repeat(3, auto); gap: 0; padding: 4px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--bg-2); }
+.lg-crm-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 38px; padding: 0 0.8rem; border: 0; border-radius: 10px; white-space: nowrap; }
+.lg-crm-chip.is-on { background: var(--accent); color: var(--on-accent); }
+.lg-crm-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg-crm-n { font-size: 0.72rem; font-variant-numeric: tabular-nums; opacity: 0.75; }
+.lg-crm-count { margin: 0.5rem 0 0; }
+.lg-crm-count[hidden] { display: none; }
+#sec-crm .lg-crm-count + .lg-group { margin-top: 1rem; }
+@media (max-width: 560px) { .lg-crm-filter { flex: 1 1 100%; } }

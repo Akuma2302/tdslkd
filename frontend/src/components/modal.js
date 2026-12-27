@@ -6,7 +6,8 @@
 //     title: "Nama", subtitle: "Entiti · Phase",          // header text
 //     body: node,                                         // the form fields
 //     actions: [{ label: "Simpan", primary: true, onClick: fn }, ...],  // footer buttons (Tutup is always added)
-//     onClose: fn                                         // runs after it closes, whichever way
+//     onClose: fn,                                        // runs after it closes, whichever way
+//     canClose: fn                                        // optional: false keeps it open on ✕, Tutup, Esc or a click outside
 //   });
 //   m.setTitle(text, isEmpty); m.setSubtitle(text); m.close();
 (function () {
@@ -65,10 +66,12 @@
     api.setTitle(opts.title || "", opts.titleEmpty);
     api.setSubtitle(opts.subtitle);
 
-    x.addEventListener("click", api.close);
-    close.addEventListener("click", api.close);
+    function dismiss() { if (!opts.canClose || opts.canClose()) api.close(); }
+    x.addEventListener("click", dismiss);
+    close.addEventListener("click", dismiss);
     // Clicking the dimmed area outside the panel closes it.
-    dlg.addEventListener("click", function (e) { if (e.target === dlg) api.close(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dismiss(); });
+    dlg.addEventListener("cancel", function (e) { if (e.target === dlg && opts.canClose) { e.preventDefault(); dismiss(); } });
     dlg.addEventListener("close", function () {
       // a confirm can sit on top of an editor: keep the page locked while another pop-up is still open
       var others = Array.prototype.some.call(document.querySelectorAll("dialog.ym"), function (d) { return d !== dlg && d.open; });

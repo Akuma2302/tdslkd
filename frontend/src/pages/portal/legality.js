@@ -743,7 +743,8 @@
       shell("Profil Cikgu", schoolHash("crm"));
     } else if (part) {
       var list = partsHere(), i = list.map(function (p) { return p[0]; }).indexOf(part);
-      var menu = el("a", "sc-partnav-menu", "‹ Menu " + state.sekolah);
+      var menu = el("a", "sc-partnav-menu", "‹ Menu");
+      menu.appendChild(el("span", "sc-partnav-school", state.sekolah));   // hidden on phones: it is in the title above
       menu.href = schoolHash();
       nav.appendChild(menu);
       var pn = el("div", "sc-partnav-pn");
@@ -797,7 +798,8 @@
     saveBar.appendChild(text);
     saveBar.appendChild(btns);
     saveBar.paint = function () {
-      var keys = dirtyKeys();
+      // a part whose save is on its way is not "belum disimpan"
+      var keys = dirtyKeys().filter(function (k) { var c = document.getElementById("sec-" + k); return !c || !c.classList.contains("is-saving"); });
       saveBar.classList.toggle("is-on", keys.length > 0);
       document.body.classList.toggle("has-savebar", keys.length > 0);
       text.textContent = keys.length + " bahagian belum disimpan · " + keys.map(function (k) { return SAVE_LABELS[k] || k; }).join(", ");
@@ -1166,11 +1168,12 @@
       var d = isDirty(model);
       state.dirty[info.key] = d;
       badge.hidden = !d;
-      if (d) scheduleAuto();
+            if (d) scheduleAuto();
     }
     // Saved automatically: 2.5 s after the last change, once the cursor is no longer in a text box of this part
     // (so nothing being typed is redrawn away), or as soon as focus leaves the part. The part is locked while
     // the save is on its way. The Simpan button still works too.
+    // Not for CRM: a person is saved only when Simpan CRM is pressed in their form.
     var autoT = 0, auto = false;
     function typingHere() {
       if (document.querySelector("dialog.ym[open]")) return true;   // a pop-up editor (CRM person…) is still open
@@ -1179,6 +1182,7 @@
     }
     function scheduleAuto(ms) {
       clearTimeout(autoT);
+      if (info.key === "crm") return;
       autoT = setTimeout(function tryAuto() {
         if (!state.dirty[info.key] || save.disabled || !document.body.contains(card)) return;
         if (typingHere()) { autoT = setTimeout(tryAuto, 2500); return; }
@@ -1223,6 +1227,7 @@
       status.hidden = true;
       save.disabled = true; save.textContent = "Menyimpan…";
       card.classList.add("is-saving");
+      paintSaveBar();
       post({ action: "save", cawangan: state.cawangan, sekolah: state.sekolah, section: info.key,
              edits: payload.edits, adds: payload.adds })
         .then(function (d) {
@@ -1239,7 +1244,7 @@
           if (state.person) toast(status.textContent, "warn");   // the profile page hides this card and its message
           if (e && e.kod) relogin();
         })
-        .then(function () { card.classList.remove("is-saving"); save.disabled = false; save.textContent = "Simpan " + info.short; });
+        .then(function () { card.classList.remove("is-saving"); save.disabled = false; save.textContent = "Simpan " + info.short; paintSaveBar(); });
     });
     return card;
   }
@@ -1836,15 +1841,22 @@
       chips.setAttribute("role", "group");
       chips.setAttribute("aria-label", "Tapis CRM");
       [["all", "Semua"], ["ada", "Aktif"], ["tiada", "Belum diisi"]].forEach(function (f) {
-        var b = button("lg-crm-chip" + (crmF.f === f[0] ? " is-on" : ""), f[1], function () {
+        var b = button("lg-crm-chip" + (crmF.f === f[0] ? " is-on" : ""), null, function () {
           crmF.f = f[0];
           chips.querySelectorAll(".lg-crm-chip").forEach(function (x) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
           applyFilter();
         });
         b.setAttribute("aria-pressed", crmF.f === f[0] ? "true" : "false");
+        b.appendChild(el("span", null, f[1]));
+        b.appendChild(el("span", "lg-crm-n", String(visible.filter(function (row) {
+          return f[0] === "all" || (f[0] === "ada") === filled(row.w[C.nama]);
+        }).length)));
         chips.appendChild(b);
       });
-      tools.appendChild(search);
+      var searchBox = el("div", "lg-crm-searchbox");
+      searchBox.appendChild(icon("cari"));
+      searchBox.appendChild(search);
+      tools.appendChild(searchBox);
       tools.appendChild(chips);
       body.appendChild(tools);
       var countEl = el("p", "lg-crm-count");
@@ -1863,7 +1875,8 @@
           h.hidden = !h.nextElementSibling.querySelector(".lg-person-row:not([hidden])");
           h.nextElementSibling.hidden = h.hidden;
         });
-        countEl.textContent = (q || crmF.f !== "all") ? shownN + " daripada " + total + " orang" : total + " orang";
+        countEl.textContent = shownN ? shownN + " daripada " + total + " orang" : "Tiada orang CRM yang sepadan.";
+        countEl.hidden = !q && shownN > 0;   // the filter buttons carry the numbers
       }
       var groups = [["High", "High Priority"], ["Low", "Low Priority"], ["", "Baru"]];
       groups.forEach(function (g) {
@@ -1878,12 +1891,13 @@
       });
       setTimeout(applyFilter);
 
-      var add = button("lg-add", "+ Tambah orang CRM", function () {
+      var add = button("lg-add", "+ Tambah", function () {
         var row = blankRow("crm");
         model.rows.push(row);
         redraw();
         openPerson(row, true);
       });
+      add.setAttribute("aria-label", "Tambah orang CRM");
       body.appendChild(add);
 
       function summaryOf(row) {
@@ -2025,9 +2039,11 @@
       };
       if (state.person) paintPerson();   // the rows were redrawn (edited or saved) while a profile is open
 
+      // Nothing is kept until Simpan CRM is pressed: closing the form any other way puts the person back as they were.
       function openPerson(row, isNew) {
-        var modal;
+        var modal, was = row.w.slice(), touched = false, keep = false, drop = false;
         function ch() {
+          touched = true;
           var sm = summaryOf(row);
           modal.setTitle(sm.name, sm.empty);
           modal.setSubtitle([sm.meta, sm.done + "/" + checks.length + " checklist"].filter(String).join(" · "));
@@ -2078,7 +2094,6 @@
         basic.appendChild(withIc(entitiField(row, kpi.entiti || [], ch), "cikgu"));
         // CRM aktif (the Ada / Tiada column) follows the name: filled in = aktif. No tick to remember.
         function syncAda() { row.w[C.ada] = filled(row.w[C.nama]); }
-        var before = { ada: row.w[C.ada], level: row.w[C.level] };   // to save what opening corrected
         syncAda();
         basic.appendChild(withIc(textField("Nama", row, C.nama, {}, function () { syncAda(); ch(); }), "profil"));
         basic.appendChild(withIc(textField("Nombor telefon", row, C.tel, { type: "tel" }, ch), "telefon"));
@@ -2193,7 +2208,7 @@
 
         if (row.r == null) {
           inner.appendChild(button("link-btn lg-remove", "Buang orang baru ini", function () {
-            model.rows.splice(model.rows.indexOf(row), 1);
+            drop = true;
             modal.close();
           }));
         }
@@ -2204,11 +2219,22 @@
           subtitle: [sm.meta, sm.done + "/" + checks.length + " checklist"].filter(String).join(" · "),
           body: inner,
           focusFirst: isNew,
-          actions: [{ label: "Simpan CRM", primary: true, onClick: function (m) { m.close(); saveNow(); } }],
-          onClose: redraw
+          actions: [{ label: "Simpan CRM", primary: true, onClick: function (m) { keep = true; m.close(); saveNow(); } }],
+          canClose: function () {
+            if (!touched) return true;
+            window.YoshModal.confirm({ title: "Tutup tanpa simpan?", text: "Apa yang anda isi belum disimpan dan akan hilang.",
+                                       ok: "Buang perubahan", cancel: "Teruskan isi", danger: true })
+              .then(function (yes) { if (yes) modal.close(); });
+            return false;
+          },
+          onClose: function () {
+            if (!keep) row.w = was;
+            // a new person with nothing in it (or removed) leaves the list; one whose save failed stays
+            if (row.r == null && (drop || (!row.w[C.entiti] && !hasContent(row.w, "crm")))) model.rows = model.rows.filter(function (x) { return x !== row; });
+            redraw();
+            paintSaveBar();
+          }
         });
-        // Opening put CRM aktif / Level in line with the name and ticks: mark it, so it is saved too
-        if (row.r != null && (row.w[C.ada] !== before.ada || row.w[C.level] !== before.level)) ch();
       }
     },
 
