@@ -3196,3 +3196,6 @@ a.sc-tile { color: inherit; text-decoration: none; }
 .lg-items .app-row:hover { border-color: rgba(255, 195, 0, 0.45); }
 .lg-items .app-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .ab-tabbar .ab-tab-label { white-space: normal; text-align: center; line-height: 1.1; overflow: visible; }   /* "Planning Halaqah" takes two lines */
+.lg-pr-group { margin: 1.1rem 0 0.1rem; font-size: 1rem; font-weight: 700; }
+.lg-pr-what { margin: 0 0 0.55rem; color: var(--muted); font-size: 0.85rem; }
+.pn-pic-hint { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }

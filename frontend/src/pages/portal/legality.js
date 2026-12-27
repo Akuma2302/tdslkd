@@ -654,12 +654,13 @@
       buildSaveBar();
       schoolChanged();
       showView();
+      loadMurabbi();
     });
   }
 
   // ---------- School menu (tiles) and one part per screen ----------
   var PARTS = [
-    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PR Officer"], ["crm", "CRM"], ["alumni", "Alumni"],
+    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "Amanah"], ["crm", "CRM"], ["alumni", "Alumni"],
     ["planning", "Perancangan"], ["analisa", "Analisis"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
   ];
   function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
@@ -674,7 +675,8 @@
       case "semasa": var ni = noteInfo(); return ni.has ? agoText(ni.note.updated) : "Belum ditulis";
       case "mingguan": var w = d.weekly; return w ? w.items.filter(function (it) { return it.done; }).length + "/" + w.items.length + " ditanda" : "";
       case "progress": return d.fasa ? fasaLevel(d.fasa.phases, d.fasa.values) + "/" + d.fasa.phases.length : "";
-      case "pic": var n = prPeople().length; return n ? n + " orang" : "Belum ada";
+      case "pic": var n = prPeople().length, nm = schoolMurabbi();
+        return (n ? n + " PR" : "Tiada PR") + (nm ? " · " + (nm.length ? nm.length + " murabbi" : "tiada murabbi") : "");
       case "crm": return crmCounts().people + " orang";
       case "alumni": var na = rowsOf("alumni").length ? parseAlumni(rowsOf("alumni")[0].v[0]).length : 0; return na ? na + " alumni" : "Tiada";
       case "planning": return planningFilled() ? countRows("planning", 0) + " perkara" : "Kosong";
@@ -897,6 +899,21 @@
     return !w || w.items.every(function (it) { return it.done; });
   }
 
+  // Murabbi Sekolah of the open school (from members' Profil); null until the list has arrived
+  function schoolMurabbi() {
+    var m = state.murabbi;
+    if (!m || m.cawangan !== state.cawangan) return null;
+    return m.list.filter(function (p) { return p.sekolah.indexOf(state.sekolah) > -1; });
+  }
+  function loadMurabbi() {
+    var caw = state.cawangan;
+    Api.fresh({ action: "murabbiList", cawangan: caw }, function (d) {
+      state.murabbi = { cawangan: caw, list: d.murabbi || [] };
+      if (state.cawangan !== caw || !document.getElementById("sc-tiles")) return;
+      paintTiles();
+      if (paintMurabbi) paintMurabbi();
+    }).catch(function () { if (paintMurabbi) paintMurabbi(true); });
+  }
   function prPeople() { return ((state.school && state.school.pic) || []).filter(function (p) { return p.nama || p.username; }); }
   // Things the PIC should do now: [{ text, key, label }]
   function todoList() {
@@ -1227,40 +1244,59 @@
     return card;
   }
 
-  // PR Officer of the school (= PIC Legality, the "PIC Legality" tab): since 2026-12-02 set only through members'
-  // Profil (Sekolah yang diamanahkan → Tugas PR Officer), so here it is a list to read, with where to change it.
+  // Amanah: the two duties at a school, which are not the same. PR Officer (= PIC Legality, the "PIC Legality" tab) looks
+  // after its Legality; Murabbi Sekolah leads its halaqah. Both are set only by the member in their Profil (Sekolah yang
+  // diamanahkan → Tugas), so here they are lists to read, with where to change them.
+  var paintMurabbi = null;
   function picCard(saved) {
     var card = el("section", "borang-card lg-section");
     card.id = "sec-pic";
     var head = el("div", "lg-section-head");
     var titleWrap = el("div", "lg-section-title");
-    titleWrap.appendChild(el("h2", "borang-section", "PR Officer"));
+    titleWrap.appendChild(el("h2", "borang-section", "Amanah sekolah"));
     head.appendChild(titleWrap);
     card.appendChild(head);
-    var list = el("div", "lg-pr-list");
-    var people = (saved || []).filter(function (p) { return p.nama || p.username; });
-    if (!people.length) list.appendChild(el("p", "lg-empty", "Belum ada PR Officer untuk sekolah ini."));
-    people.forEach(function (p) {
-      var row = el("div", "lg-pr-row");
-      var av = el("span", "lg-pr-av");
-      av.appendChild(icon("profil"));
+    function group(title, what) {
+      card.appendChild(el("h3", "lg-pr-group", title));
+      card.appendChild(el("p", "lg-pr-what", what));
+      var list = el("div", "lg-pr-list");
+      card.appendChild(list);
+      return list;
+    }
+    function person(iconName, name, sub) {
+      var row = el("div", "lg-pr-row"), av = el("span", "lg-pr-av"), txt = el("span", "lg-pr-text");
+      av.appendChild(icon(iconName));
       row.appendChild(av);
-      var txt = el("span", "lg-pr-text");
-      txt.appendChild(el("span", "lg-pr-name", p.nama || "@" + p.username));
-      txt.appendChild(el("span", "lg-pr-sub", p.username ? "@" + p.username : "Username Telegram belum diisi dalam Profil"));
+      txt.appendChild(el("span", "lg-pr-name", name));
+      if (sub) txt.appendChild(el("span", "lg-pr-sub", sub));
       row.appendChild(txt);
+      return row;
+    }
+    var prs = group("PR Officer", "Urus Legality dan CRM cikgu sekolah ini.");
+    var people = (saved || []).filter(function (p) { return p.nama || p.username; });
+    if (!people.length) prs.appendChild(el("p", "lg-empty", "Belum ada PR Officer untuk sekolah ini."));
+    people.forEach(function (p) {
+      var row = person("pr", p.nama || "@" + p.username, p.username ? "@" + p.username : "Username Telegram belum diisi dalam Profil");
       if (p.username) {
         var tg = el("a", "lg-pr-tg", "Telegram");
         tg.href = "https://t.me/" + encodeURIComponent(p.username); tg.target = "_blank"; tg.rel = "noopener";
         row.appendChild(tg);
       }
-      list.appendChild(row);
+      prs.appendChild(row);
     });
-    card.appendChild(list);
+    var mus = group("Murabbi Sekolah", "Bawa halaqah dan mutarobbi sekolah ini.");
+    paintMurabbi = function (failed) {
+      var list = schoolMurabbi();
+      mus.textContent = "";
+      if (!list) mus.appendChild(el("p", "lg-empty", failed ? "Senarai murabbi tidak dapat dimuatkan." : "Memuatkan senarai murabbi…"));
+      else if (!list.length) mus.appendChild(el("p", "lg-empty", "Belum ada Murabbi untuk sekolah ini."));
+      else list.forEach(function (p) { mus.appendChild(person("mutarobbi", p.nama, "")); });
+    };
+    paintMurabbi();
     var how = el("div", "lg-pr-how");
-    how.appendChild(el("p", "lg-pr-how-title", "Cara jadi PR Officer sekolah ini"));
-    how.appendChild(el("p", "lg-pr-how-text", "Buka Profil → Sekolah yang diamanahkan → tambah " + state.sekolah +
-      " (" + state.cawangan + ") dengan Tugas PR Officer, dan isi Username Telegram di bahagian Nama. Senarai ini dikemas kini sendiri bila Profil disimpan."));
+    how.appendChild(el("p", "lg-pr-how-title", "Nama anda tiada? Kemas kini amanah di Profil"));
+    how.appendChild(el("p", "lg-pr-how-text", "Buka Profil → Sekolah yang diamanahkan → tambah " + state.sekolah + " (" + state.cawangan +
+      "), kemudian pilih Tugas: PR Officer atau Murabbi Sekolah. Kalau pegang kedua-duanya, tambah sekolah ini dua kali, sekali untuk setiap tugas. PR Officer perlu isi Username Telegram juga."));
     var go = el("a", "lg-add-btn lg-pr-go", "Buka Profil");
     go.href = "/profil";
     how.appendChild(go);

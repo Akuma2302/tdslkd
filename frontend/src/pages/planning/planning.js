@@ -390,7 +390,8 @@
     txt.addEventListener("input", function () { typing = true; w.pic = txt.value; onChange(); });
     fill();
     picFill = function () { if (box.isConnected) fill(); };
-    [lab, sel, txt].forEach(function (n) { box.appendChild(n); });
+    var hint = el("p", "pn-pic-hint", "Nama tiada? Murabbi perlu kemas kini Profil.");
+    [lab, sel, txt, hint].forEach(function (n) { box.appendChild(n); });
     return box;
   }
 

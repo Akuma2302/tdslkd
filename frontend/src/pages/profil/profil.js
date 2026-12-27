@@ -292,7 +292,10 @@
         if (!draft.sekolah.length) schools.appendChild(el("p", "pf-hint", "Belum ada sekolah. Tekan Tambah sekolah."));
         add.hidden = draft.sekolah.length >= MAX_SEKOLAH;
       }
-      if (part === "sekolah") drawSchools();
+      if (part === "sekolah") {
+        drawSchools();
+        form.appendChild(el("p", "pf-hint pf-school-full", "PR Officer dan Murabbi Sekolah ialah dua amanah berbeza. Kalau pegang kedua-duanya di sekolah yang sama, tambah sekolah itu dua kali, sekali untuk setiap tugas."));
+      }
 
       var msg = el("p", "pf-msg");
       form.appendChild(msg);
