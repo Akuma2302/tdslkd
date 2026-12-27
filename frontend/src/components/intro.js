@@ -1,4 +1,4 @@
-// Intro screen (logo, "Program Sekolah Sedunia", "Masuk ke …" button, cawangan names), shared by admin and the user portal.
+// Intro screen (logo, "Program Sekolah Sedunia", MASUK button), shared by admin and the user portal.
 // Needs the #intro markup in the page and <body class="locked">.
 // <body data-intro="once-per-visit"> plays the intro once per browser session: switching tabs,
 // logging out or being sent between portal and admin skips it; reopening the app plays it again.
@@ -30,7 +30,7 @@
     setTimeout(function () {
       if (intro) { intro.remove(); intro = null; }
       done();
-    }, 1000);
+    }, 1150);
   }
 
   function onIntroKey(e) {
@@ -51,12 +51,12 @@
 
   // Timers may fire after the intro is gone (e.g. a hidden tab delays animation frames).
   requestAnimationFrame(function () { if (intro) intro.classList.add("on"); });
-  setTimeout(function () { if (intro) intro.classList.add("sub"); }, reduced ? 0 : 350);
+  setTimeout(function () { if (intro) intro.classList.add("sub"); }, reduced ? 0 : 900);
   setTimeout(function () {
     if (!intro) return;
     intro.classList.add("ready");
     enterBtn.focus({ preventScroll: true });
-  }, reduced ? 0 : 700);
+  }, reduced ? 0 : 2200);
   enterBtn.addEventListener("click", function () { closeIntro(reduced); });
   document.addEventListener("keydown", onIntroKey);
 })();
