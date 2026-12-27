@@ -238,9 +238,14 @@
       }
 
       var schools = el("div", "pf-schools");
+      // Each school is one line; one is open at a time. At first: the one still without a tugas, or the only one.
+      var openAt = -1;
+      draft.sekolah.forEach(function (s, i) { if (openAt < 0 && !s.tugas.length) openAt = i; });
+      if (draft.sekolah.length === 1) openAt = 0;
       var add = el("button", "pf-add", "+ Tambah sekolah");
       add.type = "button";
-      add.addEventListener("click", function () { draft.sekolah.push(blankSchool()); drawSchools(); });
+      add.addEventListener("click", function () { draft.sekolah.push(blankSchool()); openAt = draft.sekolah.length - 1; drawSchools();
+        schools.lastChild.scrollIntoView({ block: "nearest" }); });
       if (part === "sekolah") {
         form.appendChild(schools);
         form.appendChild(add);
@@ -248,15 +253,35 @@
       function drawSchools() {
         schools.textContent = "";
         draft.sekolah.forEach(function (s, i) {
-          var card = el("div", "pf-school");
+          var isOpen = i === openAt;
+          var card = el("div", "pf-school" + (isOpen ? " is-open" : ""));
           var head = el("div", "pf-school-head");
-          head.appendChild(el("span", "pf-school-no", "Sekolah " + (i + 1)));
+          var tog = el("button", "pf-school-tog");
+          tog.type = "button";
+          tog.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          var name = el("span", "pf-school-no"), sub = el("span", "pf-school-sum");
+          tog.appendChild(name); tog.appendChild(sub);
+          var paintHead = function () {
+            name.textContent = s.singkatan || "Sekolah baru";
+            sub.textContent = !s.singkatan ? "Pilih cawangan dan sekolah" : !s.tugas.length ? "Tugas belum dipilih" : join([s.tugas.join(" + "), s.peranan, cawName(s.cawangan)]);
+            sub.classList.toggle("is-todo", !s.singkatan || !s.tugas.length);
+          };
+          paintHead();
+          tog.addEventListener("click", function () { openAt = isOpen ? -1 : i; drawSchools(); });
+          head.appendChild(tog);
           var del = el("button", "pf-school-del", "Buang");
           del.type = "button";
-          del.addEventListener("click", function () { draft.sekolah.splice(i, 1); drawSchools(); });
+          del.setAttribute("aria-label", "Buang " + (s.singkatan || "sekolah baru"));
+          del.addEventListener("click", function () {
+            draft.sekolah.splice(i, 1);
+            openAt = openAt === i ? -1 : openAt > i ? openAt - 1 : openAt;
+            drawSchools();
+          });
           head.appendChild(del);
           card.appendChild(head);
-          var g = el("div", "lg-fields");
+          schools.appendChild(card);
+          if (!isOpen) return;
+          var g = el("div", "lg-fields pf-school-fields");
           // Cawangan, then a school from that cawangan's Senarai Sekolah (the list gives singkatan + nama penuh)
           var cs = cawSelect(s);
           var ss = el("select", "pf-select");
@@ -289,19 +314,20 @@
           }
           function showFull(l) {
             s.penuh = (l.penuh || {})[s.singkatan] || "";
-            fullLine.textContent = s.singkatan ? (s.penuh ? "Nama penuh: " + s.penuh : "Nama penuh belum diisi oleh PR Officer sekolah ini.") : "";
+            fullLine.textContent = s.singkatan ? s.penuh : "";
           }
-          cs.addEventListener("change", function () { s.singkatan = ""; s.penuh = ""; fillSchools(); });
+          cs.addEventListener("change", function () { s.singkatan = ""; s.penuh = ""; fillSchools(); paintHead(); });
           ss.addEventListener("change", function () {
             s.singkatan = ss.value;
+            paintHead();
             schoolsOf(s.cawangan).then(showFull, function () {});
           });
-          g.appendChild(field("Cawangan", cs, true));
-          var sbox = field("Sekolah", ss, true);
+          g.appendChild(field("Cawangan", cs));
+          var sbox = field("Sekolah", ss);
           sbox.appendChild(fullLine);
           g.appendChild(sbox);
           fillSchools();
-          var per = chips(s, "peranan", PERANAN, "Peranan");
+          var per = chips(s, "peranan", PERANAN, "Peranan", function () { paintHead(); });
           // PR Officer = PIC Legality of that school (filled in automatically when saved)
           var prNote = el("p", "pf-hint pf-school-full pf-pr-note");
           var showPer = function () {
@@ -313,6 +339,7 @@
           };
           g.appendChild(chips(s, "tugas", TUGAS, "Tugas (boleh pilih dua-dua)", function () {
             showPer();
+            paintHead();
             Array.prototype.forEach.call(per.querySelectorAll(".yc-chip"), function (b) {
               var on = b.dataset.value === s.peranan;
               b.classList.toggle("is-on", on);
@@ -323,15 +350,11 @@
           g.appendChild(prNote);
           showPer();
           card.appendChild(g);
-          schools.appendChild(card);
         });
         if (!draft.sekolah.length) schools.appendChild(el("p", "pf-hint", "Belum ada sekolah. Tekan Tambah sekolah."));
         add.hidden = draft.sekolah.length >= MAX_SEKOLAH;
       }
-      if (part === "sekolah") {
-        drawSchools();
-        form.appendChild(el("p", "pf-hint pf-school-full", "PR Officer dan Murabbi Sekolah ialah dua amanah berbeza. Kalau pegang kedua-duanya di sekolah yang sama, pilih dua-dua di bahagian Tugas."));
-      }
+      if (part === "sekolah") drawSchools();
 
       var msg = el("p", "pf-msg");
       form.appendChild(msg);
