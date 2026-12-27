@@ -660,7 +660,7 @@
 
   // ---------- School menu (tiles) and one part per screen ----------
   var PARTS = [
-    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "Amanah"], ["crm", "CRM"], ["alumni", "Alumni"],
+    ["semasa", "Progress"], ["mingguan", "Mingguan"], ["progress", "Fasa"], ["pic", "PIC"], ["crm", "CRM"], ["alumni", "Alumni"],
     ["planning", "Perancangan"], ["analisa", "Analisis"], ["program", "Program"], ["modul", "Modul"], ["peluang", "Peluang"]
   ];
   function partsHere() { return PARTS.filter(function (p) { return document.getElementById("sec-" + p[0]); }); }
@@ -1244,7 +1244,7 @@
     return card;
   }
 
-  // Amanah: the two duties at a school, which are not the same. PR Officer (= PIC Legality, the "PIC Legality" tab) looks
+  // PIC: the two duties at a school, which are not the same. PR Officer (= PIC Legality, the "PIC Legality" tab) looks
   // after its Legality; Murabbi Sekolah leads its halaqah. Both are set only by the member in their Profil (Sekolah yang
   // diamanahkan → Tugas), so here they are lists to read, with where to change them.
   var paintMurabbi = null;
@@ -1253,7 +1253,7 @@
     card.id = "sec-pic";
     var head = el("div", "lg-section-head");
     var titleWrap = el("div", "lg-section-title");
-    titleWrap.appendChild(el("h2", "borang-section", "Amanah sekolah"));
+    titleWrap.appendChild(el("h2", "borang-section", "PIC sekolah"));
     head.appendChild(titleWrap);
     card.appendChild(head);
     function group(title, what) {
@@ -1284,7 +1284,7 @@
       }
       prs.appendChild(row);
     });
-    var mus = group("Murabbi Sekolah", "Bawa halaqah dan mutarobbi sekolah ini.");
+    var mus = group("Murabbi", "Bawa halaqah dan mutarobbi sekolah ini.");
     paintMurabbi = function (failed) {
       var list = schoolMurabbi();
       mus.textContent = "";
