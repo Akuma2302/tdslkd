@@ -1,4 +1,4 @@
-// Intro screen (logo, "Program Sekolah Sedunia", MASUK button), shared by admin and the user portal.
+// Intro screen (logo, "TDS System", MASUK button), shared by admin and the user portal.
 // Needs the #intro markup in the page and <body class="locked">.
 // <body data-intro="once-per-visit"> plays the intro once per browser session: switching tabs,
 // logging out or being sent between portal and admin skips it; reopening the app plays it again.
