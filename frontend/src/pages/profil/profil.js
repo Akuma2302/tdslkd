@@ -167,8 +167,10 @@
       var many = Array.isArray(obj[key]);
       function has(o) { return many ? obj[key].indexOf(o) > -1 : obj[key] === o; }
       var box = el("div", "lg-field is-wide");
-      box.appendChild(el("span", "lg-label", label));
-      var g = el("div", "yc-chips pf-chips");
+      var lab = el("span", "lg-label", label);
+      if (many) lab.appendChild(el("span", "pf-label-note", " · boleh pilih dua-dua"));
+      box.appendChild(lab);
+      var g = el("div", "yc-chips pf-chips" + (many ? " is-many" : ""));
       g.setAttribute("role", many ? "group" : "radiogroup");
       g.setAttribute("aria-label", label);
       function paint() {
@@ -337,7 +339,7 @@
               ? "Anda akan disenaraikan sebagai PR Officer sekolah ini."
               : "Anda akan disenaraikan sebagai PR Officer sekolah ini. Isi Username Telegram di bahagian Nama supaya bot boleh tag anda.";
           };
-          g.appendChild(chips(s, "tugas", TUGAS, "Tugas (boleh pilih dua-dua)", function () {
+          g.appendChild(chips(s, "tugas", TUGAS, "Tugas", function () {
             showPer();
             paintHead();
             Array.prototype.forEach.call(per.querySelectorAll(".yc-chip"), function (b) {
