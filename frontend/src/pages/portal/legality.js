@@ -309,6 +309,7 @@
   }
   function route() {
     var parts = hashParts();
+    state.person = parts[2] === "crm" && parts[3] ? parts[3] : null;   // #/CAW/SEKOLAH/crm/<row>: profile of one cikgu
     if (sameSchoolShown()) { state.part = parts[2] || null; return showView(); }
     state.cawangan = parts[0] || null;
     if ((parts[1] || null) !== state.sekolah) state.todoOpen = false;   // a new school starts with Perlu tindakan closed
@@ -353,7 +354,8 @@
     var items = [["Cawangan", "#/"]];
     if (state.cawangan) items.push([state.cawangan, "#/" + encodeURIComponent(state.cawangan)]);
     if (state.sekolah) items.push([state.sekolah, state.part ? schoolHash() : null]);
-    if (state.sekolah && state.part) items.push([partLabel(state.part), null]);
+    if (state.sekolah && state.part) items.push([partLabel(state.part), state.person ? schoolHash("crm") : null]);
+    if (state.person) items.push(["Profil Cikgu", null]);
     items.forEach(function (it, i) {
       if (i) crumbs.appendChild(el("span", "lg-crumb-sep", "›"));
       if (it[1] && i < items.length - 1) {
@@ -617,6 +619,10 @@
       root.appendChild(partNav);
       var secs = el("div", "sc-secs");
       root.appendChild(secs);
+      var person = el("div", "crm-profile");
+      person.id = "sc-person";
+      person.hidden = true;
+      root.appendChild(person);
       function add(card, key) { secs.appendChild(foldable(card, key)); }
 
       if (d.progress) add(noteCard(d.progress.note || { text: "", updated: "" }), "semasa");
@@ -695,7 +701,12 @@
       t.setAttribute("aria-label", partLabel(k) + ": " + tileSub(k) + (st === "bad" ? " (perlu tindakan)" : st === "warn" ? " (belum lengkap)" : ""));
     });
   }
-  var shownPart = null;
+  // The open cikgu profile, drawn by the CRM part (RENDER.crm) from its own rows, unsaved changes included
+  function paintPerson() {
+    var host = document.getElementById("sc-person");
+    if (host && state.person && state.crmProfile) state.crmProfile(host, state.person);
+  }
+  var shownPart = null, listY = 0;
   // Shows the school menu, or one part (state.part) with links to the parts before and after it
   function showView() {
     if (!document.getElementById("sc-head")) return;
@@ -704,13 +715,18 @@
       var was = document.getElementById("sec-" + shownPart);
       if (was) was.dispatchEvent(new Event("yc-leave"));
     }
+    var person = part === "crm" ? state.person : null, back = !person && !document.getElementById("sc-person").hidden && part === "crm";
+    if (person && shownPart === "crm") listY = window.scrollY;   // so "back" returns to the same place in the list
     shownPart = part;
     ["sc-head", "sc-progress", "sec-ringkasan", "sc-tiles", "sc-schoolnav"].forEach(function (id) {
       var n = document.getElementById(id); if (n) n.hidden = !!part;
     });
     var secs = root.querySelector(".sc-secs");
     secs.classList.toggle("is-single", !!part);
-    secs.hidden = !part;
+    secs.hidden = !part || !!person;
+    var host = document.getElementById("sc-person");
+    host.hidden = !person;
+    if (person) paintPerson(); else host.textContent = "";
     secs.querySelectorAll(":scope > .borang-card").forEach(function (c) {
       var on = part && c.id === "sec-" + part;
       c.hidden = !on;
@@ -719,7 +735,12 @@
     var nav = document.getElementById("sc-partnav");
     nav.textContent = "";
     nav.hidden = !part;
-    if (part) {
+    if (person) {
+      var toList = el("a", "sc-partnav-menu", "‹ Senarai CRM");
+      toList.href = schoolHash("crm");
+      nav.appendChild(toList);
+      shell("Profil Cikgu", schoolHash("crm"));
+    } else if (part) {
       var list = partsHere(), i = list.map(function (p) { return p[0]; }).indexOf(part);
       var menu = el("a", "sc-partnav-menu", "‹ Menu " + state.sekolah);
       menu.href = schoolHash();
@@ -734,7 +755,7 @@
       paintTiles();
     }
     renderCrumbs();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, back ? listY : 0);
   }
 
   // ---------- School page parts (folding cards, one icon each) ----------
@@ -1214,6 +1235,7 @@
         .catch(function (e) {
           status.hidden = false;
           status.textContent = "Belum disimpan. " + YoshErr(e);
+          if (state.person) toast(status.textContent, "warn");   // the profile page hides this card and its message
           if (e && e.kod) relogin();
         })
         .then(function () { card.classList.remove("is-saving"); save.disabled = false; save.textContent = "Simpan " + info.short; });
@@ -1810,7 +1832,7 @@
       var chips = el("div", "lg-crm-filter");
       chips.setAttribute("role", "group");
       chips.setAttribute("aria-label", "Tapis CRM");
-      [["all", "Semua"], ["ada", "Aktif"], ["tiada", "Tiada"]].forEach(function (f) {
+      [["all", "Semua"], ["ada", "Aktif"], ["tiada", "Belum diisi"]].forEach(function (f) {
         var b = button("lg-crm-chip" + (crmF.f === f[0] ? " is-on" : ""), f[1], function () {
           crmF.f = f[0];
           chips.querySelectorAll(".lg-crm-chip").forEach(function (x) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
@@ -1835,9 +1857,8 @@
           if (ok) shownN++;
         });
         body.querySelectorAll(".lg-group").forEach(function (h) {
-          var any = false, n = h.nextElementSibling;
-          while (n && n.classList.contains("lg-person-row")) { if (!n.hidden) any = true; n = n.nextElementSibling; }
-          h.hidden = !any;
+          h.hidden = !h.nextElementSibling.querySelector(".lg-person-row:not([hidden])");
+          h.nextElementSibling.hidden = h.hidden;
         });
         countEl.textContent = (q || crmF.f !== "all") ? shownN + " daripada " + total + " orang" : total + " orang";
       }
@@ -1848,7 +1869,9 @@
         });
         if (!rows.length) return;
         body.appendChild(el("h3", "lg-group", g[1]));
-        rows.forEach(function (row) { body.appendChild(personCard(row)); });
+        var grid = el("div", "crm-grid");
+        rows.forEach(function (row) { grid.appendChild(personCard(row)); });
+        body.appendChild(grid);
       });
       setTimeout(applyFilter);
 
@@ -1878,37 +1901,118 @@
         return "https://wa.me/" + d;
       }
 
-      // One line per person in the list; tapping it opens the popup with all the details.
+      function initials(name) {
+        var p = String(name || "").replace(/^\s*(cikgu|cg|ustazah|ustaz|encik|puan|tuan|en|pn|dr|hj|hjh)\b\.?\s*/i, "").trim().split(/\s+/).filter(Boolean);
+        return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
+      }
+      // One icon per person: initials inside a ring that shows the checklist so far. A named person opens their
+      // profile page (#/CAW/SEKOLAH/crm/<row>); an empty slot opens the form straight away.
       function personCard(row) {
-        var wrap = el("div", "lg-person-row");
-        wrap.dataset.search = [row.w[C.nama], row.w[C.entiti], row.w[C.pic], crmLevelValue(row)].join(" ").toLowerCase();
-        wrap.dataset.ada = filled(row.w[C.nama]) ? "1" : "0";
-        wrap.dataset.isnew = row.r == null ? "1" : "0";
-        wrap.appendChild(personButton(row));
+        var sm = summaryOf(row), level = crmLevelValue(row);
+        var b = button("lg-person-row crm-tile" + (sm.empty ? " is-empty" : "") + (/blacklist/i.test(level) ? " is-black" : ""), null, function () {
+          if (sm.empty || row.r == null) openPerson(row, row.r == null); else location.hash = schoolHash("crm") + "/" + row.r;
+        });
+        b.dataset.search = [row.w[C.nama], row.w[C.entiti], row.w[C.pic], level].join(" ").toLowerCase();
+        b.dataset.ada = filled(row.w[C.nama]) ? "1" : "0";
+        b.dataset.isnew = row.r == null ? "1" : "0";
+        var ring = el("span", "crm-ring");
+        ring.style.setProperty("--p", (checks.length ? Math.round(sm.done / checks.length * 100) : 0) + "%");
+        var face = el("span", "crm-face", sm.empty ? null : initials(row.w[C.nama]));
+        if (sm.empty) face.appendChild(icon("tambah"));
+        ring.appendChild(face);
+        if (level) ring.appendChild(el("span", "crm-level", /blacklist/i.test(level) ? "!" : level));
+        b.appendChild(ring);
+        b.appendChild(el("span", "crm-name", sm.empty ? row.w[C.entiti] || sm.name : sm.name));
+        b.appendChild(el("span", "crm-sub", sm.empty ? "Belum diisi" : row.w[C.entiti] || "–"));
+        b.setAttribute("aria-label", [sm.name, row.w[C.entiti], level, sm.done + " daripada " + checks.length + " checklist"].filter(String).join(", "));
+        return b;
+      }
+
+      // Profile page of one cikgu, laid out like Profil Mutarobbi (.pj-* styles). Read only: Edit opens the form.
+      state.crmProfile = function (host, r) {
+        host.textContent = "";
+        var row = model.rows.filter(function (x) { return x.r != null && String(x.r) === String(r); })[0];
+        if (!row || !hasContent(row.w, "crm")) {
+          host.appendChild(el("p", "lg-empty", "Cikgu ini tidak dijumpai. Mungkin sudah dipadam dalam sheet."));
+          return;
+        }
+        var sm = summaryOf(row), ticks = ticksOf(row), level = crmLevelOf(ticks), black = /blacklist/i.test(row.w[C.level] || "");
+        function ic(node, name) { var i = el("span", "pj-ic"); i.appendChild(icon(name)); node.insertBefore(i, node.firstChild); return node; }
+        function edit() { openPerson(row, false); }
+
+        var hero = el("section", "pj-hero");
+        hero.appendChild(el("div", "pj-avatar", sm.empty ? "?" : initials(sm.name)));
+        var ht = el("div", "pj-hero-text");
+        ht.appendChild(el("h1", "pj-hero-name", sm.name));
+        ht.appendChild(el("span", "pj-hero-badge" + (black ? " is-black" : ""), black ? "BLACKLIST" : level ? "Level " + level : "Belum L1"));
+        var meta = el("div", "pj-hero-meta");
+        [["cikgu", row.w[C.entiti]], ["sekolah", state.sekolah], ["profil", row.w[C.pic] && "PIC " + row.w[C.pic]]].forEach(function (m) {
+          if (m[1]) meta.appendChild(ic(el("span", "pj-hero-chip", m[1]), m[0]));
+        });
+        ht.appendChild(meta);
+        hero.appendChild(ht);
+        host.appendChild(hero);
+
+        var acts = el("div", "pj-acts");
+        acts.appendChild(ic(button("pj-act is-main", "Edit", edit), "panduan"));
         var wa = waLink(row.w[C.tel]);
         if (wa) {
-          var a = el("a", "lg-person-wa", "WhatsApp");
+          var a = el("a", "pj-act", "WhatsApp");
           a.href = wa; a.target = "_blank"; a.rel = "noopener";
-          a.setAttribute("aria-label", "WhatsApp " + (row.w[C.nama] || ""));
-          wrap.appendChild(a);
+          acts.appendChild(ic(a, "chat"));
+          var tel = el("a", "pj-act", "Telefon");
+          tel.href = "tel:" + String(row.w[C.tel]).replace(/[^\d+]/g, "");
+          acts.appendChild(ic(tel, "telefon"));
         }
-        return wrap;
-      }
-      function personButton(row) {
-        var sm = summaryOf(row);
-        var card = button("lg-person lg-person-btn", null, function () { openPerson(row, false); });
-        var left = el("span", "lg-person-left");
-        var name = el("span", "lg-person-name" + (sm.empty ? " is-empty" : ""), sm.name);
-        left.appendChild(name);
-        left.appendChild(el("span", "lg-person-meta", sm.meta));
-        card.appendChild(left);
-        var done = el("span", "lg-progress", sm.done + "/" + checks.length);
-        done.style.setProperty("--p", Math.round(sm.done / checks.length * 100) + "%");
-        card.appendChild(done);
-        card.appendChild(el("span", "lg-person-go", "›"));
-        if (row.r == null) card.classList.add("is-new");
-        return card;
-      }
+        host.appendChild(acts);
+
+        function section(title, iconName, count) {
+          var det = el("details", "pj-sec"), sum = el("summary", "pj-sec-head"), body = el("div", "pj-sec-body");
+          det.open = true;
+          sum.appendChild(ic(el("span", "pj-sec-title", title), iconName));
+          if (count) sum.appendChild(el("span", "pj-count", count));
+          det.appendChild(sum); det.appendChild(body);
+          host.appendChild(det);
+          return body;
+        }
+        var born = isoDate(row.w[C.lahir]).split("-");
+        var dl = el("dl", "pj-pairs");
+        [["Nombor telefon", row.w[C.tel]], ["Tarikh lahir", born.length === 3 ? +born[2] + "/" + +born[1] + "/" + born[0] : row.w[C.lahir]],
+         ["PIC CRM", row.w[C.pic]], ["Pemanfaatan", row.w[C.perm]], [kpi.headers[0] || "Kategori Cikgu", row.w[C.kat]],
+         [kpi.headers[4] || "Nota", row.w[C.nota]], [kpi.headers[5] || "Collect Video Feedback", row.w[C.video]]].forEach(function (p) {
+          var v = String(p[1] == null ? "" : p[1]).trim(), dd = el("dd", v ? null : "is-empty", v || "–");
+          if (/^https?:\/\/\S+$/i.test(v)) {
+            var link = el("a", null, "Buka pautan ↗");
+            link.href = v; link.target = "_blank"; link.rel = "noopener";
+            dd.textContent = ""; dd.appendChild(link);
+          }
+          dl.appendChild(el("dt", null, p[0]));
+          dl.appendChild(dd);
+        });
+        section("Maklumat", "profil").appendChild(dl);
+
+        var cl = section("Checklist hubungan", "simpan", sm.done + "/" + checks.length);
+        var at = 0;
+        crmLevels().forEach(function (L) {
+          var g = el("div", "lg-crmgroup"), gh = el("div", "lg-crmgroup-head"), ul = el("ul", "crm-ticks"), got = 0;
+          for (var j = 0; j < L.count && at < checks.length; j++, at++) {
+            var on = ticks[at] === true;
+            if (on) got++;
+            var li = el("li", on ? "is-on" : "", checks[at]);
+            li.insertBefore(el("span", "crm-tick", on ? "✓" : ""), li.firstChild);
+            li.appendChild(el("span", "sr-only", on ? " (selesai)" : " (belum)"));
+            ul.appendChild(li);
+          }
+          gh.appendChild(el("span", "lg-crmgroup-l", "L" + L.n));
+          gh.appendChild(el("span", "lg-crmgroup-name", L.name));
+          gh.appendChild(el("span", "lg-crmlevel-n", got + "/" + L.count));
+          g.classList.toggle("is-done", got === L.count);
+          g.appendChild(gh); g.appendChild(ul);
+          cl.appendChild(g);
+        });
+        host.appendChild(ic(button("pj-edit-big", "Edit Maklumat", edit), "panduan"));
+      };
+      if (state.person) paintPerson();   // the rows were redrawn (edited or saved) while a profile is open
 
       function openPerson(row, isNew) {
         var modal;

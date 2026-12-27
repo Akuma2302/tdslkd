@@ -88,7 +88,9 @@
     chevron: "M9 6l6 6-6 6",
     cari: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4",
     tambah: "M12 5v14M5 12h14",
-    simpan: "M5 13l4 4 10-10"
+    simpan: "M5 13l4 4 10-10",
+    chat: "M4 20l1.3-3.9A8 8 0 1 1 8 19.2L4 20ZM9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5Z",
+    telefon: "M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3Z"
   };
   function icon(name, cls) {
     var ns = "http://www.w3.org/2000/svg";
