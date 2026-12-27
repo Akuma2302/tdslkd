@@ -1093,8 +1093,8 @@
       var full = button("sc-fullname" + (d.namaPenuh ? "" : " is-empty"), d.namaPenuh || "+ Tambah nama penuh sekolah", editFullName);
       full.title = d.namaPenuh ? "Nama penuh sekolah · tekan untuk ubah" : "Nama penuh sekolah belum diisi";
       ht.appendChild(full);
-      ht.appendChild(el("p", "sc-sub", "Cawangan " + d.cawangan));
       var tags = el("div", "sc-tags");
+      tags.appendChild(el("span", "sc-sub", "Cawangan " + d.cawangan));
       var n = (d.progress && d.progress.note) || {};
       var st = n.status || "";
       var stTag = el("span", "sc-tag " + (st === "Legal with B&W" ? "is-ok" : st === "Legal w/o B&W" ? "is-mid" : st === "Tidak Legal" ? "is-no" : "is-empty"),
@@ -1105,16 +1105,19 @@
       ht.appendChild(tags);
       // who holds the school: PR Officer (opens Telegram) and Murabbi
       var who = el("div", "sc-who");
-      var line = function (label, nodes, none) {
-        var l = el("p", "sc-who-line");
+      var line = function (label, iconName, nodes, none) {
+        var box = el("div", "sc-who-line" + (nodes.length ? "" : " is-none")), av = el("span", "sc-who-ic"), l = el("div", "sc-who-text");
+        av.appendChild(icon(iconName));
+        box.appendChild(av);
+        box.appendChild(l);
         l.appendChild(el("span", "sc-who-label", label));
         var v = el("span", "sc-who-names");
         if (nodes.length) nodes.forEach(function (x, i) { if (i) v.appendChild(document.createTextNode(", ")); v.appendChild(x); });
         else v.appendChild(button("sc-who-none", none, function () { goTo("pic"); }));
         l.appendChild(v);
-        who.appendChild(l);
+        who.appendChild(box);
       };
-      line("PR Officer", prPeople().map(function (p) {
+      line("PR Officer", "pr", prPeople().map(function (p) {
         if (!p.username) return el("span", null, p.nama);
         var a = el("a", null, p.nama || "@" + p.username);
         a.href = "https://t.me/" + encodeURIComponent(p.username); a.target = "_blank"; a.rel = "noopener";
@@ -1122,8 +1125,8 @@
         return a;
       }), "Belum ada");
       var mus = schoolMurabbi();
-      if (mus) line("Murabbi", mus.map(function (p) { return el("span", null, p.singkatan || p.nama); }), "Belum ada");
-      ht.appendChild(who);
+      line("Murabbi", "mutarobbi", mus ? mus.map(function (p) { return el("span", null, p.singkatan || p.nama); }) : [el("span", null, "…")], "Belum ada");
+      head.appendChild(who);
     }
 
 

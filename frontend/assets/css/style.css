@@ -3202,10 +3202,19 @@ a.sc-tile { color: inherit; text-decoration: none; }
 .sc-tiles-when { margin: 0.1rem 0 0.5rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 .sc-tiles-title + .sc-tiles-group { margin-top: 0; }
 /* School dashboard: who holds the school, four numbers, to-do list, Planning Halaqah and CRM cards */
-.sc-who { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.7rem; }
-.sc-who-line { display: flex; gap: 0.6rem; margin: 0; font-size: 0.88rem; line-height: 1.45; }
-.sc-who-label { flex: none; width: 5.2rem; color: var(--muted); }
-.sc-who-names { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* header: the name on the left, PR Officer and Murabbi as two boxes on the right (below the name on phones) */
+.sc-head.sc-hero { flex-wrap: wrap; align-items: center; gap: 0.9rem 1.2rem; }
+.sc-hero .sc-hero-text { flex: 1 1 240px; min-width: 0; }
+.sc-hero .sc-tags { align-items: center; gap: 0.4rem 0.7rem; margin-top: 0.4rem; }
+.sc-hero .sc-tags .sc-sub { margin: 0; font-size: 0.9rem; }
+.sc-who { flex: 1 1 290px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.sc-who-line { display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.7rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(0, 0, 0, 0.25); }
+.sc-who-line.is-none { border-style: dashed; border-color: rgba(255, 166, 107, 0.45); }
+.sc-who-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: rgba(255, 195, 0, 0.14); color: var(--accent); }
+.sc-who-ic svg { width: 18px; height: 18px; }
+.sc-who-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.sc-who-label { color: var(--muted); font-size: 0.75rem; }
+.sc-who-names { min-width: 0; font-size: 0.92rem; font-weight: 700; overflow-wrap: anywhere; }
 .sc-who-names a { color: var(--accent); }
 .sc-who-none { padding: 0; border: 0; background: none; color: #ffa66b; font: inherit; text-decoration: underline; cursor: pointer; }
 .sc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin: 0 0 0.9rem; }
