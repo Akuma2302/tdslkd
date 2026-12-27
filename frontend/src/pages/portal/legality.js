@@ -688,11 +688,19 @@
       t.appendChild(el("span", "sc-tile-flag", "!"));   // needs action: not shown by colour alone
       grid.appendChild(t);
     });
+    // Planning mingguan of this school: a page of its own (/planning), not a part of this one
+    var pl = el("a", "sc-tile is-link"), pic = el("span", "sc-tile-ic");
+    pl.href = "/planning" + schoolHash();
+    pic.appendChild(icon("minggu"));
+    pl.appendChild(pic);
+    pl.appendChild(el("span", "sc-tile-label", "Planning"));
+    pl.appendChild(el("span", "sc-tile-sub", "Ikut week"));
+    grid.appendChild(pl);
     box.appendChild(grid);
     paintTiles();
   }
   function paintTiles() {
-    root.querySelectorAll(".sc-tile").forEach(function (t) {
+    root.querySelectorAll(".sc-tile:not(.is-link)").forEach(function (t) {
       var k = t.dataset.key;
       var st = sectionStatus(k);
       // Fasa is "to do" until 10/10: not a warning on the menu (only when edited and not yet saved)

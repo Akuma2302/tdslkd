@@ -68,10 +68,10 @@
     {
       id: "planning", label: "Planning", status: "Aktif",
       title: "Planning", href: "/planning",
-      short: "Planning mingguan setiap murabbi.",
-      desc: "Planning mingguan murabbi: tarikh, PIC, pengisi, tema, tanam pancang, game dan CTA setiap week.",
-      source: "Tab PLANNING MURABBI dalam sheet Database Profil Pengguna",
-      menu: [{ id: "planning", label: "Planning saya", href: "/planning", hint: "Planning mingguan anda" }]
+      short: "Planning mingguan setiap sekolah.",
+      desc: "Planning mingguan ikut sekolah: tarikh, PIC, pengisi, tema, tanam pancang, game dan CTA setiap week.",
+      source: "Tab PLANNING SEKOLAH dalam sheet Database Profil Pengguna",
+      menu: [{ id: "planning", label: "Planning sekolah", href: "/planning", hint: "Planning mingguan setiap sekolah" }]
     }
   ];
   window.PORTAL_TABS = TABS;

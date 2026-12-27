@@ -3153,3 +3153,6 @@ a.pf-row:hover, button.pf-row:hover { background: rgba(255, 255, 255, 0.03); }
 .pn-table .pn-text { min-width: 110px; max-width: 280px; white-space: pre-line; }
 .pn-table .pn-nowrap, .pn-table .pn-yes { white-space: nowrap; }
 .pn-table .pn-yes { color: #7ddc9a; font-weight: 700; }
+.app-shell input.lg-search.pn-find { width: 100%; max-width: none; margin: 0 0 0.9rem; }
+.pn-school { margin-top: 1.2rem; }
+a.sc-tile { color: inherit; text-decoration: none; }

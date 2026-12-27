@@ -153,21 +153,22 @@ mengubah kod.
 
 ---
 
-## Sheet Database Profil Pengguna: tab `PLANNING MURABBI`
+## Sheet Database Profil Pengguna: tab `PLANNING SEKOLAH`
 
-Planning mingguan setiap murabbi (portal `/planning`; admin: Unit Murabbi → Planning Murabbi). Satu baris bagi
+Planning mingguan setiap sekolah (portal `/planning`, semua ahli boleh ubah; admin: Unit Murabbi → Planning Murabbi). Satu baris bagi
 setiap week. Tab dibuat sendiri pada simpanan pertama, jadi tiada fungsi yang perlu dijalankan.
 
 | Lajur | Isi |
 |---|---|
 | A | ID |
-| B | Email pemilik (hanya pemilik boleh ubah atau padam barisnya melalui portal) |
-| C | Nama murabbi |
+| B | Cawangan |
+| C | Sekolah (nama tab sekolah) |
 | D | Week (nombor) |
 | E | Tarikh |
 | F–K | PIC · Tema · Pengisi · Tanam pancang · Game · CTA |
 | L | Update (tick) |
-| M | Dikemas kini |
+| M | Dikemas kini oleh |
+| N | Dikemas kini |
 
 ---
 

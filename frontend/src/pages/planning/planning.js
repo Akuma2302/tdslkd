@@ -1,8 +1,9 @@
-// Planning (user portal): the member's own weekly plan — week, tarikh, PIC, tema, pengisi, tanam pancang, game,
-// CTA and whether it is updated. Every murabbi has a plan of their own; the admin reads them all under
-// Unit Murabbi → Planning Murabbi (features/murabbi/planning-admin.js).
-// Data: GET "planning" · POST "savePlanning" / "deletePlanning" (tab PLANNING MURABBI). Nothing is saved until
-// Simpan is pressed; closing the form with changes asks first.
+// Planning (user portal): one weekly plan per school — week, tarikh, PIC, tema, pengisi, tanam pancang, game, CTA
+// and whether it is updated. Shared by everyone, like the other school data; also opened from the school's page
+// (portal/legality.js). The admin reads all of them under Unit Murabbi → Planning Murabbi (features/murabbi/planning-admin.js).
+// Data: GET "planning" (one cawangan) · POST "savePlanning" / "deletePlanning" (tab PLANNING SEKOLAH). Nothing is
+// saved until Simpan is pressed; closing the form with changes asks first.
+// Routes: #/ (my schools + cawangan) · #/CAW (its schools) · #/CAW/SEKOLAH (the weeks)
 (function () {
   "use strict";
 
@@ -16,7 +17,9 @@
     { key: "pancang", label: "Tanam pancang", list: "ol", hint: "Satu perkara satu baris" },
     { key: "cta", label: "CTA", list: "ul", hint: "Satu tindakan satu baris" }
   ];
-  var state = { rows: null, login: true }, opened = {}, toastTimer;
+  var CAWANGAN = ["TENGAH", "UTARA", "PT", "INDONESIA", "BORNEO", "MEA"];
+  var CAW_NAME = { TENGAH: "Tengah", UTARA: "Utara", PT: "Pantai Timur", INDONESIA: "Indonesia", BORNEO: "Borneo", MEA: "MEA (EG/JO)" };
+  var state = { cawangan: null, sekolah: "", rows: null, schools: null }, opened = {}, toastTimer;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -51,63 +54,161 @@
   }
   function byDate(a, b) { return a.tarikh.localeCompare(b.tarikh) || a.week - b.week; }
 
-  // ---------- Page ----------
+  // ---------- Routing ----------
 
-  function memoKey() {
+  function parse() {
+    var p = location.hash.replace(/^#\/?/, "").split("/").map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
+    var c = CAWANGAN.indexOf(p[0]) > -1 ? p[0] : "";
+    return { cawangan: c, sekolah: c && p[1] ? p[1] : "" };
+  }
+  function hashOf(c, s) { return "#/" + encodeURIComponent(c) + (s ? "/" + encodeURIComponent(s) : ""); }
+  function cawName(c) { return CAW_NAME[c] || c; }
+  function shell(title, back) {
+    if (window.YoshShell) window.YoshShell.setTitle(title, back ? function () { location.hash = back; } : null);
+  }
+  function memoKey() { return { action: "planning", cawangan: state.cawangan }; }
+  function rowsOf(s) { return state.rows.filter(function (r) { return r.sekolah === s; }); }
+  function formOpen() { return !!document.querySelector("dialog.ym[open]"); }
+
+  function route() {
+    var r = parse();
+    if (r.cawangan !== state.cawangan) { state.rows = null; state.schools = null; }
+    state.cawangan = r.cawangan; state.sekolah = r.sekolah;
+    window.scrollTo(0, 0);
+    if (!r.cawangan) return showStart();
+    if (state.rows && state.schools) return draw();
+    load();
+  }
+  window.addEventListener("hashchange", route);
+
+  function fail(e) {
+    root.textContent = "";
+    if (e && e.kod && window.YoshGate) { window.YoshGate.show("Sesi anda sudah tamat. Log masuk semula."); window.YoshGate.ready(route); return; }
+    var box = el("div", "borang-card borang-message warn");
+    box.appendChild(el("h2", "borang-message-title", "Tidak dapat dimuatkan"));
+    box.appendChild(el("p", null, YoshErr(e)));
+    box.appendChild(button("link-btn", "Cuba lagi", route));
+    root.appendChild(box);
+  }
+  function load() {
+    var caw = state.cawangan;
+    shell(state.sekolah || cawName(caw), state.sekolah ? hashOf(caw) : "#/");
+    root.textContent = "";
+    root.appendChild(el("p", "borang-status", "Memuatkan planning " + cawName(caw) + "…"));
+    var failed = false;
+    function ready() { if (!failed && state.cawangan === caw && state.rows && state.schools && !formOpen()) draw(); }   // not under someone filling in the form
+    function bad(e) { if (state.cawangan === caw && !failed) { failed = true; fail(e); } }
+    Api.fresh(memoKey(), function (d) { if (state.cawangan === caw) { state.rows = d.rows || []; ready(); } }).catch(bad);
+    Api.fresh({ action: "schoolList", cawangan: caw }, function (d) {
+      if (state.cawangan === caw) { state.schools = { names: d.schools || [], penuh: d.penuh || {} }; ready(); }
+    }).catch(bad);
+  }
+
+  // ---------- Step 1: my schools, or a cawangan ----------
+
+  function row(title, sub, hash, iconName) {
+    var a = el("a", "app-row");
+    a.href = hash;
+    if (iconName) { var ic = el("span", "app-row-icon"); ic.appendChild(icon(iconName)); a.appendChild(ic); }
+    var t = el("span", "app-row-text");
+    t.appendChild(el("span", "app-row-title", title));
+    if (sub) t.appendChild(el("span", "app-row-sub", sub));
+    a.appendChild(t);
+    var go = el("span", "app-row-go"); go.appendChild(icon("chevron")); a.appendChild(go);
+    return a;
+  }
+  function showStart() {
+    shell(null);
+    root.textContent = "";
+    root.appendChild(el("h1", "app-h1", "Planning"));
+    root.appendChild(el("p", "app-lead", "Planning mingguan ikut sekolah"));
+    var mine = el("div");
+    root.appendChild(mine);
+    root.appendChild(el("h2", "pn-group", "Cawangan"));
+    var list = el("div", "app-list");
+    CAWANGAN.forEach(function (c) { list.appendChild(row(cawName(c), "", hashOf(c))); });
+    root.appendChild(list);
     var me = {};
     try { me = JSON.parse(sessionStorage.getItem("yosh:me") || "{}") || {}; } catch (e) {}
-    return { action: "planning", email: me.email || "" };
-  }
-  function take(d) { state.rows = d.rows || []; state.login = d.login !== false; }
-  function load() {
-    if (!state.rows) {
-      root.textContent = "";
-      root.appendChild(el("p", "borang-status", "Memuatkan planning…"));
-    }
-    Api.fresh(memoKey(), function (d) {
-      take(d);
-      if (!document.querySelector("dialog.ym[open]")) draw();   // not under someone who is filling in the form
-    }).catch(function (e) {
-      root.textContent = "";
-      if (e && e.kod && window.YoshGate) { window.YoshGate.show("Sesi anda sudah tamat. Log masuk semula."); window.YoshGate.ready(load); return; }
-      var box = el("div", "borang-card borang-message warn");
-      box.appendChild(el("h2", "borang-message-title", "Tidak dapat dimuatkan"));
-      box.appendChild(el("p", null, YoshErr(e)));
-      box.appendChild(button("link-btn", "Cuba lagi", load));
-      root.appendChild(box);
-    });
+    if (!me.email) return;
+    Api.fresh({ action: "profile", email: me.email }, function (p) {   // the schools in their Profil come first
+      var own = (p.sekolah || []).filter(function (s) { return s.singkatan && CAWANGAN.indexOf(s.cawangan) > -1; }), seen = {};
+      mine.textContent = "";
+      if (!own.length) return;
+      mine.appendChild(el("h2", "pn-group", "Sekolah saya"));
+      var l = el("div", "app-list");
+      own.forEach(function (s) {
+        var h = hashOf(s.cawangan, s.singkatan);
+        if (seen[h]) return;
+        seen[h] = 1;
+        l.appendChild(row(s.singkatan, [s.penuh, cawName(s.cawangan)].filter(Boolean).join(" · "), h, "sekolah"));
+      });
+      mine.appendChild(l);
+    }).catch(function () {});   // the cawangan list still works
   }
 
-  function draw() {
+  // ---------- Step 2: the schools of a cawangan · Step 3: one school's weeks ----------
+
+  function draw() { if (state.sekolah) showSchool(); else showSchools(); }
+  function showSchools() {
+    var caw = state.cawangan;
+    shell(cawName(caw), "#/");
+    root.textContent = "";
+    root.appendChild(el("h1", "app-h1", "Planning"));
+    root.appendChild(el("p", "app-lead", cawName(caw) + " · pilih sekolah"));
+    var search = el("input", "borang-input lg-search pn-find"), list = el("div", "app-list");
+    search.type = "search"; search.placeholder = "Cari sekolah"; search.setAttribute("aria-label", "Cari sekolah");
+    var empty = el("p", "lg-empty");
+    root.appendChild(search); root.appendChild(list); root.appendChild(empty);
+    function fill() {
+      var q = search.value.trim().toLowerCase(), today = isoOf(new Date());
+      list.textContent = "";
+      var shown = state.schools.names.filter(function (n) { return !q || (n + " " + (state.schools.penuh[n] || "")).toLowerCase().indexOf(q) > -1; })
+        .sort(function (a, b) { return a.localeCompare(b); });
+      shown.forEach(function (n) {
+        var rs = rowsOf(n), next = rs.filter(function (r) { return r.tarikh >= today; }).sort(byDate)[0];
+        list.appendChild(row(n, !rs.length ? "Belum ada planning" : rs.length + " week" + (next ? " · seterusnya " + dayText(next.tarikh) : ""), hashOf(caw, n), "sekolah"));
+      });
+      list.hidden = !shown.length;
+      empty.hidden = !!shown.length;
+      empty.textContent = q ? "Tiada sekolah sepadan." : "Belum ada sekolah dalam cawangan ini.";
+    }
+    search.addEventListener("input", fill);
+    fill();
+  }
+  function showSchool() {
+    var caw = state.cawangan, name = state.sekolah, rows = rowsOf(name);
+    shell(name, hashOf(caw));
     root.textContent = "";
     var head = el("div", "pn-head"), txt = el("div");
     txt.appendChild(el("h1", "app-h1", "Planning"));
-    txt.appendChild(el("p", "app-lead", "Planning mingguan anda"));
+    txt.appendChild(el("p", "app-lead", [name, cawName(caw)].join(" · ")));
     head.appendChild(txt);
     root.appendChild(head);
-    if (!state.login) {
-      var no = el("div", "lg-empty pj-empty-cta");
-      no.appendChild(el("p", null, "Planning disimpan ikut akaun anda. Log masuk dengan Google @yoshleader.com untuk mengisinya."));
-      root.appendChild(no);
+    if (state.schools.names.indexOf(name) < 0) {
+      root.appendChild(el("p", "lg-empty", "Sekolah ini tiada dalam senarai " + cawName(caw) + "."));
       return;
     }
-    if (!state.rows.length) {
+    if (rows.length) {
+      head.appendChild(button("lg-add-btn", "+ Tambah week", function () { openForm(null); }));
+      var today = isoOf(new Date());
+      var next = rows.filter(function (r) { return r.tarikh >= today; }).sort(byDate);
+      var past = rows.filter(function (r) { return !(r.tarikh >= today); }).sort(byDate).reverse();
+      var first = (next[0] || past[0]).id;   // the coming week (else the latest one) starts open
+      [["Akan datang", next], ["Sudah lepas", past]].forEach(function (g) {
+        if (!g[1].length) return;
+        root.appendChild(el("h2", "pn-group", g[0]));
+        g[1].forEach(function (r) { root.appendChild(card(r, r.id === first)); });
+      });
+    } else {
       var empty = el("div", "lg-empty pj-empty-cta");
-      empty.appendChild(el("p", null, "Belum ada planning. Mulakan dengan week pertama."));
+      empty.appendChild(el("p", null, "Belum ada planning untuk " + name + ". Mulakan dengan week pertama."));
       empty.appendChild(button("lg-add-btn", "+ Tambah week", function () { openForm(null); }));
       root.appendChild(empty);
-      return;
     }
-    head.appendChild(button("lg-add-btn", "+ Tambah week", function () { openForm(null); }));
-    var today = isoOf(new Date());
-    var next = state.rows.filter(function (r) { return r.tarikh >= today; }).sort(byDate);
-    var past = state.rows.filter(function (r) { return !(r.tarikh >= today); }).sort(byDate).reverse();
-    var first = (next[0] || past[0]).id;   // the coming week (else the latest one) starts open
-    [["Akan datang", next], ["Sudah lepas", past]].forEach(function (g) {
-      if (!g[1].length) return;
-      root.appendChild(el("h2", "pn-group", g[0]));
-      g[1].forEach(function (r) { root.appendChild(card(r, r.id === first)); });
-    });
+    var to = el("a", "pj-act pn-school", "Buka halaman " + name);
+    to.href = "/legality/database" + hashOf(caw, name);
+    root.appendChild(to);
   }
 
   function card(r, first) {
@@ -148,7 +249,7 @@
   // ---------- Form ----------
 
   function openForm(r) {
-    var last = state.rows.slice().sort(byDate).pop();
+    var caw = state.cawangan, school = state.sekolah, last = rowsOf(school).sort(byDate).pop();
     var w = { week: r ? r.week : last ? last.week + 1 : 1, tarikh: r ? r.tarikh : "", done: r ? r.done : false };
     FIELDS.forEach(function (f) { w[f.key] = r ? r[f.key] : ""; });
     var was = JSON.stringify(w), busy = false, modal;
@@ -190,14 +291,15 @@
     function send(body, done) {
       if (busy) return;
       busy = true;
+      body.cawangan = caw; body.sekolah = school;
       var b = modal.el.querySelector(".ym-btn.is-primary");
       b.disabled = true; b.textContent = "Menyimpan…";
       Api.post(body).then(function (d) {
-        take(d);
-        Api.memoPut(memoKey(), d);
+        Api.memoPut({ action: "planning", cawangan: caw }, d);
+        if (state.cawangan === caw) state.rows = d.rows || [];
         was = JSON.stringify(w); busy = false;
         modal.close();
-        draw();
+        if (state.cawangan === caw && state.schools) draw();
         toast(done);
       }).catch(function (e) {
         busy = false;
@@ -207,7 +309,7 @@
       });
     }
     modal = window.YoshModal.open({
-      title: r ? "Edit week " + r.week : "Week baru", subtitle: r ? dayText(r.tarikh) : "Planning mingguan", body: form,
+      title: r ? "Edit week " + r.week : "Week baru", subtitle: [r ? dayText(r.tarikh) : "Planning mingguan", school].join(" · "), body: form,
       actions: [{ label: "Simpan", primary: true, onClick: function () {
         if (!(w.week >= 1 && w.week <= 99) || w.week % 1) return bad("Week mesti nombor 1 hingga 99.", wk);
         if (!w.tarikh) return bad("Pilih tarikh untuk week ini.", dt);
@@ -227,5 +329,5 @@
   }
 
   if (!Api || !Api.configured) root.appendChild(el("p", "borang-status", "Pautan Apps Script belum dimasukkan dalam src/config/config.js."));
-  else if (window.YoshGate) window.YoshGate.ready(load); else load();
+  else if (window.YoshGate) window.YoshGate.ready(route); else route();
 })();
