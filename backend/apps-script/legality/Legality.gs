@@ -3851,9 +3851,8 @@ function mutarabbiSummary() {
 var PROFILE_TAB = "Profil Pengguna";
 var PROFILE_HEAD = ["Email", "Nama Google", "Nama penuh", "Nama singkatan", "Cawangan alumni",
                     "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini", "Username Telegram",
-                    "No. telefon", "Tarikh lahir", "Nama murabbi", "Kemahiran"];   // the last four since 2026-12-29
+                    "No. telefon", "Tarikh lahir"];   // the last two since 2026-12-29
 // No. telefon and Tarikh lahir go only to the member themself (GET profile); admins see them in the spreadsheet.
-var PROFILE_KEMAHIRAN = ["Pengacara", "Fasilitator", "Penceramah", "Design", "Foto & video", "Media sosial", "IT", "Sukan & outdoor", "Memasak"];
 var PROFILE_TUGAS = ["Murabbi Sekolah", "PR Officer"];
 var PROFILE_PERANAN = ["Ahli biasa", "Mas'ul"];   // only for Tugas "Murabbi Sekolah"
 var PROFILE_MAX_SEKOLAH = 5;
@@ -3916,9 +3915,9 @@ function profileRow_(sh, email) {
 function readProfile(email) {
   email = text(email).toLowerCase();
   var out = { email: email, namaPenuh: "", namaSingkatan: "", telegram: "",
-              telefon: "", tarikhLahir: "", murabbi: "", kemahiran: [],
+              telefon: "", tarikhLahir: "",
               alumni: { cawangan: "", penuh: "", singkatan: "" }, sekolah: [],
-              options: { tugas: PROFILE_TUGAS, peranan: PROFILE_PERANAN, kemahiran: PROFILE_KEMAHIRAN, cawangan: CAWANGAN, maxSekolah: PROFILE_MAX_SEKOLAH } };
+              options: { tugas: PROFILE_TUGAS, peranan: PROFILE_PERANAN, cawangan: CAWANGAN, maxSekolah: PROFILE_MAX_SEKOLAH } };
   if (!email) return out;
   var sh = profileSheet_(false), r = profileRow_(sh, email);
   if (!r) return out;
@@ -3926,8 +3925,7 @@ function readProfile(email) {
   out.namaPenuh = text(v[2]); out.namaSingkatan = text(v[3]); out.telegram = text(v[9]).replace(/^@+/, "");
   out.alumni = { cawangan: text(v[4]), penuh: text(v[5]), singkatan: text(v[6]) };
   out.sekolah = profileSchools_(v[7]);
-  out.telefon = text(v[10]); out.tarikhLahir = text(v[11]); out.murabbi = text(v[12]);
-  out.kemahiran = text(v[13]).split(/\s*,\s*/).filter(Boolean);
+  out.telefon = text(v[10]); out.tarikhLahir = text(v[11]);
   return out;
 }
 /** The "Sekolah diamanahkan" cell, one school per line: CAWANGAN | Nama penuh | Singkatan | Tugas | Peranan */
@@ -4101,11 +4099,6 @@ function saveProfile(email, body) {
     var m = lahir.match(/^(\d{4})-(\d{2})-(\d{2})$/), dd = m && new Date(+m[1], +m[2] - 1, +m[3]);
     if (!m || dd.getMonth() !== +m[2] - 1 || +m[1] < 1930 || dd > new Date()) throw new Error("Tarikh lahir tidak sah.");
   }
-  var murabbi = clean(sent("murabbi"), 120);
-  var skills = [].concat(sent("kemahiran") || []).map(text).filter(Boolean);
-  if (body.kemahiran !== undefined) skills.forEach(function (k) {
-    if (PROFILE_KEMAHIRAN.indexOf(k) < 0 && before.kemahiran.indexOf(k) < 0) throw new Error("Kemahiran tidak dikenali: " + k);
-  });
   // (doPost already holds the script lock here)
   var sh = profileSheet_(true), r = profileRow_(sh, email) || Math.max(sh.getLastRow(), 1) + 1;
   if (sh.getMaxColumns() < PROFILE_HEAD.length) sh.insertColumnsAfter(sh.getMaxColumns(), PROFILE_HEAD.length - sh.getMaxColumns());
@@ -4114,7 +4107,7 @@ function saveProfile(email, body) {
   sh.getRange(r, 1, 1, PROFILE_HEAD.length).setValues([[
     email, safe(clean(body.nama, 120)), safe(clean(body.namaPenuh, 120)), safe(clean(body.namaSingkatan, 40)),
     alumni.cawangan, safe(alumni.penuh), safe(alumni.singkatan), safe(cell), new Date(), tg ? "@" + tg : "",
-    tel, lahir, safe(murabbi), skills.join(", ")
+    tel, lahir
   ]]);
   SpreadsheetApp.flush();
   // PR Officer = PIC Legality: every school this member is (or was) PR Officer of gets its list rebuilt from all profiles

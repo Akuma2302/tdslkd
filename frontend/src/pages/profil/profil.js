@@ -93,10 +93,8 @@
         return { cawangan: String(s.cawangan || ""), penuh: String(s.penuh || ""), singkatan: String(s.singkatan || ""),
                  tugas: String(s.tugas || ""), peranan: String(s.peranan || "") };
       }),
-      telefon: String(d.telefon || ""), tarikhLahir: String(d.tarikhLahir || ""), murabbi: String(d.murabbi || ""),
-      kemahiran: (d.kemahiran || []).map(String),
-      // the choices come from the server; an older server has none and does not keep these four yet
-      skills: (d.options && d.options.kemahiran) || null
+      telefon: String(d.telefon || ""), tarikhLahir: String(d.tarikhLahir || ""),
+      hasPeribadi: d.telefon !== undefined   // an older server does not send (or keep) these two yet
     };
   }
 
@@ -224,11 +222,9 @@
         return join([s.singkatan || s.penuh, s.tugas.join(" + "), s.peranan, cawName(s.cawangan)]);
       }));
       list.appendChild(r);
-      if (!d.skills) return;
+      if (!d.hasPeribadi) return;
       list.appendChild(row({ icon: "telefon", title: "Maklumat peribadi", onClick: function () { openEditor("peribadi"); },
-        sub: join([d.telefon, d.tarikhLahir && dateText(d.tarikhLahir), d.murabbi && "Murabbi: " + d.murabbi]) || empty }));
-      list.appendChild(row({ icon: "simpan", title: "Kemahiran", onClick: function () { openEditor("kemahiran"); },
-        sub: d.kemahiran.join(", ") || empty }));
+        sub: join([d.telefon, d.tarikhLahir && dateText(d.tarikhLahir)]) || empty }));
     }
 
     // ----- the pop-up -----
@@ -260,7 +256,7 @@
       function has(o) { return many ? obj[key].indexOf(o) > -1 : obj[key] === o; }
       var box = el("div", "lg-field is-wide");
       var lab = el("span", "lg-label", label);
-      if (many) lab.appendChild(el("span", "pf-label-note", options.length > 2 ? " · boleh pilih lebih satu" : " · boleh pilih dua-dua"));
+      if (many) lab.appendChild(el("span", "pf-label-note", " · boleh pilih dua-dua"));
       box.appendChild(lab);
       var g = el("div", "yc-chips pf-chips" + (many ? " is-many" : ""));
       g.setAttribute("role", many ? "group" : "radiogroup");
@@ -303,7 +299,7 @@
 
     // part: "nama" | "alumni" | "sekolah" — the pop-up shows only that part (the rest is sent back unchanged)
     var TITLES = { nama: "Nama", alumni: "Alumni sekolah", sekolah: "Sekolah yang diamanahkan",
-                   peribadi: "Maklumat peribadi", kemahiran: "Kemahiran" };
+                   peribadi: "Maklumat peribadi" };
     function openEditor(part) {
       if (!data || !window.YoshModal) return;
       var draft = JSON.parse(JSON.stringify(data));
@@ -341,17 +337,8 @@
         born.type = "date"; born.value = draft.tarikhLahir;
         born.min = "1930-01-01"; born.max = new Date().toISOString().slice(0, 10);
         g3.appendChild(field("Tarikh lahir", born, true));
-        g3.appendChild(field("Nama murabbi", textInput(draft, "murabbi", "cth. Ustaz Ali"), true));
         g3.appendChild(el("p", "pf-hint", "Nombor telefon dan tarikh lahir tidak dipaparkan kepada ahli lain. Hanya anda dan admin boleh lihat."));
         form.appendChild(g3);
-      }
-
-      if (part === "kemahiran") {
-        var g4 = el("div", "pf-school-fields");
-        // one from an older list is kept as a choice, so it is not lost on Simpan
-        var all = draft.skills.concat(draft.kemahiran.filter(function (k) { return draft.skills.indexOf(k) < 0; }));
-        g4.appendChild(chips(draft, "kemahiran", all, "Apa yang anda boleh bantu?"));
-        form.appendChild(g4);
       }
 
       var schools = el("div", "pf-schools");
@@ -481,9 +468,8 @@
           btn.disabled = true; btn.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
           var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan, telegram: draft.telegram,
                        alumni: draft.alumni, sekolah: flat(draft.sekolah) };
-          if (draft.skills) {
+          if (draft.hasPeribadi) {
             body.telefon = draft.telefon; body.tarikhLahir = draft.tarikhLahir;
-            body.murabbi = draft.murabbi; body.kemahiran = draft.kemahiran;
           }
           if (body.sekolah.length > MAX_SEKOLAH) {
             msg.textContent = "Maksimum " + MAX_SEKOLAH + " amanah. Sekolah dengan dua tugas dikira dua; anda ada " + body.sekolah.length + ".";
