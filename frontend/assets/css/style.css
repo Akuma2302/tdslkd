@@ -3300,13 +3300,9 @@ button.pf-full:hover { border-color: rgba(255, 195, 0, 0.45); }
 .pf-help dd { margin: 0.1rem 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
 .pf-edit .lg-field input[type="date"] { width: 100%; min-width: 0; }
 
-/* Profil → Menu tiles */
-.pf-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-.pf-tile { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; min-height: 92px; padding: 0.8rem 0.25rem 0.6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); text-align: center; text-decoration: none; }
-.pf-tile[hidden] { display: none; }
-.pf-tile:hover { border-color: rgba(255, 195, 0, 0.45); }
-.pf-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pf-tile-label { font-size: 0.75rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+/* Profil: Laporan Murabbi stays hidden until the profile says Murabbi Sekolah */
+.pf-row[hidden] { display: none; }
+.pf-row[hidden] + .pf-row { border-top: 0; }
 
 /* Kalendar, Hari jadi, Direktori ahli (info.html) */
 .in-empty { margin: 0.6rem 0; color: var(--muted); font-size: 0.9rem; }
