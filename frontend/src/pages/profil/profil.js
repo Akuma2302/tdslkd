@@ -96,7 +96,79 @@
     };
   }
 
-  function memberCard(u, role) {
+  // ---------- The top card: roles, three numbers, how complete the profile is ----------
+  function roleNames(d) {
+    var out = TUGAS.filter(function (t) { return d.sekolah.some(function (s) { return s.tugas === t; }); });
+    if (d.sekolah.some(function (s) { return s.peranan === "Mas'ul"; })) out.push("Mas'ul");
+    return out;
+  }
+  // part = the pop-up that fills it in
+  function checks(d) {
+    return [
+      { label: "Nama penuh", part: "nama", ok: !!d.namaPenuh },
+      { label: "Nama singkatan", part: "nama", ok: !!d.namaSingkatan },
+      { label: "Telegram", part: "nama", ok: !!d.telegram },
+      { label: "Alumni sekolah", part: "alumni", ok: !!(d.alumni.penuh || d.alumni.singkatan) },
+      { label: "Sekolah yang diamanahkan", part: "sekolah", ok: d.sekolah.some(function (s) { return s.singkatan && s.tugas; }) }
+    ];
+  }
+  function schoolHref(s, name) { return "/legality/database#/" + encodeURIComponent(s.cawangan) + "/" + encodeURIComponent(name); }
+  // d = the profile, home = GET home (as on Utama), null until it arrives, false when it could not be read
+  function paintTop(box, d, home, openEditor) {
+    box.textContent = "";
+    var names = roleNames(d);
+    if (names.length) {
+      var roles = el("div", "pf-roles");
+      names.forEach(function (n) { roles.appendChild(el("span", "pf-role", n)); });
+      box.appendChild(roles);
+    }
+
+    var schools = grouped(d.sekolah).filter(function (s) { return s.singkatan; });
+    if (schools.length) {
+      var rows = (home && home.schools) || [];
+      var prs = rows.filter(function (s) { return s.tugas === "PR Officer" && !s.error; });
+      var tasks = prs.reduce(function (n, s) { return n + (s.todo || []).length; }, 0);
+      var mt = home && home.mutarobbi;
+      var firstM = d.sekolah.filter(function (s) { return s.tugas === "Murabbi Sekolah" && s.singkatan; })[0];
+      var isPr = d.sekolah.some(function (s) { return s.tugas === "PR Officer"; });
+      var wait = home === null ? "…" : "–";
+      var stats = el("div", "pf-stats");
+      [
+        { n: String(schools.length), label: "Sekolah", href: schools.length === 1 ? schoolHref(schools[0], schools[0].singkatan) : "/legality/database" },
+        { n: !firstM ? "–" : mt ? String(mt.total) : wait, label: "Mutarobbi",
+          href: firstM ? "/pentajmikan#/" + encodeURIComponent(firstM.cawangan) + "/s/" + encodeURIComponent(firstM.singkatan) : "/pentajmikan" },
+        { n: !isPr ? "–" : prs.length ? String(tasks) : wait, label: "Perlu tindakan", bad: tasks > 0,
+          href: prs.length === 1 ? schoolHref(prs[0], prs[0].sekolah) : "/" }
+      ].forEach(function (s) {
+        var a = el("a", "pf-stat" + (s.bad ? " is-bad" : ""));
+        a.href = s.href;
+        a.appendChild(el("span", "pf-stat-n", s.n));
+        a.appendChild(el("span", "pf-stat-label", s.label));
+        stats.appendChild(a);
+      });
+      box.appendChild(stats);
+    }
+
+    var list = checks(d), missing = list.filter(function (c) { return !c.ok; });
+    var pct = Math.round((list.length - missing.length) / list.length * 100);
+    var bar = el(missing.length ? "button" : "div", "pf-full" + (missing.length ? "" : " is-ok"));
+    var head = el("span", "pf-full-head");
+    head.appendChild(el("span", "pf-full-title", missing.length ? "Profil " + pct + "% lengkap" : "Profil lengkap"));
+    head.appendChild(el("span", "pf-full-go", missing.length ? "Lengkapkan ›" : "✓"));
+    bar.appendChild(head);
+    if (missing.length) {
+      bar.type = "button";
+      bar.addEventListener("click", function () { openEditor(missing[0].part); });
+      var track = el("span", "pf-full-track"), fill = el("span", "pf-full-fill");
+      fill.style.width = pct + "%";
+      track.appendChild(fill);
+      bar.appendChild(track);
+      bar.appendChild(el("span", "pf-full-sub", "Belum diisi: " + missing.map(function (c) { return c.label; }).join(", ")));
+    }
+    box.appendChild(bar);
+  }
+
+  function memberCard(u, role, top) {
     var Api = window.LegalityApi;
     var sec = el("section", "pf-group");
     sec.appendChild(el("h2", "pf-group-title", "Maklumat ahli"));
@@ -110,6 +182,11 @@
     }
     var data = null;
     var PROFILE_Q = { action: "profile", email: u.email };
+    var home = null;
+    function loadHome() {
+      Api.fresh({ action: "home", email: u.email }, function (d) { home = d; if (data) paintTop(top, data, home, openEditor); })
+        .catch(function () { if (!home) { home = false; if (data) paintTop(top, data, home, openEditor); } });
+    }
 
     function addLines(r, lines) {
       var txt = r.querySelector(".pf-row-text");
@@ -123,6 +200,7 @@
         return;
       }
       var d = data, empty = "Belum diisi";
+      paintTop(top, d, home, openEditor);
       // each row opens a pop-up with only its own part
       list.appendChild(row({ icon: "profil", title: "Nama", onClick: function () { openEditor("nama"); },
         sub: d.namaSingkatan || d.namaPenuh || d.telegram
@@ -372,7 +450,7 @@
             return;
           }
           Api.post(body)
-            .then(function (d) { Api.memoPut(PROFILE_Q, d); data = normalise(d); paintList(); m.close(); })
+            .then(function (d) { Api.memoPut(PROFILE_Q, d); data = normalise(d); paintList(); m.close(); loadHome(); })
             .catch(function (e) {
               msg.textContent = YoshErr(e); msg.className = "pf-msg is-bad";
               btn.disabled = false; btn.textContent = "Simpan";
@@ -383,6 +461,7 @@
 
     // the copy from this session is shown at once (the email is only in the key, so another account never sees it)
     paintList();
+    loadHome();
     Api.fresh(PROFILE_Q, function (d, isCopy) {
       if (!isCopy && document.querySelector("dialog.ym[open]")) return;   // not under someone who is typing
       data = normalise(d); paintList();
@@ -413,11 +492,13 @@
     card.appendChild(el("p", "pf-name", u.name || (u.email ? u.email.split("@")[0] : "Ahli Yosh Junior")));
     card.appendChild(el("p", "pf-sub", u.email || "Log masuk dengan kod akses"));
     card.appendChild(el("span", "pf-status", u.email ? "Akaun @yoshleader aktif" : "Sesi aktif"));
+    var top = el("div", "pf-top");   // roles, numbers and completeness: filled in by memberCard
+    card.appendChild(top);
     root.appendChild(card);
 
     // (the "Yosh Junior · Bersama Membina Generasi" banner was removed 2026-12-02 so Maklumat ahli sits right under the card)
     // Maklumat ahli: names, alumni school and the schools they are given (saved per Google email on the server)
-    root.appendChild(memberCard(u, role));
+    root.appendChild(memberCard(u, role, top));
 
     // What used to be under "Lagi"
     root.appendChild(group("Menu", [
