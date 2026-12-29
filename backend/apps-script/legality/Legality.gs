@@ -733,7 +733,9 @@ function iso(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), "y
 // The comparable form of a cell: booleans for checkboxes, yyyy-mm-dd for dates, shown text otherwise.
 function cellValue(key, c, raw, shown) {
   if (isCheckbox(key, c)) return raw === true;
-  if (isDate(key, c)) return raw instanceof Date ? iso(raw) : text(shown);
+  // Tarikh Lahir (AH) kept unticked checkboxes when its column was inserted: FALSE there means empty. Read as text it
+  // also made every blank CRM row look filled, so a new cikgu went to an extra row at the bottom.
+  if (isDate(key, c)) return raw instanceof Date ? iso(raw) : typeof raw === "boolean" ? "" : text(shown);
   return text(shown);
 }
 
@@ -1233,7 +1235,7 @@ function saveAlumni(body) {
 //  - each school tab is read once (one getValues, markers found from that same block);
 //  - the result is cached for 6 hours and returned at once; after any save it is only marked out of date
 //    ("stale": true) and the admin page fetches a fresh copy in the background.
-var SUMMARY_KEY = "summary12", SUMMARY_STALE = "summaryStale";   // summary12: + 6 Sigma (AI); summary11: + Tarikh lahir (AH); summary10: CRM checklist N..AG (20 ticks); summary9: fasa with BnW split
+var SUMMARY_KEY = "summary13", SUMMARY_STALE = "summaryStale";   // summary13: FALSE in Tarikh lahir reads as empty; summary12: + 6 Sigma (AI); summary11: + Tarikh lahir (AH); summary10: CRM checklist N..AG (20 ticks); summary9: fasa with BnW split
 // The flag holds the time of the last save, so a summary that was already being built before that save does not clear it.
 function markSummaryStale() { CacheService.getScriptCache().put(SUMMARY_STALE, String(Date.now()), 21600); }
 
@@ -1314,7 +1316,7 @@ function summary(fresh) {
         crm.push([text(r[1]), text(r[3]), text(r[4]), text(r[6]), r[2] === true ? 1 : 0, text(r[7]), text(r[8]), text(r[9]),
                   r[10] instanceof Date ? iso(r[10]) : text(r[10]), summaryText(r[11]).slice(0, 300), text(r[12]),
                   r.slice(COL.KPI_CHECK - 1, COL.CHECK_LAST).map(function (v) { return v === true ? "1" : "0"; }).join(""),
-                  summaryText(r[5]).slice(0, 200), r[COL.BIRTH - 1] instanceof Date ? iso(r[COL.BIRTH - 1]) : text(r[COL.BIRTH - 1]),
+                  summaryText(r[5]).slice(0, 200), r[COL.BIRTH - 1] instanceof Date ? iso(r[COL.BIRTH - 1]) : (typeof r[COL.BIRTH - 1] === "boolean" ? "" : text(r[COL.BIRTH - 1])),
                   isSigmaHead_(a[1]) ? summaryText(r[COL.SIGMA - 1]).slice(0, 300) : ""]);
         var ph = text(r[COL.KPI]);       // I = Phase
         var kt = text(r[COL.KPI - 1]);   // H = Kategori
