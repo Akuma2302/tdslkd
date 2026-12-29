@@ -3299,3 +3299,5 @@ button.pf-full:hover { border-color: rgba(255, 195, 0, 0.45); }
 .pf-help dt { font-weight: 700; }
 .pf-help dd { margin: 0.1rem 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
 .pf-edit .lg-field input[type="date"] { width: 100%; min-width: 0; }
+
+.pf-row[hidden] { display: none; }

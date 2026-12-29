@@ -176,7 +176,7 @@
     return m ? +m[3] + " " + BULAN[+m[2] - 1] + " " + m[1] : iso;
   }
 
-  function memberCard(u, role, top) {
+  function memberCard(u, role, top, onProfile) {
     var Api = window.LegalityApi;
     var sec = el("section", "pf-group");
     sec.appendChild(el("h2", "pf-group-title", "Maklumat ahli"));
@@ -209,6 +209,7 @@
       }
       var d = data, empty = "Belum diisi";
       paintTop(top, d, home, openEditor);
+      onProfile(d);
       // each row opens a pop-up with only its own part
       list.appendChild(row({ icon: "profil", title: "Peribadi", onClick: function () { openEditor("peribadi"); },
         sub: join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : "", d.telegram ? "@" + d.telegram : "",
@@ -534,10 +535,18 @@
 
     // (the "Yosh Junior · Bersama Membina Generasi" banner was removed 2026-12-02 so Maklumat ahli sits right under the card)
     // Maklumat ahli: names, alumni school and the schools they are given (saved per Google email on the server)
-    root.appendChild(memberCard(u, role, top));
+    // Laporan Murabbi is only for members who are Murabbi Sekolah: shown once their profile says so
+    var report = row({ icon: "simpan", title: "Laporan Murabbi", sub: "Laporan usaha murabbi setiap bulan", href: "/borang" });
+    report.hidden = true;
+    root.appendChild(memberCard(u, role, top, function (d) {
+      report.hidden = !d.sekolah.some(function (s) { return s.tugas === "Murabbi Sekolah"; });
+    }));
 
     // What used to be under "Lagi"
     root.appendChild(group("Menu", [
+      row({ icon: "hantar", title: "Hantar program", sub: "Hantar maklumat program ke group Telegram cawangan", href: "/legality/program" }),
+      row({ icon: "minggu", title: "Program akan datang", sub: "Semua program, ikut minggu, bulan atau tahun", href: "/#program" }),
+      report,
       // (Pentajmikan is the Mutarobbi tab in the bottom bar since 2026-12-02; Alumni moved here)
       row({ icon: "alumni", title: "Alumni", sub: "Alumni Back to School ikut cawangan", href: "/alumni" }),
       row({ icon: "rancangan", title: "Pembinaan", sub: "KPI tarbiyah mutarobbi", href: "/pembinaan" })
