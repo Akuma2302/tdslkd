@@ -229,7 +229,7 @@ function doGet(e) {
     if (p.action === "ping") return json({ ok: true, role: role });
     if (p.action === "profile") {
       var em = text(sessionEmail_(p.kod)).toLowerCase();
-      return json(em ? fileCached_("profile", em, profileFileId_(), function () { return readProfile(em); }) : readProfile(""));
+      return json(em ? fileCached_("profile2", em, profileFileId_(), function () { return readProfile(em); }) : readProfile(""));
     }
     if (p.action === "mom") {
       if (role !== "tengah" && role !== "admin") throw new Error("KOD_SALAH");
@@ -3850,7 +3850,10 @@ function mutarabbiSummary() {
 // sessions have an email; code logins get { email: "" }.
 var PROFILE_TAB = "Profil Pengguna";
 var PROFILE_HEAD = ["Email", "Nama Google", "Nama penuh", "Nama singkatan", "Cawangan alumni",
-                    "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini", "Username Telegram"];
+                    "Sekolah alumni", "Singkatan sekolah alumni", "Sekolah diamanahkan", "Dikemas kini", "Username Telegram",
+                    "No. telefon", "Tarikh lahir", "Nama murabbi", "Kemahiran"];   // the last four since 2026-12-29
+// No. telefon and Tarikh lahir go only to the member themself (GET profile); admins see them in the spreadsheet.
+var PROFILE_KEMAHIRAN = ["Pengacara", "Fasilitator", "Penceramah", "Design", "Foto & video", "Media sosial", "IT", "Sukan & outdoor", "Memasak"];
 var PROFILE_TUGAS = ["Murabbi Sekolah", "PR Officer"];
 var PROFILE_PERANAN = ["Ahli biasa", "Mas'ul"];   // only for Tugas "Murabbi Sekolah"
 var PROFILE_MAX_SEKOLAH = 5;
@@ -3913,15 +3916,18 @@ function profileRow_(sh, email) {
 function readProfile(email) {
   email = text(email).toLowerCase();
   var out = { email: email, namaPenuh: "", namaSingkatan: "", telegram: "",
+              telefon: "", tarikhLahir: "", murabbi: "", kemahiran: [],
               alumni: { cawangan: "", penuh: "", singkatan: "" }, sekolah: [],
-              options: { tugas: PROFILE_TUGAS, peranan: PROFILE_PERANAN, cawangan: CAWANGAN, maxSekolah: PROFILE_MAX_SEKOLAH } };
+              options: { tugas: PROFILE_TUGAS, peranan: PROFILE_PERANAN, kemahiran: PROFILE_KEMAHIRAN, cawangan: CAWANGAN, maxSekolah: PROFILE_MAX_SEKOLAH } };
   if (!email) return out;
   var sh = profileSheet_(false), r = profileRow_(sh, email);
   if (!r) return out;
-  var v = sh.getRange(r, 1, 1, PROFILE_HEAD.length).getDisplayValues()[0];
+  var v = sh.getRange(r, 1, 1, Math.min(PROFILE_HEAD.length, sh.getMaxColumns())).getDisplayValues()[0];
   out.namaPenuh = text(v[2]); out.namaSingkatan = text(v[3]); out.telegram = text(v[9]).replace(/^@+/, "");
   out.alumni = { cawangan: text(v[4]), penuh: text(v[5]), singkatan: text(v[6]) };
   out.sekolah = profileSchools_(v[7]);
+  out.telefon = text(v[10]); out.tarikhLahir = text(v[11]); out.murabbi = text(v[12]);
+  out.kemahiran = text(v[13]).split(/\s*,\s*/).filter(Boolean);
   return out;
 }
 /** The "Sekolah diamanahkan" cell, one school per line: CAWANGAN | Nama penuh | Singkatan | Tugas | Peranan */
@@ -4035,7 +4041,8 @@ function profileRoles() {
   var out = { murabbi: [], pr: [] };
   var sh = profileSheet_(false);
   if (!sh || sh.getLastRow() < 2) return out;
-  sh.getRange(2, 1, sh.getLastRow() - 1, PROFILE_HEAD.length).getDisplayValues().forEach(function (r) {
+  sh.getRange(2, 1, sh.getLastRow() - 1, 10).getDisplayValues().forEach(   // without No. telefon and Tarikh lahir
+    function (r) {
     var email = text(r[0]).toLowerCase();
     if (!email) return;
     var nama = text(r[2]) || text(r[1]) || email.split("@")[0];
@@ -4085,14 +4092,29 @@ function saveProfile(email, body) {
   var tg = text(body.telegram).replace(/^@+/, "").replace(/\s+/g, "");
   if (tg && !/^[A-Za-z0-9_]{3,40}$/.test(tg)) throw new Error("Username Telegram tidak sah: @" + tg + " (huruf, nombor dan _ sahaja, 3–40 aksara).");
   var before = readProfile(email);
+  // A page opened before these existed does not send them: what is in the sheet stays.
+  var sent = function (k) { return body[k] === undefined ? before[k] : body[k]; };
+  var tel = text(sent("telefon")).replace(/\D/g, "");
+  if (tel && !/^\d{9,15}$/.test(tel)) throw new Error("No. telefon tidak sah. Contoh: 0123456789");
+  var lahir = text(sent("tarikhLahir"));
+  if (lahir && body.tarikhLahir !== undefined) {
+    var m = lahir.match(/^(\d{4})-(\d{2})-(\d{2})$/), dd = m && new Date(+m[1], +m[2] - 1, +m[3]);
+    if (!m || dd.getMonth() !== +m[2] - 1 || +m[1] < 1930 || dd > new Date()) throw new Error("Tarikh lahir tidak sah.");
+  }
+  var murabbi = clean(sent("murabbi"), 120);
+  var skills = [].concat(sent("kemahiran") || []).map(text).filter(Boolean);
+  if (body.kemahiran !== undefined) skills.forEach(function (k) {
+    if (PROFILE_KEMAHIRAN.indexOf(k) < 0 && before.kemahiran.indexOf(k) < 0) throw new Error("Kemahiran tidak dikenali: " + k);
+  });
   // (doPost already holds the script lock here)
   var sh = profileSheet_(true), r = profileRow_(sh, email) || Math.max(sh.getLastRow(), 1) + 1;
-  if (!text(sh.getRange(1, PROFILE_HEAD.length).getValue())) {   // sheet made before the Telegram column existed
-    sh.getRange(1, PROFILE_HEAD.length).setValue(PROFILE_HEAD[PROFILE_HEAD.length - 1]).setFontWeight("bold");
-  }
+  if (sh.getMaxColumns() < PROFILE_HEAD.length) sh.insertColumnsAfter(sh.getMaxColumns(), PROFILE_HEAD.length - sh.getMaxColumns());
+  if (!text(sh.getRange(1, PROFILE_HEAD.length).getValue())) profileHead_(sh);   // sheet made before the newer columns existed
+  sh.getRange(r, 11, 1, 2).setNumberFormat("@");   // as text: a phone number keeps its 0, a date stays yyyy-mm-dd
   sh.getRange(r, 1, 1, PROFILE_HEAD.length).setValues([[
     email, safe(clean(body.nama, 120)), safe(clean(body.namaPenuh, 120)), safe(clean(body.namaSingkatan, 40)),
-    alumni.cawangan, safe(alumni.penuh), safe(alumni.singkatan), safe(cell), new Date(), tg ? "@" + tg : ""
+    alumni.cawangan, safe(alumni.penuh), safe(alumni.singkatan), safe(cell), new Date(), tg ? "@" + tg : "",
+    tel, lahir, safe(murabbi), skills.join(", ")
   ]]);
   SpreadsheetApp.flush();
   // PR Officer = PIC Legality: every school this member is (or was) PR Officer of gets its list rebuilt from all profiles
@@ -4166,7 +4188,7 @@ function homeData(email) {
   email = text(email).toLowerCase();
   var out = { email: email, nama: "", schools: [], mutarobbi: null, hasProfile: false };
   if (!email) return out;
-  var prof = fileCached_("profile", email, profileFileId_(), function () { return readProfile(email); });
+  var prof = fileCached_("profile2", email, profileFileId_(), function () { return readProfile(email); });
   out.nama = prof.namaSingkatan || prof.namaPenuh || "";
   out.hasProfile = !!(prof.namaPenuh || prof.namaSingkatan || prof.sekolah.length);
   prof.sekolah.forEach(function (s) {

@@ -3293,3 +3293,9 @@ button.pf-full:hover { border-color: rgba(255, 195, 0, 0.45); }
 .pf-full-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
 .pf-full-sub { display: block; color: var(--muted); font-size: 0.78rem; }
 .pf-stat:focus-visible, .pf-full:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Profil: Cara guna portal */
+.pf-help { margin: 0; }
+.pf-help dt { font-weight: 700; }
+.pf-help dd { margin: 0.1rem 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
+.pf-edit .lg-field input[type="date"] { width: 100%; min-width: 0; }

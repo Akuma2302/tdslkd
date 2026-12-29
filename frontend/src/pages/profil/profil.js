@@ -92,7 +92,11 @@
       sekolah: (d.sekolah || []).map(function (s) {
         return { cawangan: String(s.cawangan || ""), penuh: String(s.penuh || ""), singkatan: String(s.singkatan || ""),
                  tugas: String(s.tugas || ""), peranan: String(s.peranan || "") };
-      })
+      }),
+      telefon: String(d.telefon || ""), tarikhLahir: String(d.tarikhLahir || ""), murabbi: String(d.murabbi || ""),
+      kemahiran: (d.kemahiran || []).map(String),
+      // the choices come from the server; an older server has none and does not keep these four yet
+      skills: (d.options && d.options.kemahiran) || null
     };
   }
 
@@ -168,6 +172,12 @@
     box.appendChild(bar);
   }
 
+  var BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+  function dateText(iso) {
+    var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? +m[3] + " " + BULAN[+m[2] - 1] + " " + m[1] : iso;
+  }
+
   function memberCard(u, role, top) {
     var Api = window.LegalityApi;
     var sec = el("section", "pf-group");
@@ -214,6 +224,11 @@
         return join([s.singkatan || s.penuh, s.tugas.join(" + "), s.peranan, cawName(s.cawangan)]);
       }));
       list.appendChild(r);
+      if (!d.skills) return;
+      list.appendChild(row({ icon: "telefon", title: "Maklumat peribadi", onClick: function () { openEditor("peribadi"); },
+        sub: join([d.telefon, d.tarikhLahir && dateText(d.tarikhLahir), d.murabbi && "Murabbi: " + d.murabbi]) || empty }));
+      list.appendChild(row({ icon: "simpan", title: "Kemahiran", onClick: function () { openEditor("kemahiran"); },
+        sub: d.kemahiran.join(", ") || empty }));
     }
 
     // ----- the pop-up -----
@@ -245,7 +260,7 @@
       function has(o) { return many ? obj[key].indexOf(o) > -1 : obj[key] === o; }
       var box = el("div", "lg-field is-wide");
       var lab = el("span", "lg-label", label);
-      if (many) lab.appendChild(el("span", "pf-label-note", " · boleh pilih dua-dua"));
+      if (many) lab.appendChild(el("span", "pf-label-note", options.length > 2 ? " · boleh pilih lebih satu" : " · boleh pilih dua-dua"));
       box.appendChild(lab);
       var g = el("div", "yc-chips pf-chips" + (many ? " is-many" : ""));
       g.setAttribute("role", many ? "group" : "radiogroup");
@@ -287,7 +302,8 @@
     }
 
     // part: "nama" | "alumni" | "sekolah" — the pop-up shows only that part (the rest is sent back unchanged)
-    var TITLES = { nama: "Nama", alumni: "Alumni sekolah", sekolah: "Sekolah yang diamanahkan" };
+    var TITLES = { nama: "Nama", alumni: "Alumni sekolah", sekolah: "Sekolah yang diamanahkan",
+                   peribadi: "Maklumat peribadi", kemahiran: "Kemahiran" };
     function openEditor(part) {
       if (!data || !window.YoshModal) return;
       var draft = JSON.parse(JSON.stringify(data));
@@ -314,6 +330,28 @@
         g2.appendChild(field("Nama penuh sekolah", textInput(draft.alumni, "penuh", "cth. Sekolah Menengah Kebangsaan Agama Kerian"), true));
         g2.appendChild(field("Singkatan", textInput(draft.alumni, "singkatan", "cth. SMKA Kerian", 40), true));
         form.appendChild(g2);
+      }
+
+      if (part === "peribadi") {
+        var g3 = el("div", "lg-fields");
+        var tel = textInput(draft, "telefon", "cth. 0123456789", 20);
+        tel.type = "tel"; tel.autocomplete = "tel";
+        g3.appendChild(field("No. telefon", tel, true));
+        var born = textInput(draft, "tarikhLahir", "", 10);
+        born.type = "date"; born.value = draft.tarikhLahir;
+        born.min = "1930-01-01"; born.max = new Date().toISOString().slice(0, 10);
+        g3.appendChild(field("Tarikh lahir", born, true));
+        g3.appendChild(field("Nama murabbi", textInput(draft, "murabbi", "cth. Ustaz Ali"), true));
+        g3.appendChild(el("p", "pf-hint", "Nombor telefon dan tarikh lahir tidak dipaparkan kepada ahli lain. Hanya anda dan admin boleh lihat."));
+        form.appendChild(g3);
+      }
+
+      if (part === "kemahiran") {
+        var g4 = el("div", "pf-school-fields");
+        // one from an older list is kept as a choice, so it is not lost on Simpan
+        var all = draft.skills.concat(draft.kemahiran.filter(function (k) { return draft.skills.indexOf(k) < 0; }));
+        g4.appendChild(chips(draft, "kemahiran", all, "Apa yang anda boleh bantu?"));
+        form.appendChild(g4);
       }
 
       var schools = el("div", "pf-schools");
@@ -443,6 +481,10 @@
           btn.disabled = true; btn.textContent = "Menyimpan…"; msg.textContent = ""; msg.className = "pf-msg";
           var body = { action: "saveProfile", nama: u.name || "", namaPenuh: draft.namaPenuh, namaSingkatan: draft.namaSingkatan, telegram: draft.telegram,
                        alumni: draft.alumni, sekolah: flat(draft.sekolah) };
+          if (draft.skills) {
+            body.telefon = draft.telefon; body.tarikhLahir = draft.tarikhLahir;
+            body.murabbi = draft.murabbi; body.kemahiran = draft.kemahiran;
+          }
           if (body.sekolah.length > MAX_SEKOLAH) {
             msg.textContent = "Maksimum " + MAX_SEKOLAH + " amanah. Sekolah dengan dua tugas dikira dua; anda ada " + body.sekolah.length + ".";
             msg.className = "pf-msg is-bad";
@@ -467,6 +509,21 @@
       data = normalise(d); paintList();
     }).catch(function (e) { if (!data) paintList("Tidak dapat memuatkan profil. " + YoshErr(e)); });
     return sec;
+  }
+
+  var HELP = [
+    ["Utama", "Tugas minggu ini, sekolah anda, mutarobbi anda dan program akan datang."],
+    ["Sekolah", "Pilih cawangan, kemudian sekolah. Progress, Mingguan, CRM cikgu dan bahagian lain ada di situ."],
+    ["Mutarobbi", "Pentajmikan: maklumat setiap mutarobbi ikut sekolah."],
+    ["Planning Halaqah", "Planning setiap minggu ikut sekolah: tarikh, PIC, pengisi, tanam pancang dan CTA."],
+    ["Profil", "Tanda sekolah yang diamanahkan. Utama dan senarai PR Officer atau Murabbi ikut apa yang anda tanda."],
+    ["Simpan", "Dalam borang, perubahan hanya disimpan selepas anda tekan Simpan."]
+  ];
+  function openHelp() {
+    if (!window.YoshModal) return;
+    var box = el("dl", "pf-help");
+    HELP.forEach(function (h) { box.appendChild(el("dt", null, h[0])); box.appendChild(el("dd", null, h[1])); });
+    window.YoshModal.open({ title: "Cara guna portal", body: box });
   }
 
   function draw() {
@@ -504,8 +561,11 @@
     root.appendChild(group("Menu", [
       // (Pentajmikan is the Mutarobbi tab in the bottom bar since 2026-12-02; Alumni moved here)
       row({ icon: "alumni", title: "Alumni", sub: "Alumni Back to School ikut cawangan", href: "/alumni" }),
-      row({ icon: "panduan", title: "Panduan Legality", sub: "Level CRM dan fasa sekolah", href: "/legality/panduan" }),
       row({ icon: "rancangan", title: "Pembinaan", sub: "KPI tarbiyah mutarobbi", href: "/pembinaan" })
+    ]));
+    root.appendChild(group("Bantuan", [
+      row({ icon: "chat", title: "Cara guna portal", sub: "Apa ada di setiap halaman", onClick: openHelp }),
+      row({ icon: "panduan", title: "Panduan Legality", sub: "Level CRM dan fasa sekolah", href: "/legality/panduan" })
     ]));
 
     var out = el("button", "pf-logout");
