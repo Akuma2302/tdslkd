@@ -107,9 +107,9 @@
   // part = the pop-up that fills it in
   function checks(d) {
     return [
-      { label: "Nama penuh", part: "nama", ok: !!d.namaPenuh },
-      { label: "Nama singkatan", part: "nama", ok: !!d.namaSingkatan },
-      { label: "Telegram", part: "nama", ok: !!d.telegram },
+      { label: "Nama penuh", part: "peribadi", ok: !!d.namaPenuh },
+      { label: "Nama singkatan", part: "peribadi", ok: !!d.namaSingkatan },
+      { label: "Telegram", part: "peribadi", ok: !!d.telegram },
       { label: "Alumni sekolah", part: "alumni", ok: !!(d.alumni.penuh || d.alumni.singkatan) },
       { label: "Sekolah yang diamanahkan", part: "sekolah", ok: d.sekolah.some(function (s) { return s.singkatan && s.tugas; }) }
     ];
@@ -210,9 +210,9 @@
       var d = data, empty = "Belum diisi";
       paintTop(top, d, home, openEditor);
       // each row opens a pop-up with only its own part
-      list.appendChild(row({ icon: "profil", title: "Nama", onClick: function () { openEditor("nama"); },
-        sub: d.namaSingkatan || d.namaPenuh || d.telegram
-          ? join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : "", d.telegram ? "@" + d.telegram : ""]) : empty }));
+      list.appendChild(row({ icon: "profil", title: "Peribadi", onClick: function () { openEditor("peribadi"); },
+        sub: join([d.namaSingkatan, d.namaPenuh !== d.namaSingkatan ? d.namaPenuh : "", d.telegram ? "@" + d.telegram : "",
+                   d.telefon, d.tarikhLahir && dateText(d.tarikhLahir)]) || empty }));
       var a = d.alumni;
       list.appendChild(row({ icon: "alumni", title: "Alumni sekolah", onClick: function () { openEditor("alumni"); },
         sub: a.penuh || a.singkatan ? join([a.singkatan || a.penuh, cawName(a.cawangan)]) : empty }));
@@ -222,9 +222,6 @@
         return join([s.singkatan || s.penuh, s.tugas.join(" + "), s.peranan, cawName(s.cawangan)]);
       }));
       list.appendChild(r);
-      if (!d.hasPeribadi) return;
-      list.appendChild(row({ icon: "telefon", title: "Maklumat peribadi", onClick: function () { openEditor("peribadi"); },
-        sub: join([d.telefon, d.tarikhLahir && dateText(d.tarikhLahir)]) || empty }));
     }
 
     // ----- the pop-up -----
@@ -297,16 +294,15 @@
       return lists[c];
     }
 
-    // part: "nama" | "alumni" | "sekolah" — the pop-up shows only that part (the rest is sent back unchanged)
-    var TITLES = { nama: "Nama", alumni: "Alumni sekolah", sekolah: "Sekolah yang diamanahkan",
-                   peribadi: "Maklumat peribadi" };
+    // part: "peribadi" | "alumni" | "sekolah" — the pop-up shows only that part (the rest is sent back unchanged)
+    var TITLES = { peribadi: "Peribadi", alumni: "Alumni sekolah", sekolah: "Sekolah yang diamanahkan" };
     function openEditor(part) {
       if (!data || !window.YoshModal) return;
       var draft = JSON.parse(JSON.stringify(data));
       draft.sekolah = grouped(draft.sekolah);
       var form = el("div", "ym-form pf-edit");
 
-      if (part === "nama") {
+      if (part === "peribadi") {
         var g1 = el("div", "lg-fields");
         g1.appendChild(field("Nama penuh", textInput(draft, "namaPenuh", "cth. Muhammad Ali bin Abu"), true));
         g1.appendChild(field("Nama singkatan", textInput(draft, "namaSingkatan", "cth. Ali", 40), true));
@@ -317,6 +313,16 @@
         var tgBox = field("Username Telegram", tgIn, true);
         tgBox.appendChild(el("p", "pf-hint pf-school-full", "Untuk PR Officer: bot tag anda dalam group Telegram dengan username ini."));
         g1.appendChild(tgBox);
+        if (draft.hasPeribadi) {
+          var tel = textInput(draft, "telefon", "cth. 0123456789", 20);
+          tel.type = "tel"; tel.autocomplete = "tel";
+          g1.appendChild(field("No. telefon", tel, true));
+          var born = textInput(draft, "tarikhLahir", "", 10);
+          born.type = "date"; born.value = draft.tarikhLahir;
+          born.min = "1930-01-01"; born.max = new Date().toISOString().slice(0, 10);
+          g1.appendChild(field("Tarikh lahir", born, true));
+          g1.appendChild(el("p", "pf-hint", "Nombor telefon dan tarikh lahir hanya anda dan admin boleh lihat."));
+        }
         form.appendChild(g1);
       }
 
@@ -326,19 +332,6 @@
         g2.appendChild(field("Nama penuh sekolah", textInput(draft.alumni, "penuh", "cth. Sekolah Menengah Kebangsaan Agama Kerian"), true));
         g2.appendChild(field("Singkatan", textInput(draft.alumni, "singkatan", "cth. SMKA Kerian", 40), true));
         form.appendChild(g2);
-      }
-
-      if (part === "peribadi") {
-        var g3 = el("div", "lg-fields");
-        var tel = textInput(draft, "telefon", "cth. 0123456789", 20);
-        tel.type = "tel"; tel.autocomplete = "tel";
-        g3.appendChild(field("No. telefon", tel, true));
-        var born = textInput(draft, "tarikhLahir", "", 10);
-        born.type = "date"; born.value = draft.tarikhLahir;
-        born.min = "1930-01-01"; born.max = new Date().toISOString().slice(0, 10);
-        g3.appendChild(field("Tarikh lahir", born, true));
-        g3.appendChild(el("p", "pf-hint", "Nombor telefon dan tarikh lahir tidak dipaparkan kepada ahli lain. Hanya anda dan admin boleh lihat."));
-        form.appendChild(g3);
       }
 
       var schools = el("div", "pf-schools");
@@ -439,7 +432,7 @@
             if (per.hidden) s.peranan = "";
             prNote.textContent = s.tugas.indexOf("PR Officer") < 0 ? "" : draft.telegram
               ? "Anda akan disenaraikan sebagai PR Officer sekolah ini."
-              : "Anda akan disenaraikan sebagai PR Officer sekolah ini. Isi Username Telegram di bahagian Nama supaya bot boleh tag anda.";
+              : "Anda akan disenaraikan sebagai PR Officer sekolah ini. Isi Username Telegram di bahagian Peribadi supaya bot boleh tag anda.";
           };
           g.appendChild(chips(s, "tugas", TUGAS, "Tugas", function () {
             showPer();
