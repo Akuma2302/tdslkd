@@ -262,6 +262,7 @@ function doGet(e) {
       var mc = text(p.cawangan).toUpperCase();
       return json(fileCached_("murabbiList", mc, profileFileId_(), function () { return murabbiList(mc); }));
     }
+    if (p.action === "directory") return json(fileCached_("directory", "*", profileFileId_(), directory));   // portal: Direktori ahli
     if (p.action === "cawangan") return json(listCawangan());
     if (p.action === "schools") return json(cachedRead("schools", p.cawangan, "", function () { return listSchools(p.cawangan); }));
     if (p.action === "schoolList") return json(schoolList(p.cawangan));
@@ -4056,6 +4057,23 @@ function profileRoles() {
   out.murabbi.sort(byName); out.pr.sort(byName);
   return out;
 }
+/** Portal "Direktori ahli": { sekolah: [{ cawangan, sekolah, pr: [names], murabbi: [names, "(Mas'ul)" after a Mas'ul] }] }, by
+ *  cawangan then school; only schools somebody chose in Profil. Names only: no email, telefon, birthday or Telegram. */
+function directory() {
+  var roles = profileRoles(), at = {}, out = [];
+  ["pr", "murabbi"].forEach(function (k) {
+    roles[k].forEach(function (p) {
+      p.sekolah.forEach(function (s) {
+        if (!s.singkatan) return;
+        var id = s.cawangan + "|" + s.singkatan;
+        if (!at[id]) out.push(at[id] = { cawangan: s.cawangan, sekolah: s.singkatan, pr: [], murabbi: [] });
+        at[id][k].push(p.nama + (k === "murabbi" && s.peranan === "Mas'ul" ? " (Mas'ul)" : ""));
+      });
+    });
+  });
+  out.sort(function (a, b) { return CAWANGAN.indexOf(a.cawangan) - CAWANGAN.indexOf(b.cawangan) || a.sekolah.localeCompare(b.sekolah); });
+  return { sekolah: out };
+}
 /** body: { namaPenuh, namaSingkatan, alumni: {cawangan, penuh, singkatan},
  *          sekolah: [{cawangan, penuh, singkatan, tugas, peranan}], nama } */
 function saveProfile(email, body) {
@@ -4157,7 +4175,7 @@ function homeTodo_(d) {
 // CRM of one school page: people (a name, or the Ada tick), aktif (a name) — same rule as the school page — and
 // this week's birthdays from Tarikh Lahir (AH): [{ nama, entiti, md: "MM-DD", day: 0..6 from Isnin }]
 function homeCrm_(d) {
-  var out = { people: 0, aktif: 0, birthdays: [] };
+  var out = { people: 0, aktif: 0, birthdays: [], bdays: [] };   // bdays: the whole year (portal page Hari jadi)
   var rows = ((d.sections || {}).crm || { rows: [] }).rows;
   var now = new Date(), dow = (now.getDay() + 6) % 7;   // 0 = Isnin
   var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
@@ -4172,6 +4190,7 @@ function homeCrm_(d) {
     var m1 = b.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), m2 = b.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
     if (m1) md = ("0" + m1[2]).slice(-2) + "-" + ("0" + m1[3]).slice(-2);
     else if (m2) md = ("0" + m2[2]).slice(-2) + "-" + ("0" + m2[1]).slice(-2);   // d/m/yyyy
+    if (md && homeFilled_(nama)) out.bdays.push({ nama: nama, entiti: text(v[0]), md: md });
     var day = md ? week.indexOf(md) : -1;
     if (day > -1 && homeFilled_(nama)) out.birthdays.push({ nama: nama, entiti: text(v[0]), md: md, day: day });
   });
@@ -4199,6 +4218,7 @@ function homeData(email) {
       var crm = homeCrm_(d);
       item.crm = { people: crm.people, aktif: crm.aktif };
       item.birthdays = crm.birthdays;
+      item.bdays = crm.bdays;
       item.progressDays = note.text && note.updated ? Math.floor((Date.now() - new Date(note.updated).getTime()) / 86400000) : -1;
     } catch (e) { item.error = String(e && e.message || e); }
     out.schools.push(item);

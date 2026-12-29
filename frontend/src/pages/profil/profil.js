@@ -37,6 +37,15 @@
     if (opts.href || opts.onClick) { var go = el("span", "pf-row-go"); go.appendChild(icon("chevron")); r.appendChild(go); }
     return r;
   }
+  // The Menu: icon tiles, four in a row on every device
+  function tile(ic, label, href) {
+    var a = el("a", "pf-tile"), i = el("span", "pf-row-icon");
+    a.href = href;
+    i.appendChild(icon(ic));
+    a.appendChild(i);
+    a.appendChild(el("span", "pf-tile-label", label));
+    return a;
+  }
   function group(title, rows) {
     var sec = el("section", "pf-group");
     sec.appendChild(el("h2", "pf-group-title", title));
@@ -536,21 +545,26 @@
     // (the "Yosh Junior · Bersama Membina Generasi" banner was removed 2026-12-02 so Maklumat ahli sits right under the card)
     // Maklumat ahli: names, alumni school and the schools they are given (saved per Google email on the server)
     // Laporan Murabbi is only for members who are Murabbi Sekolah: shown once their profile says so
-    var report = row({ icon: "simpan", title: "Laporan Murabbi", sub: "Laporan usaha murabbi setiap bulan", href: "/borang" });
+    var report = tile("simpan", "Laporan Murabbi", "/borang");
     report.hidden = true;
     root.appendChild(memberCard(u, role, top, function (d) {
       report.hidden = !d.sekolah.some(function (s) { return s.tugas === "Murabbi Sekolah"; });
     }));
 
     // What used to be under "Lagi"
-    root.appendChild(group("Menu", [
-      row({ icon: "hantar", title: "Hantar program", sub: "Hantar maklumat program ke group Telegram cawangan", href: "/legality/program" }),
-      row({ icon: "minggu", title: "Program akan datang", sub: "Semua program, ikut minggu, bulan atau tahun", href: "/#program" }),
+    // (Pentajmikan is the Mutarobbi tab in the bottom bar since 2026-12-02; Alumni moved here)
+    var menu = group("Menu", [
+      tile("hantar", "Hantar program", "/legality/program"),
+      tile("minggu", "Program akan datang", "/#program"),
+      tile("kalendar", "Kalendar", "/info#/kalendar"),
       report,
-      // (Pentajmikan is the Mutarobbi tab in the bottom bar since 2026-12-02; Alumni moved here)
-      row({ icon: "alumni", title: "Alumni", sub: "Alumni Back to School ikut cawangan", href: "/alumni" }),
-      row({ icon: "rancangan", title: "Pembinaan", sub: "KPI tarbiyah mutarobbi", href: "/pembinaan" })
-    ]));
+      tile("alumni", "Alumni", "/alumni"),
+      tile("rancangan", "Pembinaan", "/pembinaan"),
+      tile("hadiah", "Hari jadi", "/info#/hari-jadi"),
+      tile("cikgu", "Direktori ahli", "/info#/direktori")
+    ]);
+    menu.querySelector(".pf-list").className = "pf-tiles";
+    root.appendChild(menu);
     root.appendChild(group("Bantuan", [
       row({ icon: "chat", title: "Cara guna portal", sub: "Apa ada di setiap halaman", onClick: openHelp }),
       row({ icon: "panduan", title: "Panduan Legality", sub: "Level CRM dan fasa sekolah", href: "/legality/panduan" })

@@ -85,6 +85,8 @@
     lagi: "M5 12h.01M12 12h.01M19 12h.01",
     profil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 3.6-6 8-6s8 2 8 6",
     pin: "M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+    kalendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01",
+    hadiah: "M5 12h14v8H5zM3 8h18v4H3zM12 8v12M12 8C9 8 7.5 6.800 7.500 5.300 7.500 3 11 3 12 8c1-5 4.500-5 4.500-2.700C16.500 6.800 15 8 12 8",
     minggu: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
     mutarobbi: "M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.5 3-5.5 7-5.5 1.3 0 2.5.2 3.5.6M18 14v6M15 17h6",
     cikgu: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20c0-3 2.7-5 6-5s6 2 6 5M16 5.5a3 3 0 0 1 0 5.5M18 15c2 .5 3 2 3 5",
@@ -178,7 +180,7 @@
     { id: "utama", label: "Utama", icon: "home", href: "/", pages: ["utama"], center: true },
     { id: "planning", label: "Planning Halaqah", icon: "minggu", href: "/planning", pages: ["planning"] },
     // Profil also holds Alumni, Pembinaan, Panduan Legality and Log keluar
-    { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "alumni", "legality-panduan"] }
+    { id: "profil", label: "Profil", icon: "profil", href: "/profil", pages: ["profil", "alumni", "legality-panduan", "info"] }
   ];
   function appActive() {
     var t = APP.filter(function (a) { return a.pages.indexOf(current) > -1; })[0];

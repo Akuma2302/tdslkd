@@ -3300,4 +3300,43 @@ button.pf-full:hover { border-color: rgba(255, 195, 0, 0.45); }
 .pf-help dd { margin: 0.1rem 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
 .pf-edit .lg-field input[type="date"] { width: 100%; min-width: 0; }
 
-.pf-row[hidden] { display: none; }
+/* Profil → Menu tiles */
+.pf-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.pf-tile { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; min-height: 92px; padding: 0.8rem 0.25rem 0.6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); text-align: center; text-decoration: none; }
+.pf-tile[hidden] { display: none; }
+.pf-tile:hover { border-color: rgba(255, 195, 0, 0.45); }
+.pf-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pf-tile-label { font-size: 0.75rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+
+/* Kalendar, Hari jadi, Direktori ahli (info.html) */
+.in-empty { margin: 0.6rem 0; color: var(--muted); font-size: 0.9rem; }
+.in-hint { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.in-title { margin: 1.2rem 0 0.5rem; font-family: var(--display); font-weight: 800; font-size: 1rem; }
+.in-row .app-row-title { white-space: normal; overflow-wrap: anywhere; }
+.in-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.in-nav-title { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.05rem; }
+.in-nav-btn { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.in-nav-btn:hover { border-color: var(--accent); }
+.in-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.2rem; padding: 0.6rem 0.4rem; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.in-cal-head { padding: 0.2rem 0 0.4rem; color: var(--muted); font-size: 0.72rem; font-weight: 700; text-align: center; }
+.in-cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-width: 0; height: 46px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.in-cal-day:hover { background: rgba(255, 255, 255, 0.05); }
+.in-cal-day.is-today { border-color: var(--accent); font-weight: 800; }
+.in-cal-day.is-on { background: rgba(255, 195, 0, 0.18); }
+.in-dots { display: flex; gap: 3px; height: 6px; }
+.in-dots i, .in-key i { width: 6px; height: 6px; border-radius: 50%; }
+.in-key i { width: 9px; height: 9px; }
+i.is-program { background: var(--accent); }
+i.is-planning { background: #6ee29a; }
+.in-keys { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+.in-key { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.in-key:not(.is-on) { opacity: 0.55; text-decoration: line-through; }
+.in-key.is-on { color: var(--text); }
+.in-day { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 195, 0, 0.12); color: var(--accent); line-height: 1.05; }
+.in-day b { font-family: var(--display); font-size: 1.05rem; }
+.in-day small { font-size: 0.66rem; }
+.in-day.is-planning { background: rgba(80, 200, 120, 0.14); color: #6ee29a; }
+.in-find { display: grid; gap: 0.5rem; }
+.in-find .app-search { margin: 0; }
+.in-find select { width: 100%; height: 48px; padding: 0 2.4rem 0 0.9rem; font-size: 16px; }
+.in-nav-btn:focus-visible, .in-cal-day:focus-visible, .in-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
